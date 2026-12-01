@@ -1,0 +1,561 @@
+(() => {
+  const get = id => document.getElementById(id);
+  const dialog = get('garment-design');
+  const form = get('garment-form');
+  const selection = get('design-doll');
+  const canvas = get('design-canvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const panel = get('sewing-project');
+  const output = get('sewing-output');
+  const palette = get('fabric-palette');
+  const colors = [
+    ['鼠尾草绿', '#8b996e'], ['豆沙粉', '#b97d78'],
+    ['雾蓝', '#728c9b'], ['蜂蜜棕', '#ac754a']
+  ];
+  let fabric = colors[0];
+  const materials = [['棉布','cotton'],['亚麻','linen'],['绒布','velvet']];
+  let material = materials[0];
+  let project = null;
+  let drawing = false;
+  let marks = 0;
+  const finishDialog = get('garment-finish');
+  const finishForm = get('finish-form');
+  const finishName = get('finish-name');
+  const wardrobe = get('doll-wardrobe');
+  const wardrobes = new Map();
+  let viewedWardrobe = null;
+  const wardrobeReady = albumReady.then(() => {
+    if (!albumDatabase) return;
+    return new Promise(resolve => {
+      const request = albumDatabase.transaction('garments').objectStore('garments').getAll();
+      request.onsuccess = () => {
+        for (const record of request.result) wardrobes.set(record.id,record);
+        if (wardrobe.open) renderWardrobe(viewedWardrobe);
+        resolve();
+      };
+      request.onerror = () => resolve();
+    });
+  }).catch(() => {});
+
+  window.journalWardrobe = {
+    async garments() {
+      await wardrobeReady;
+      return Array.from(wardrobes.values()).reverse();
+    }
+  };
+
+  function notify(message) {
+    get('workbench-status').textContent = message;
+  }
+
+  function refreshDolls() {
+    const selected = dollProfiles.find(doll => doll.id === workbench.dataset.activeDoll);
+    selection.replaceChildren(...(selected ? [new Option(selected.name, selected.id)] : []));
+  }
+
+  function openDesign(fresh = false) {
+    refreshDolls();
+    if (!selection.value) {
+      notify('先打开档案袋，选一只娃娃放到工作台。');
+      return;
+    }
+    if (fresh) {
+      form.reset();
+      refreshDolls();
+      ctx?.clearRect(0,0,canvas.width,canvas.height);
+      marks = 0;
+      get('design-drawing').hidden = true;
+      get('design-words').hidden = false;
+    }
+    const texture = paperArt.cloneNode();
+    texture.className = 'design-paper-texture';
+    if (!dialog.querySelector('.design-paper-texture')) dialog.prepend(texture);
+    get('design-status').textContent = '';
+    dialog.showModal();
+  }
+
+  function drawPoint(event) {
+    const box = canvas.getBoundingClientRect();
+    return [(event.clientX - box.left) * canvas.width / box.width,
+      (event.clientY - box.top) * canvas.height / box.height];
+  }
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !ctx) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    drawing = true;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#664532';
+    ctx.beginPath();
+    ctx.moveTo(...drawPoint(event));
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawing || !ctx) return;
+    ctx.lineTo(...drawPoint(event));
+    ctx.stroke();
+    marks++;
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, () => { drawing = false; });
+  }
+  get('design-clear').addEventListener('click', () => {
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
+    marks = 0;
+  });
+  get('design-close').addEventListener('click', () => dialog.close());
+  form.addEventListener('change', () => {
+    const drawingMode = new FormData(form).get('design-mode') === 'draw';
+    get('design-drawing').hidden = !drawingMode;
+    get('design-words').hidden = drawingMode;
+  });
+
+  function guessSketch() {
+    if (!ctx || marks < 6) return '';
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const rows = [];
+    for (let y = 0; y < canvas.height; y += 3) {
+      let left = canvas.width;
+      let right = -1;
+      for (let x = 0; x < canvas.width; x += 2) {
+        if (data[(y * canvas.width + x) * 4 + 3] > 40) {
+          left = Math.min(left, x);
+          right = x;
+        }
+      }
+      if (right >= left) rows.push(right - left);
+    }
+    if (rows.length < 8) return '';
+    const band = Math.max(2, Math.floor(rows.length * .24));
+    const upper = Math.max(...rows.slice(0, band));
+    const lower = Math.max(...rows.slice(-band));
+    return lower > upper * 1.3 ? 'skirt' : 'vest';
+  }
+
+  function makePieces(type, girth, length, shoulder) {
+    if (type === 'skirt') {
+      const w = girth * 1.55 + 1.2;
+      const h = length + 2.7;
+      return [{ name: '裙身 × 1', w, h, path: `M0 0H${w}V${h}H0Z`,
+        guide: `M0 2H${w}M0 ${h - .7}H${w}M.6 0V${h}M${w - .6} 0V${h}` }];
+    }
+    // Measurements and geometry are in centimetres. Each pattern includes a
+    // nominal 5 mm seam allowance plus separate hem and front-edge allowances.
+    const w = (girth * 1.08) / 2 + 1;
+    const h = length + 1.2;
+    const center = w / 2;
+    const shoulderHalf = Math.min(center - .22, shoulder / 2 + .38);
+    const neck = Math.max(.65, Math.min(shoulderHalf * .45, shoulderHalf - .55));
+    const arm = Math.min(h * .62, Math.max(1.3, h * .31));
+    const outer = center - shoulderHalf;
+    const inner = center - neck;
+    const drop = Math.min(.55, h * .07);
+    const back = `M0 ${arm}Q${outer + .38} ${arm * .63} ${outer} ${drop}L${inner} 0Q${center} ${drop + .95} ${center + neck} 0L${w - outer} ${drop}Q${w - outer - .38} ${arm * .63} ${w} ${arm}V${h}H0Z`;
+    const frontWidth = center + .65;
+    const front = `M0 ${arm}Q${outer + .38} ${arm * .63} ${outer} ${drop}L${inner} 0L${frontWidth} ${Math.min(h * .55, arm + .4)}V${h}H0Z`;
+    return [
+      { name: '后片 × 1', w, h, path: back, guide: `M${center} ${drop + .8}V${h - .7}` },
+      { name: '前片 × 2（镜像）', w: frontWidth, h, path: front, guide: `M${frontWidth - .65} ${arm + .3}V${h - .7}` }
+    ];
+  }
+
+  function shape(piece, color = '#f7e9cb') {
+    return `<path d="${piece.path}" fill="${color}" stroke="#684b35" stroke-width=".055"/><path d="${piece.guide}" fill="none" stroke="#80634c" stroke-width=".035" stroke-dasharray=".2 .12"/>`;
+  }
+
+  function downloadPattern() {
+    const gap = .8;
+    const width = Math.max(4, ...project.pieces.map(piece => piece.w)) + 1.4;
+    let y = 2.2;
+    const drawings = project.pieces.map(piece => {
+      const block = `<g transform="translate(.7 ${y})">${shape(piece, '#fff')}<text y="${piece.h + .8}" font-size=".48">${piece.name}</text></g>`;
+      y += piece.h + 1.55 + gap;
+      return block;
+    }).join('');
+    const file = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}cm" height="${y}cm" viewBox="0 0 ${width} ${y}"><g font-family="sans-serif" fill="#33251e"><path d="M.7 .9h1" stroke="#33251e" stroke-width=".04"/><text x="2" y="1.02" font-size=".43">1 cm 校准线</text><text x=".7" y="1.7" font-size=".42">${project.name}</text>${drawings}</g></svg>`;
+    const url = URL.createObjectURL(new Blob([file], { type: 'image/svg+xml;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${project.name}纸样.svg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function assembledGarment() {
+    return { id:project.wearId,type: project.type, name: project.name, color: fabric[1], material: material[1], proportion: project.proportion, fit: project.fit };
+  }
+
+  function finishGarment() {
+    finishName.value = project.name;
+    get('finish-details').textContent = `${project.doll.name}的娃衣 · ${fabric[0]}${material[0]}`;
+    get('finish-status').textContent = '';
+    finishDialog.showModal();
+    finishName.select();
+  }
+
+  function renderWardrobe(doll) {
+    const items = get('wardrobe-items');
+    const records = Array.from(wardrobes.values()).filter(record => record.dollId === doll.id).reverse();
+    get('wardrobe-title').textContent = `${doll.name}的娃衣柜`;
+    items.replaceChildren();
+    if (!records.length) {
+      const empty = document.createElement('p');
+      empty.textContent = '还没有收好的娃衣。缝好后，点「完成娃衣」就能收进来。';
+      items.append(empty);
+      return;
+    }
+    for (const record of records) {
+      const card = document.createElement('article');
+      card.className = 'wardrobe-card';
+      const preview = document.createElement('canvas');
+      preview.setAttribute('aria-hidden','true');
+      const title = document.createElement('h3');
+      title.textContent = record.name;
+      const fabricLabel = document.createElement('p');
+      fabricLabel.textContent = record.fabricLabel;
+      const tryOn = document.createElement('button');
+      tryOn.type = 'button';
+      tryOn.textContent = '加入搭配';
+      tryOn.setAttribute('aria-label', `取出${record.name}试穿`);
+      tryOn.addEventListener('click', () => {
+        wardrobe.close();
+        window.dollStudio?.dress(doll,record,true);
+      });
+      card.append(preview,title,fabricLabel,tryOn);
+      items.append(card);
+      window.dollStudio?.preview(preview,doll,record);
+    }
+  }
+
+  function openWardrobe(doll) {
+    if (!doll) return;
+    viewedWardrobe = doll;
+    if (!wardrobe.open) wardrobe.showModal();
+    renderWardrobe(doll);
+  }
+
+  function returnToTable() {
+    if (project?.phase === 'stored') {
+      project = null;
+      panel.hidden = true;
+      output.replaceChildren();
+    }
+    workbench.scrollIntoView({ block:'start' });
+    get('workbench-title').focus({ preventScroll:true });
+  }
+
+  function startNextDesign() {
+    if (wardrobe.open) wardrobe.close();
+    returnToTable();
+    openDesign(true);
+  }
+
+  function startNewDoll() {
+    if (wardrobe.open) wardrobe.close();
+    returnToTable();
+    returnToDollClothes(true);
+  }
+
+  get('finish-close').addEventListener('click', () => finishDialog.close());
+  get('wardrobe-close').addEventListener('click', () => {
+    wardrobe.close();
+    returnToTable();
+  });
+  get('wardrobe-next-design').addEventListener('click', startNextDesign);
+  get('wardrobe-new-doll').addEventListener('click', startNewDoll);
+  get('open-wardrobe').addEventListener('click', () => {
+    openWardrobe(dollProfiles.find(doll => doll.id === workbench.dataset.activeDoll));
+  });
+  finishForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = finishName.value.trim();
+    if (!name || !project || !['sewn','fitting'].includes(project.phase)) {
+      get('finish-status').textContent = '请给这件娃衣写一个名字。';
+      return;
+    }
+    const item = project;
+    const saveButton = finishForm.querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+    const record = {
+      ...assembledGarment(), name, dollId: item.doll.id,
+      fabricLabel: `${fabric[0]}${material[0]}`,
+      id: crypto.randomUUID?.() || `garment-${Date.now()}-${Math.random()}`
+    };
+    await wardrobeReady;
+    wardrobes.set(record.id,record);
+    const saved = albumDatabase ? await new Promise(resolve => {
+      const transaction = albumDatabase.transaction('garments','readwrite');
+      transaction.objectStore('garments').put(record);
+      transaction.oncomplete = () => resolve(true);
+      transaction.onabort = transaction.onerror = () => resolve(false);
+    }).catch(() => false) : false;
+    if (item.phase === 'fitting') window.dollStudio?.undress(item.doll.id,false,item.wearId);
+    item.storedName = name;
+    const message = saved ? `「${name}」已收进${item.doll.name}的娃衣柜。`
+      : `「${name}」已收进本次衣柜，当前浏览器无法保存，刷新后会消失。`;
+    if (project === item) setPhase('stored',message);
+    saveButton.disabled = false;
+    if (finishDialog.open) {
+      finishDialog.close();
+      if (!workbench.hidden) openWardrobe(item.doll);
+    }
+  });
+
+  function renderProject() {
+    panel.hidden = false;
+    get('sewing-project-title').textContent = project.name;
+    output.replaceChildren();
+
+    if (project.phase === 'stored') {
+      const label = document.createElement('p');
+      label.textContent = `「${project.storedName}」已收好。`;
+      output.append(label);
+      addAction('打开娃衣柜', () => openWardrobe(project.doll));
+      addAction('返回工作台', returnToTable);
+      addAction('设计下一件', startNextDesign);
+      addAction('拍摄新娃娃', startNewDoll);
+      return;
+    }
+    if (project.phase === 'sewn' || project.phase === 'fitting') {
+      if (!window.dollStudio) {
+        output.textContent = '当前浏览器无法显示立体娃衣。';
+        addAction('完成娃衣', finishGarment);
+        return;
+      }
+      if (project.phase === 'sewn') {
+        const preview = document.createElement('canvas');
+        preview.className = 'garment-3d-preview';
+        preview.setAttribute('aria-label', '立体娃衣预览');
+        output.append(preview);
+        window.dollStudio.preview(preview,project.doll,assembledGarment());
+        addAction('给娃娃试穿', () => {
+          setPhase('fitting', '娃衣已试穿，可以旋转娃娃观察各个角度。');
+          window.dollStudio.dress(project.doll,assembledGarment(),true);
+        });
+      } else {
+        const label = document.createElement('p');
+        label.textContent = `${project.doll.name}穿着这件${material[0]}${project.name}。`;
+        output.append(label);
+        addAction('回到 3D 娃娃', () => window.dollStudio.dress(project.doll,assembledGarment(),true));
+      }
+      addAction('完成娃衣', finishGarment);
+      return;
+    }
+
+    const pieces = document.createElement('div');
+    pieces.className = 'pattern-pieces';
+    if (['placed','laid','cut'].includes(project.phase)) {
+      pieces.classList.add('tool-target');
+      pieces.dataset.toolTarget = { placed:'fabric', laid:'scissors', cut:'thread' }[project.phase];
+    }
+    if (project.phase === 'laid') {
+      pieces.style.setProperty('--laid-fabric',fabric[1]);
+    }
+    for (const piece of project.pieces) {
+      const card = document.createElement('figure');
+      const fill = project.phase === 'cut' ? fabric[1] : '#fbefda';
+      card.innerHTML = `<svg viewBox="-0.15 -0.15 ${piece.w + .3} ${piece.h + .3}" aria-hidden="true">${shape(piece, fill)}</svg><figcaption>${piece.name}</figcaption>`;
+      pieces.append(card);
+    }
+    output.append(pieces);
+    if (pieces.dataset.toolTarget) {
+      const instruction = document.createElement('p');
+      instruction.className = 'tool-drop-hint';
+      instruction.textContent = {
+        placed:'把布料贴纸拖到裁片上。',
+        laid:'把剪刀拖到布料上裁剪。',
+        cut:'把针线拖到布片上缝合。'
+      }[project.phase];
+      output.append(instruction);
+    }
+    const note = document.createElement('p');
+    note.textContent = project.type === 'vest'
+      ? '纸样含约 0.5 cm 缝份，前片需镜像裁两片。先用余布试穿，再微调袖窿。'
+      : '裙身含接缝、松紧带通道和下摆折边。松紧带长度先在娃娃腰上试围。';
+    output.append(note);
+    if (project.phase === 'ready') addAction('把裁片放到桌上', () => setPhase('placed', '裁片已放好。选好材质和颜色，把布料拖到裁片上。'));
+    addAction('下载纸样', downloadPattern);
+    const scaleHint = document.createElement('small');
+    scaleHint.textContent = '打印时选实际大小，并核对 1 cm 校准线。';
+    output.append(scaleHint);
+  }
+
+  function addAction(label, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', action);
+    output.append(button);
+  }
+
+  function setPhase(phase, message) {
+    project.phase = phase;
+    panel.dataset.phase = phase;
+    renderProject();
+    notify(message);
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const doll = dollProfiles.find(item => item.id === selection.value);
+    if (!doll) return;
+    const status = get('design-status');
+    const description = get('design-description').value.trim();
+    const drawingMode = new FormData(form).get('design-mode') === 'draw';
+    const choice = get('design-type').value;
+    const inferred = drawingMode ? guessSketch()
+      : /裙|skirt/i.test(description) ? 'skirt' : /背心|马甲|无袖|vest/i.test(description) ? 'vest' : '';
+    const type = choice === 'auto' ? inferred : choice;
+    if (!type) {
+      status.textContent = '这张设计还无法判断基础款。试试写出「背心」或「松紧裙」，也可以手动选择。';
+      return;
+    }
+    const girth = get('design-girth').valueAsNumber;
+    const length = get('design-length').valueAsNumber;
+    const shoulder = get('design-shoulder').valueAsNumber;
+    if (type === 'vest' && (!Number.isFinite(shoulder) || shoulder > girth / 2)) {
+      status.textContent = '请填写背心肩宽，肩宽应小于或等于胸围的一半。';
+      return;
+    }
+    project = {
+      doll, type, wearId:crypto.randomUUID?.() || 'wear-' + Date.now(),
+      proportion: length / girth, name: type === 'vest' ? '前开背心' : '松紧裙',
+      pieces: makePieces(type, girth, length, shoulder)
+    };
+    dialog.close();
+    setPhase('ready', `已为「${doll.name}」生成${project.name}基础纸样。`);
+    get('sewing-project-title').focus({ preventScroll: true });
+  });
+
+  const fabricButton = document.querySelector('[data-tool="fabric"]');
+  function showFabric(show) {
+    palette.hidden = !show;
+    fabricButton.setAttribute('aria-expanded',String(show));
+  }
+  function fabricGroup(title, options, selected, apply, colorSwatches = false) {
+    const group = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = title;
+    group.append(legend);
+    for (const option of options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = option[0];
+      if (colorSwatches) button.style.setProperty('--cloth',option[1]);
+      button.setAttribute('aria-pressed', String(option === selected));
+      button.addEventListener('click', () => {
+        apply(option);
+        for (const item of group.querySelectorAll('button')) item.setAttribute('aria-pressed',String(item === button));
+        if (!project) return;
+        renderProject();
+        if (project.phase === 'fitting') window.dollStudio?.dress(project.doll,assembledGarment());
+      });
+      group.append(button);
+    }
+    palette.append(group);
+  }
+  fabricGroup('材质',materials,material, option => { material = option; });
+  fabricGroup('颜色',colors,fabric, option => { fabric = option; },true);
+  const closePalette = document.createElement('button');
+  closePalette.type = 'button';
+  closePalette.className = 'confirm-fabric';
+  closePalette.textContent = '收起布料';
+  closePalette.addEventListener('click', () => {
+    showFabric(false);
+    fabricButton.focus({ preventScroll:true });
+    notify(`已选用${fabric[0]}${material[0]}。`);
+  });
+  palette.append(closePalette);
+  palette.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closePalette.click();
+  });
+  workbench.addEventListener('doll-undressed', event => {
+    if (project?.phase === 'fitting' && project.doll.id === event.detail.dollId && project.wearId === event.detail.garmentId) {
+      setPhase('sewn','娃衣已放回工作台。');
+    }
+  });
+  workbench.addEventListener('garment-fit', event => {
+    if (project?.phase === 'fitting' && project.doll.id === event.detail.dollId && project.wearId === event.detail.garmentId) project.fit = event.detail.fit;
+  });
+  function applyTool(tool) {
+    if (tool === 'fabric' && project?.phase === 'placed') {
+      setPhase('laid','布料已铺在裁片下。现在把剪刀拖到布料上。');
+    } else if (tool === 'scissors' && project?.phase === 'laid') {
+      setPhase('cut','布片已裁好。把针线拖到布片上缝合。');
+    } else if (tool === 'thread' && project?.phase === 'cut') {
+      setPhase('sewn','娃衣已缝好，可以给娃娃试穿。');
+    } else {
+      notify('这件工具现在还用不上，请按裁片旁的提示操作。');
+    }
+  }
+
+  const tools = get('sewing-tools');
+  let toolDrag = null;
+  let dragFrame = 0;
+  let ignoreToolClick = false;
+  function tickToolDrag() {
+    if (!toolDrag?.ghost) { dragFrame = 0; return; }
+    const { x,y,tool,ghost } = toolDrag;
+    ghost.style.translate = `${x}px ${y}px`;
+    if (y > innerHeight - 52) window.scrollBy(0,12);
+    else if (y < 52) window.scrollBy(0,-12);
+    panel.querySelectorAll('.tool-target').forEach(target => {
+      const hit = target.contains(document.elementFromPoint(x,y));
+      target.classList.toggle('drop-hover', hit && target.dataset.toolTarget === tool);
+    });
+    dragFrame = requestAnimationFrame(tickToolDrag);
+  }
+
+  tools.addEventListener('pointerdown', event => {
+    const button = event.target.closest('button[data-tool]');
+    if (!button || !['fabric','scissors','thread'].includes(button.dataset.tool) || event.button !== 0 || !event.isPrimary) return;
+    ignoreToolClick = false;
+    toolDrag = { button,tool:button.dataset.tool,id:event.pointerId,
+      startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,ghost:null };
+    button.setPointerCapture(event.pointerId);
+  });
+  tools.addEventListener('pointermove', event => {
+    if (toolDrag?.id !== event.pointerId) return;
+    toolDrag.x = event.clientX;
+    toolDrag.y = event.clientY;
+    if (toolDrag.ghost || Math.hypot(toolDrag.x-toolDrag.startX,toolDrag.y-toolDrag.startY) < 6) return;
+    const ghost = document.createElement('div');
+    ghost.className = 'tool-drag-ghost';
+    ghost.append(toolDrag.button.cloneNode(true));
+    document.body.append(ghost);
+    toolDrag.ghost = ghost;
+    showFabric(false);
+    ignoreToolClick = true;
+    dragFrame = requestAnimationFrame(tickToolDrag);
+  });
+  function finishToolDrag(event, cancelled = false) {
+    if (toolDrag?.id !== event.pointerId) return;
+    const { ghost,tool } = toolDrag;
+    toolDrag = null;
+    if (!ghost) return;
+    ghost.remove();
+    cancelAnimationFrame(dragFrame);
+    const target = document.elementFromPoint(event.clientX,event.clientY)?.closest('.tool-target');
+    panel.querySelector('.drop-hover')?.classList.remove('drop-hover');
+    if (!cancelled && target?.dataset.toolTarget === tool) applyTool(tool);
+    else if (!cancelled) notify('把工具拖到裁片上再松开，裁片旁会提示下一步。');
+  }
+  tools.addEventListener('pointerup',finishToolDrag);
+  tools.addEventListener('pointercancel',event => finishToolDrag(event,true));
+  tools.addEventListener('lostpointercapture',event => finishToolDrag(event,true));
+  tools.addEventListener('click', event => {
+    const tool = event.target.closest('button')?.dataset.tool;
+    if (!tool) return;
+    if (ignoreToolClick && event.detail) { ignoreToolClick = false; return; }
+    if (tool === 'pencil') openDesign();
+    if (tool === 'fabric') showFabric(palette.hidden);
+    if (tool === 'fabric' && event.detail === 0 && project?.phase === 'placed' && palette.hidden) applyTool(tool);
+    if (tool === 'scissors' || tool === 'thread') {
+      if (event.detail === 0) applyTool(tool);
+      else notify('按住这枚贴纸，把它拖到裁片上。');
+    }
+  });
+  const sprite = document.querySelector('[data-tool="pencil"] img');
+  document.querySelectorAll('#sewing-tools .tool-art:empty').forEach(frame => frame.append(sprite.cloneNode()));
+})();
+

@@ -1,0 +1,906 @@
+(() => {
+  const get = id => document.getElementById(id);
+  const studio = get('doll-studio');
+  const canvas = get('studio-canvas');
+  const chooser = get('studio-doll');
+  const widthControl = get('studio-width');
+  const depthControl = get('studio-depth');
+  const shapeControl = get('studio-shape');
+  const note = get('studio-note');
+  const editMode = get('studio-edit');
+  const editControls = get('studio-edit-controls');
+  const partChooser = get('studio-part');
+  const partWidth = get('studio-part-width');
+  const partLift = get('studio-part-lift');
+  const layerChooser = get('studio-layer');
+  const stateDialog = get('studio-states');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    note.textContent = '当前浏览器无法显示 3D 试穿。';
+    return;
+  }
+
+  const materials = {
+    cotton: { name: '棉布', gloss: .075, grain: .15, weave: 1 },
+    linen: { name: '亚麻', gloss: .035, grain: .37, weave: 2 },
+    velvet: { name: '绒布', gloss: .32, grain: .18, weave: 0 },
+    plush: { gloss: .045, grain: .26, weave: 0 },
+    detail: { gloss: .16, grain: 0, weave: 0 }
+  };
+  const MathPI = Math.PI;
+  const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+  const samples = new Map();
+  const cutouts = new Map();
+  const cutoutsPending = new Set();
+  const settings = new Map();
+  const outfits = new Map();
+  const stateRecords = new Map();
+  const textures = new Map();
+  let active = null;
+  let geometry = [];
+  let yaw = -.23;
+  let pitch = .09;
+  let drag = null;
+  let frame = 0;
+  let handles = [];
+  let screenBounds = null;
+  let hoverCursor = null;
+  const layersFor = id => outfits.get(id) || [];
+  const regions = {
+    body: { head:['头部',2.24,.45], torso:['躯干',1.28,.42], legs:['下身',.53,.38] },
+    garment: { shoulder:['领肩',1.55,.25], waist:['腰身',1.05,.28], hem:['下摆',.57,.24] }
+  };
+
+  function localFit(point, kind, adjustments) {
+    if (!adjustments) return point;
+    let width = 1;
+    let lift = 0;
+    for (const [key, [,center,reach]] of Object.entries(regions[kind])) {
+      const change = adjustments[key];
+      if (!change) continue;
+      const weight = Math.exp(-(((point[1]-center)/reach)**2));
+      width += weight * change.width;
+      lift += weight * change.lift;
+    }
+    return [point[0]*width,point[1]+lift,point[2]*(1+(width-1)*.58)];
+  }
+
+  function warpBody(faces, fit) {
+    if (!fit || !Object.keys(fit).length) return faces;
+    return faces.map(face => ({ ...face,
+      a:localFit(face.a,'body',fit), b:localFit(face.b,'body',fit), c:localFit(face.c,'body',fit) }));
+  }
+
+  function imageSample(url, yCenter) {
+    return new Promise(resolve => {
+      const photo = new Image();
+      photo.onload = () => {
+        try {
+          const bitmap = document.createElement('canvas');
+          bitmap.width = bitmap.height = 60;
+          const reader = bitmap.getContext('2d', { willReadFrequently: true });
+          reader.drawImage(photo, 0, 0, 60, 60);
+          const { data } = reader.getImageData(0, 0, 60, 60);
+          const pixel = (x, y) => Array.from(data.subarray((y * 60 + x) * 4, (y * 60 + x) * 4 + 3));
+          const median = values => values.sort((a,b) => a - b)[Math.floor(values.length / 2)];
+          const patches = [];
+          for (let y = yCenter - 4; y <= yCenter + 4; y += 2) {
+            for (let x = 22; x <= 37; x += 2) patches.push(pixel(x, y));
+          }
+          const color = [0,1,2].map(channel => median(patches.map(rgb => rgb[channel])));
+          const widths = [];
+          for (let y = 21; y < 45; y += 3) {
+            const row = [];
+            for (let x = 9; x < 51; x++) {
+              const rgb = pixel(x,y);
+              const difference = rgb.reduce((sum,value,channel) => sum + Math.abs(value - color[channel]),0);
+              if (difference < 94) row.push(x);
+            }
+            if (row.length >= 12 && row[0] < 29 && row.at(-1) > 30) widths.push(row.at(-1) - row[0]);
+          }
+          resolve({ color, width: widths.length ? median(widths) : null });
+        } catch { resolve(null); }
+      };
+      photo.onerror = () => resolve(null);
+      photo.src = url;
+    });
+  }
+
+  async function estimate(doll) {
+    const result = await Promise.all(doll.photos.map((photo, index) => imageSample(photo.url,[21,22,26][index])));
+    const colors = result.filter(Boolean).map(item => item.color);
+    const tone = colors.length
+      ? [0,1,2].map(channel => Math.round(colors.reduce((sum,rgb) => sum + rgb[channel],0) / colors.length * .78 +
+          [149,109,76][channel] * .22))
+      : [144,103,70];
+    const front = result[0]?.width;
+    const side = result[2]?.width;
+    const silhouette = {
+      tone,
+      width: front ? clamp(.85 + (front - 31) / 100,.79,1.08) : 1,
+      depth: side && front ? clamp(.77 + side / front * .26,.8,1.11) : 1
+    };
+    samples.set(doll.id, silhouette);
+    if (active?.id === doll.id) rebuild();
+  }
+
+  function triangle(a, b, c, color, material, faces, center) {
+    const u = b.map((value, index) => value - a[index]);
+    const v = c.map((value, index) => value - a[index]);
+    const normal = [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const length = Math.hypot(...normal);
+    if (length < .000001) return;
+    const direction = normal.reduce((sum,value,index) =>
+      sum + value * ((a[index]+b[index]+c[index])/3 - center[index]),0) < 0 ? -1 : 1;
+    faces.push({ a,b,c,color, material, n: normal.map(value => value * direction / length) });
+  }
+
+  function mesh(rows, columns, point, color, material, faces, center) {
+    const vertices = Array.from({ length: rows + 1 }, (_, y) =>
+      Array.from({ length: columns + 1 }, (_, x) => point(x / columns, y / rows)));
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const a = vertices[row][column];
+        const b = vertices[row][column+1];
+        const c = vertices[row+1][column];
+        const d = vertices[row+1][column+1];
+        triangle(a,b,c,color,material,faces,center);
+        triangle(b,d,c,color,material,faces,center);
+      }
+    }
+  }
+
+  function ellipsoid(faces, center, radii, color, material = 'plush', tilt = 0, detail = 12) {
+    const sine = Math.sin(tilt);
+    const cosine = Math.cos(tilt);
+    mesh(Math.round(detail * .72), detail, (u,v) => {
+      const a = u * 2 * MathPI;
+      const b = v * MathPI;
+      const x = radii[0] * Math.cos(a) * Math.sin(b);
+      const y = radii[1] * Math.cos(b);
+      return [center[0] + x*cosine - y*sine, center[1] + y*cosine + x*sine,
+        center[2] + radii[2] * Math.sin(a) * Math.sin(b)];
+    },color,material,faces,center);
+  }
+
+  function hexColor(hex) {
+    return [1,3,5].map(offset => parseInt(hex.slice(offset,offset+2),16));
+  }
+
+  function buildGarment(faces, garment, w, d, sizeAt = null, layer = 0) {
+    const color = hexColor(garment.color);
+    const skirt = garment.type === 'skirt';
+    const proportion = garment.proportion || .5;
+    const bottom = skirt ? clamp(1.15-proportion*1.52,.25,.82) : clamp(1.58-proportion*1.93,.42,.94);
+    const center = [0,.96,0];
+    const clearance = Math.min(.16, layer*.033);
+    const binding = color.map(value => Math.round(value*.78));
+    const stitch = color.map(value => Math.round(value*.7+62));
+    function bodyAt(y) {
+      if (sizeAt) {
+        const rows = [sizeAt(y-.08),sizeAt(y),sizeAt(y+.08)];
+        return [(rows[0].w+2*rows[1].w+rows[2].w)/4,(rows[0].d+2*rows[1].d+rows[2].d)/4];
+      }
+      const radius = Math.sqrt(Math.max(.22,1-((y-1.03)/.77)**2));
+      return [.65*radius*w,.45*radius*d];
+    }
+    const waist = bodyAt(1.09);
+    function surface(u,v,offset = 0) {
+      const a = skirt ? u*2*MathPI : .085 + u*(2*MathPI-.17);
+      const top = skirt ? 1.12 : 1.65-Math.abs(Math.sin(a))**6*.35-Math.max(0,Math.cos(a))**16*.18;
+      const y = bottom + v*(top-bottom);
+      const body = bodyAt(y);
+      const fall = (1-v)**.8;
+      const wave = skirt ? Math.sin(a*9+.4)*.064+Math.cos(a*5)*.02 : Math.sin(a*6+v*3)*.012;
+      const span = skirt ? Math.max(waist[0]+.045+fall*(.21+wave),body[0]+.045)
+        : body[0]+.035+wave*(.5+fall);
+      const depth = skirt ? Math.max(waist[1]+.05+fall*(.16+wave),body[1]+.055)
+        : body[1]+.065+wave;
+      // The squarer cross-section keeps the cloth above the photographic relief at the side seams.
+      const side = Math.sin(a), front = Math.cos(a);
+      const squash = sizeAt ? .78 : 1;
+      return localFit([Math.sign(side)*Math.abs(side)**squash*(span+offset+clearance),y,
+        Math.sign(front)*Math.abs(front)**squash*(depth+offset+clearance)],'garment',garment.fit);
+    }
+    mesh(15,44,surface,color,garment.material,faces,center);
+    mesh(2,44,(u,v) => surface(u,v*.046,.012),binding,garment.material,faces,center);
+    mesh(2,44,(u,v) => surface(u,1-v*(skirt ? .11 : .045),.013),binding,garment.material,faces,center);
+    mesh(1,44,(u,v) => surface(u,.051+v*.009,.014),stitch,garment.material,faces,center);
+    if (!skirt) {
+      for (const edge of [0,1]) {
+        mesh(12,2,(u,v) => surface(edge ? 1-u*.016 : u*.016,v,.014),binding,garment.material,faces,center);
+      }
+      for (const v of [.26,.48,.7]) {
+        const point = surface(.014,v,.025);
+        ellipsoid(faces,point,[.029,.03,.014],[226,196,151],'detail',0,10);
+        ellipsoid(faces,[point[0]-.007,point[1],point[2]+.013],[.004,.004,.004],[103,74,53],'detail',0,5);
+        ellipsoid(faces,[point[0]+.007,point[1],point[2]+.013],[.004,.004,.004],[103,74,53],'detail',0,5);
+      }
+    }
+  }
+
+  function buildDoll(doll, clothes, garmentOnly = false) {
+    const s = samples.get(doll.id) || { tone: [139,102,72], width: 1, depth: 1 };
+    const adjust = settings.get(doll.id) || { shape: 'photo', width: 1, depth: 1 };
+    const w = s.width * adjust.width;
+    const d = s.depth * adjust.depth;
+    const tone = s.tone;
+    const pale = tone.map((v,index) => Math.round(v*.4 + [246,225,200][index]*.6));
+    const dark = [43,32,25];
+    const faces = [];
+    const garments = Array.isArray(clothes) ? clothes : clothes ? [clothes] : [];
+    if (adjust.shape === 'photo' && cutouts.get(doll.id)) {
+      const photo = window.photoMesh.outline(cutouts.get(doll.id),adjust.width,adjust.depth);
+      if (!garmentOnly) faces.push(...photo.faces);
+      garments.forEach((garment,index) => buildGarment(faces,garment,adjust.width,adjust.depth,photo.sizeAt,index));
+      return warpBody(faces,adjust.fit);
+    }
+    const limb = (x,y,z,rx,ry,rz,color=tone,material='plush',tilt=0,detail=12) =>
+      ellipsoid(faces,[x*w,y,z*d],[rx*w,ry,rz*d],color,material,tilt,detail);
+    if (!garmentOnly) {
+      limb(0,1.03,0,.65,.77,.45,tone,'plush',0,26);
+      limb(0,1.12,.35,.38,.38,.13,pale,'plush',0,16);
+      for (const side of [-1,1]) {
+        limb(side*.31,.35,.08,.24,.35,.28,tone,'plush',side*-.1);
+        limb(side*.67,1.16,.13,.22,.44,.23,tone,'plush',side*.25);
+        if (adjust.shape !== 'doll') {
+          limb(side*.67,2.65,-.04,.30,.29,.23);
+          limb(side*.69,2.68,.14,.18,.17,.065,pale);
+        }
+      }
+      limb(0,2.08,0,.885,.64,.62,tone,'plush',0,30);
+      if (adjust.shape !== 'doll') {
+        limb(0,1.94,.54,.275,.19,.13,[244,229,205],'plush',0,16);
+        limb(0,2.01,.658,.091,.064,.055,dark,'detail',0,12);
+        limb(-.035,1.94,.661,.026,.044,.022,dark,'detail',-.48,8);
+        limb(.035,1.94,.661,.026,.044,.022,dark,'detail',.48,8);
+        limb(0,.75,-.39,.19,.18,.16);
+      } else {
+        limb(0,1.99,.606,.075,.075,.045,pale);
+      }
+      for (const side of [-1,1]) {
+        limb(side*.36,2.13,.552,.074,.088,.040,dark,'detail',0,12);
+        limb(side*.475,2.01,.501,.071,.027,.022,[131,168,168],'detail',0,9);
+      }
+    }
+    garments.forEach((garment,index) => buildGarment(faces,garment,w,d,null,index));
+    return warpBody(faces,adjust.fit);
+  }
+
+  function noisePattern(context, name) {
+    if (textures.has(name)) return textures.get(name);
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 28;
+    const ink = tile.getContext('2d');
+    let random = 53;
+    for (let index = 0; index < 155; index++) {
+      random = (random * 48271) % 2147483647;
+      const x = random % 28;
+      const y = (random >> 7) % 28;
+      ink.fillStyle = index % 3 ? '#fff9' : '#1c140dc2';
+      ink.fillRect(x,y,index % 9 === 0 ? 2 : 1,1);
+    }
+    if (materials[name].weave) {
+      ink.strokeStyle = '#55301b85';
+      ink.lineWidth = materials[name].weave === 2 ? .9 : .5;
+      for (let offset = 0; offset < 28; offset += materials[name].weave === 2 ? 4 : 2) {
+        ink.beginPath(); ink.moveTo(offset,0); ink.lineTo(offset,28); ink.stroke();
+        ink.beginPath(); ink.moveTo(0,offset); ink.lineTo(28,offset); ink.stroke();
+      }
+    }
+    const pattern = context.createPattern(tile,'repeat');
+    textures.set(name,pattern);
+    return pattern;
+  }
+
+  function paint(element, context, faces, turn, elevation, itemOnly = false, roomView = null, fitToCanvas = false) {
+    const box = element.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const density = Math.min(devicePixelRatio || 1,2);
+    const width = box.width;
+    const height = box.height;
+    if (element.width !== Math.round(width*density) || element.height !== Math.round(height*density)) {
+      element.width = Math.round(width*density);
+      element.height = Math.round(height*density);
+    }
+    context.setTransform(density,0,0,density,0,0);
+    context.clearRect(0,0,width,height);
+    const scale = roomView ? Math.min(width/roomView.width,height/roomView.height)
+      : Math.min(width/(itemOnly ? 2.2 : 2.9), height/(itemOnly ? 1.7 : 3.4));
+    const cy = roomView ? roomView.height*.42 : itemOnly ? 1 : 1.45;
+    const centerY = roomView ? height*.94-cy*scale : height/2;
+    const cos = Math.cos(turn), sin = Math.sin(turn);
+    const pcos = Math.cos(elevation), psin = Math.sin(elevation);
+    function turnPoint([x,y,z]) {
+      const front = z*cos-x*sin;
+      return [x*cos+z*sin, y*pcos-front*psin, y*psin+front*pcos];
+    }
+    function project(point) {
+      const [x,y,z] = turnPoint([point[0],point[1]-cy,point[2]]);
+      const factor = 5.5 / (5.5-z);
+      return [width/2+x*scale*factor,centerY-y*scale*factor,z];
+    }
+    if (!faces.length) return;
+    if (!fitToCanvas) {
+      const ground = centerY + cy*scale*.95;
+      context.save();
+      context.translate(width/2,ground);
+      context.scale(1,.29);
+      const shadow = context.createRadialGradient(0,0,0,0,0,scale);
+      shadow.addColorStop(0,'#48332669'); shadow.addColorStop(1,'#48332600');
+      context.fillStyle = shadow;
+      context.fillRect(-scale,-scale,scale*2,scale*2);
+      context.restore();
+    }
+    const drawn = [];
+    const bounds = { left:Infinity, right:-Infinity, top:Infinity, bottom:-Infinity };
+    for (const face of faces) {
+      const n = turnPoint(face.n);
+      if (n[2] < -.14) continue;
+      const a = project(face.a), b = project(face.b), c = project(face.c);
+      for (const [x,y] of [a,b,c]) {
+        bounds.left=Math.min(bounds.left,x); bounds.right=Math.max(bounds.right,x);
+        bounds.top=Math.min(bounds.top,y); bounds.bottom=Math.max(bounds.bottom,y);
+      }
+      drawn.push({ face,n,a,b,c,z:(a[2]+b[2]+c[2])/3 });
+    }
+    if (!drawn.length) return;
+    context.save();
+    if (fitToCanvas) {
+      const inset = Math.min(20, Math.min(width,height)*.07);
+      const fit = Math.min(1,(width-2*inset)/Math.max(1,bounds.right-bounds.left),
+        (height-2*inset)/Math.max(1,bounds.bottom-bounds.top));
+      const midpointX = (bounds.left+bounds.right)/2;
+      const midpointY = (bounds.top+bounds.bottom)/2;
+      context.translate(width/2-midpointX*fit,height/2-midpointY*fit);
+      context.scale(fit,fit);
+    }
+    drawn.sort((a,b) => a.z-b.z);
+    for (const { face,n,a,b,c } of drawn) {
+      if (face.texture) {
+        window.photoMesh.paintTexture(context,face,[a,b,c]);
+        continue;
+      }
+      const mat = materials[face.material] || materials.cotton;
+      const lit = clamp(n[0]*-.34+n[1]*.59+n[2]*.68,0,1);
+      const spec = Math.pow(lit,7)*mat.gloss;
+      const rgb = face.color.map(value => Math.round(clamp(value*(.5+lit*.57)+spec*165,0,255)));
+      context.beginPath();
+      context.moveTo(a[0],a[1]); context.lineTo(b[0],b[1]); context.lineTo(c[0],c[1]); context.closePath();
+      context.fillStyle = context.strokeStyle = `rgb(${rgb.join(',')})`;
+      context.lineWidth = .6;
+      context.fill();
+      context.stroke();
+      if (mat.grain) {
+        context.globalAlpha = mat.grain;
+        context.fillStyle = noisePattern(context,face.material);
+        context.fill();
+        context.globalAlpha = 1;
+      }
+    }
+    context.restore();
+    return { project,bounds };
+  }
+
+  function draw() {
+    frame = 0;
+    const view = paint(canvas,ctx,geometry,yaw,pitch);
+    const project = view?.project;
+    screenBounds = view?.bounds || null;
+    handles = [];
+    const group = regions[editMode.value];
+    if (!project || !group || !active) return;
+    for (const [key,[,height]] of Object.entries(group)) {
+      const [x,y] = project([0,height,.58]);
+      handles.push({key,x,y});
+      ctx.beginPath();
+      ctx.arc(x,y,key === partChooser.value ? 9 : 6,0,2*MathPI);
+      ctx.fillStyle = key === partChooser.value ? '#db9962' : '#f8e4bd';
+      ctx.strokeStyle = '#78523a';
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  function redraw() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function rebuild() {
+    const layers = active ? layersFor(active.id) : [];
+    geometry = active ? buildDoll(active,layers) : [];
+    const selectedLayer = layerChooser.value;
+    const layerIds = layers.map(item => item.id);
+    if (Array.from(layerChooser.options).map(option => option.value).join() !== layerIds.join()) {
+      layerChooser.replaceChildren(...layers.map(item => new Option(item.name,item.id)));
+    }
+    const layer = layerIds.includes(selectedLayer) ? selectedLayer : layerIds.at(-1);
+    if (layer) layerChooser.value = layer;
+    get('studio-layers').hidden = !layers.length;
+    get('studio-undress').hidden = !layers.length;
+    get('studio-outer-layer').disabled = layers.length < 2 || layer === layerIds.at(-1);
+    editMode.querySelector('[value="garment"]').disabled = !layers.length;
+    if (editMode.value === 'garment' && editMode.querySelector('[value="garment"]').disabled) {
+      editMode.value = 'orbit';
+      updateEditInputs();
+    }
+    redraw();
+  }
+  function select(id) {
+    const doll = dollProfiles.find(item => item.id === id);
+    if (!doll) return;
+    if (active?.id !== doll.id) editMode.value = 'orbit';
+    active = doll;
+    studio.hidden = false;
+    chooser.textContent = doll.name;
+    const value = settings.get(doll.id) || { shape: 'photo', width: 1, depth: 1 };
+    settings.set(doll.id,value);
+    shapeControl.value = value.shape;
+    widthControl.value = value.width;
+    depthControl.value = value.depth;
+    rebuild();
+    updateEditInputs();
+    if (cutouts.has(doll.id)) {
+      if (!layersFor(doll.id).length) note.textContent = cutouts.get(doll.id)
+        ? '三张照片已贴合到有厚度的轮廓上，拖动查看。'
+        : '照片背景难以分离，暂用可调的近似模型。';
+      return;
+    }
+    note.textContent = '正在从三视图提取轮廓…';
+    if (cutoutsPending.has(doll.id)) return;
+    cutoutsPending.add(doll.id);
+    window.photoMesh.prepare(doll).then(result => {
+      cutoutsPending.delete(doll.id);
+      cutouts.set(doll.id,result);
+      if (!result && !samples.has(doll.id)) void estimate(doll);
+      if (active?.id === doll.id) select(doll.id);
+    });
+  }
+  function refresh() {
+    const id = workbench.dataset.activeDoll;
+    if (id) select(id);
+    else {
+      active = null;
+      studio.hidden = true;
+      rebuild();
+    }
+  }
+  for (const input of [shapeControl,widthControl,depthControl]) {
+    input.addEventListener('input', () => {
+      if (!active) return;
+      Object.assign(settings.get(active.id),{ shape: shapeControl.value, width: Number(widthControl.value), depth: Number(depthControl.value) });
+      rebuild();
+    });
+  }
+  studio.querySelectorAll('[data-orbit]').forEach(button => button.addEventListener('click', () => {
+    yaw = Number(button.dataset.orbit)*MathPI/180;
+    pitch = .09;
+    redraw();
+  }));
+  function fitOwner() {
+    if (!active) return null;
+    return editMode.value === 'body' ? settings.get(active.id)
+      : editMode.value === 'garment' ? layersFor(active.id).find(garment => garment.id === layerChooser.value) : null;
+  }
+  function currentFit() {
+    return fitOwner()?.fit?.[partChooser.value] || { width:0,lift:0 };
+  }
+  function updateEditInputs() {
+    const group = regions[editMode.value];
+    editControls.hidden = !group;
+    canvas.classList.toggle('editing-parts',Boolean(group));
+    if (!group) return;
+    const selected = partChooser.value;
+    partChooser.replaceChildren(...Object.entries(group).map(([key,[label]]) => new Option(label,key)));
+    if (group[selected]) partChooser.value = selected;
+    const fit = currentFit();
+    partWidth.value = fit.width;
+    partLift.value = fit.lift;
+  }
+  function changeFit(width,lift) {
+    const owner = fitOwner();
+    if (!owner || !partChooser.value) return;
+    owner.fit ||= {};
+    owner.fit[partChooser.value] = { width:clamp(width,-.28,.38),lift:clamp(lift,-.18,.18) };
+    partWidth.value = owner.fit[partChooser.value].width;
+    partLift.value = owner.fit[partChooser.value].lift;
+    rebuild();
+    if (editMode.value === 'garment') {
+      workbench.dispatchEvent(new CustomEvent('garment-fit', {detail:{dollId:active.id,garmentId:owner.id,fit:structuredClone(owner.fit)}}));
+    }
+  }
+  editMode.addEventListener('change', () => {
+    if (editMode.value !== 'orbit') {
+      yaw = 0; pitch = .06;
+      note.textContent = '拖动标记推拉部位，也可以用下方的滑杆微调。';
+    } else note.textContent = '拖动娃娃，可从各个角度查看。';
+    updateEditInputs();
+    redraw();
+  });
+  partChooser.addEventListener('change', () => { updateEditInputs(); redraw(); });
+  for (const input of [partWidth,partLift]) input.addEventListener('input', () => changeFit(+partWidth.value,+partLift.value));
+  get('studio-part-reset').addEventListener('click', () => changeFit(0,0));
+
+  function onDoll(x,y) {
+    if (!screenBounds) return false;
+    const box = canvas.getBoundingClientRect();
+    const localX = x-box.left, localY = y-box.top;
+    return localX >= screenBounds.left-9 && localX <= screenBounds.right+9 &&
+      localY >= screenBounds.top-9 && localY <= screenBounds.bottom+9;
+  }
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !active) return;
+    const edit = Boolean(regions[editMode.value]) && onDoll(event.clientX,event.clientY);
+    if (edit && handles.length) {
+      const bounds = canvas.getBoundingClientRect();
+      const localY = event.clientY-bounds.top;
+      const nearest = [...handles].sort((a,b) => Math.abs(a.y-localY)-Math.abs(b.y-localY))[0];
+      partChooser.value = nearest.key;
+      updateEditInputs();
+    }
+    drag = { id: event.pointerId,x:event.clientX,y:event.clientY,edit };
+    canvas.setPointerCapture(event.pointerId);
+    canvas.classList.add('orbiting');
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drag) {
+      if (event.pointerType !== 'mouse' || !active || reduceMotion.matches || onDoll(event.clientX,event.clientY)) {
+        hoverCursor = null;
+        return;
+      }
+      if (hoverCursor) {
+        yaw += (event.clientX-hoverCursor.x)*.006;
+        pitch = clamp(pitch+(event.clientY-hoverCursor.y)*.003,-.38,.38);
+        redraw();
+      }
+      hoverCursor = {x:event.clientX,y:event.clientY};
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
+    if (drag.edit) {
+      const fit = currentFit();
+      changeFit(fit.width+(event.clientX-drag.x)*.0024,fit.lift-(event.clientY-drag.y)*.0017);
+    } else {
+      yaw += (event.clientX - drag.x)*.014;
+      pitch = clamp(pitch+(event.clientY-drag.y)*.009,-.52,.52);
+    }
+    drag.x=event.clientX;
+    drag.y=event.clientY;
+    redraw();
+  });
+  canvas.addEventListener('pointerleave', () => { hoverCursor = null; });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(type, () => {
+    drag = null;
+    canvas.classList.remove('orbiting');
+  });
+  function undress(id, announce = true, garmentId = layerChooser.value) {
+    const layers = layersFor(id);
+    const retained = layers.filter(item => item.id !== garmentId);
+    if (retained.length === layers.length) return;
+    outfits.set(id,retained);
+    if (active?.id === id) {
+      rebuild();
+      note.textContent = announce ? '娃衣已脱下。' : '娃衣已收好。';
+    }
+    if (announce) workbench.dispatchEvent(new CustomEvent('doll-undressed', { detail: {dollId:id,garmentId} }));
+  }
+  get('studio-undress').addEventListener('click', () => {
+    if (active) undress(active.id);
+  });
+  layerChooser.addEventListener('change', () => { rebuild(); updateEditInputs(); });
+  get('studio-outer-layer').addEventListener('click', () => {
+    if (!active) return;
+    const layers = layersFor(active.id);
+    const selected = layers.find(item => item.id === layerChooser.value);
+    if (!selected) return;
+    outfits.set(active.id,[...layers.filter(item => item !== selected),selected]);
+    rebuild();
+  });
+  const savedStatesReady = albumReady.then(() => {
+    if (!albumDatabase) return;
+    return new Promise(resolve => {
+      const request = albumDatabase.transaction('studioStates').objectStore('studioStates').getAll();
+      request.onsuccess = () => {
+        for (const state of request.result) stateRecords.set(state.id,state);
+        if (stateDialog.open) renderStates();
+        resolve();
+      };
+      request.onerror = () => resolve();
+    });
+  }).catch(() => {});
+
+  function renderStates() {
+    const list = get('studio-state-list');
+    list.replaceChildren();
+    if (!active) return;
+    const records = [...stateRecords.values()].filter(record => record.dollId === active.id).reverse();
+    if (!records.length) {
+      const empty = document.createElement('p');
+      empty.textContent = '还没有保存的状态。';
+      list.append(empty);
+    }
+    for (const record of records) {
+      const item = document.createElement('div');
+      const label = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = record.name;
+      const details = document.createElement('small');
+      details.textContent = record.layers.length ? record.layers.map(garment => garment.name).join(' ＋ ') : '娃娃外形';
+      label.append(title,details);
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.textContent = '加载状态';
+      load.addEventListener('click', () => {
+        settings.set(record.dollId,structuredClone(record.body));
+        outfits.set(record.dollId,structuredClone(record.layers));
+        yaw = record.yaw;
+        pitch = record.pitch;
+        editMode.value = 'orbit';
+        select(record.dollId);
+        stateDialog.close();
+        note.textContent = `已加载「${record.name}」。`;
+      });
+      item.append(label,load);
+      list.append(item);
+    }
+  }
+  get('open-studio-states').addEventListener('click', () => {
+    if (!active) return;
+    get('studio-state-name').value = `${active.name} · 试穿状态`;
+    get('studio-state-status').textContent = '';
+    renderStates();
+    stateDialog.showModal();
+  });
+  get('studio-states-close').addEventListener('click', () => stateDialog.close());
+  get('studio-state-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = get('studio-state-name').value.trim();
+    const status = get('studio-state-status');
+    if (!active || !name) {
+      status.textContent = '请填写状态名称。';
+      return;
+    }
+    const state = {
+      id:crypto.randomUUID?.() || 'studio-' + Date.now() + '-' + Math.random(),
+      name,dollId:active.id,body:structuredClone(settings.get(active.id)),
+      layers:structuredClone(layersFor(active.id)),yaw,pitch
+    };
+    const save = event.currentTarget.querySelector('button[type="submit"]');
+    save.disabled = true;
+    await savedStatesReady;
+    stateRecords.set(state.id,state);
+    const saved = albumDatabase ? await new Promise(resolve => {
+      const transaction = albumDatabase.transaction('studioStates','readwrite');
+      transaction.objectStore('studioStates').put(state);
+      transaction.oncomplete = () => resolve(true);
+      transaction.onabort = transaction.onerror = () => resolve(false);
+    }).catch(() => false) : false;
+    save.disabled = false;
+    renderStates();
+    status.textContent = saved ? '状态已保存。' : '状态已在本次使用中保存，刷新后会消失。';
+  });
+  if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(canvas);
+  else window.addEventListener('resize',redraw);
+  workbench.addEventListener('dolls-updated',refresh);
+  refresh();
+
+  function box(faces,x,y,z,width,height,depth,color,material='detail') {
+    const points = [];
+    for (const py of [-1,1]) for (const pz of [-1,1]) for (const px of [-1,1]) {
+      points.push([x+px*width/2,y+py*height/2,z+pz*depth/2]);
+    }
+    const center = [x,y,z];
+    for (const [a,b,c,d] of [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]]) {
+      triangle(points[a],points[b],points[c],color,material,faces,center);
+      triangle(points[a],points[c],points[d],color,material,faces,center);
+    }
+  }
+  const roomFurniture = new Map();
+  const roomPhotos = new Map();
+  const roomFrames = new WeakMap();
+  const roomDisplays = new Map();
+
+  function buildRoomFurniture(type) {
+    if (roomFurniture.has(type)) return roomFurniture.get(type);
+    const faces = [];
+    const oak = [158,113,76], cream = [232,208,168];
+    let view = { width:2.72,height:2.08 };
+    if (type === 'crib' || type === 'bed') {
+      const crib = type === 'crib';
+      const frame = crib ? [134,161,168] : [165,115,65];
+      const quilt = crib ? [207,153,158] : [164,171,186];
+      for (const x of [-.88,.88]) for (const z of [-.43,.43]) {
+        box(faces,x,.43,z,.095,.86,.095,frame);
+      }
+      box(faces,0,.38,0,1.93,.16,1.01,frame);
+      box(faces,0,.52,0,1.76,.19,.9,cream,'cotton');
+      box(faces,-.21,.64,0,1.29,.1,.91,quilt,'linen');
+      for (let x=-.72;x<.36;x+=.15) box(faces,x,.698,0,.027,.012,.89,quilt.map(v=>v*.87),'cotton');
+      for (const z of [-.22,.22]) ellipsoid(faces,[.59,.675,z],[.27,.12,.2],cream,'linen',0,14);
+      for (const x of [-.92,.92]) {
+        const top = x > 0 ? 1.24 : .96;
+        if (crib) {
+          for (let z=-.39;z<=.42;z+=.13) box(faces,x,(top+.45)/2,z,.07,top-.45,.055,frame);
+        } else {
+          box(faces,x,(top+.42)/2,0,.1,top-.42,.95,frame,'linen');
+          for (let y=.46;y<top;y+=.055) box(faces,x+.006,y,0,.113,.021,.94,[188,140,82],'linen');
+        }
+        box(faces,x,top,0,.115,.08,1.02,frame);
+      }
+      if (crib) for (const z of [-.48,.48]) {
+        for (let x=-.78;x<.9;x+=.145) box(faces,x,.69,z,.063,.49,.065,frame);
+        box(faces,0,.955,z,1.89,.075,.095,frame);
+      }
+      view = { width:2.73,height:1.92 };
+    } else if (type === 'lamp') {
+      for (const x of [-.33,.33]) for (const z of [-.3,.3]) box(faces,x,.34,z,.065,.68,.07,oak);
+      box(faces,0,.71,0,.86,.10,.77,oak,'linen');
+      ellipsoid(faces,[0,.807,0],[.21,.045,.19],[146,107,73]);
+      box(faces,0,1.04,0,.045,.46,.045,[118,89,58]);
+      mesh(3,22,(u,v) => {
+        const a = u*2*MathPI, radius = .31-v*.13;
+        return [Math.cos(a)*radius,1.15+v*.34,Math.sin(a)*radius];
+      },cream,'linen',faces,[0,1.33,0]);
+      view = { width:1.7,height:1.9 };
+    } else if (type === 'rug') {
+      box(faces,0,.045,0,2.02,.075,1.37,[202,165,139],'linen');
+      for (let x=0;x<5;x++) for (let z=0;z<3;z++) {
+        const tones = [[216,173,154],[170,186,158],[225,194,139],[200,184,196]];
+        box(faces,(x-2)*.382,.086,(z-1)*.41,.372,.01,.393,tones[(x+z*2)%4],'linen');
+      }
+      view = { width:2.8,height:1.02 };
+    } else {
+      const wall = [223,203,163], trim = [244,220,173], roof = [158,100,82], blue = [115,151,156];
+      box(faces,0,.57,0,1.46,1.11,.93,wall,'linen');
+      for (const z of [-.49,.49]) {
+        const ends = [[-.76,1.11,z],[.76,1.11,z],[0,1.68,z]];
+        triangle(...ends,roof,'detail',faces,[0,1.13,0]);
+      }
+      const ridge = [[0,1.69,-.58],[0,1.69,.58]];
+      for (const side of [-1,1]) {
+        const tip = [side*.83,1.09,-.58], near = [side*.83,1.09,.58];
+        triangle(ridge[0],ridge[1],tip,roof,'linen',faces,[0,1.02,0]);
+        triangle(ridge[1],near,tip,roof,'linen',faces,[0,1.02,0]);
+      }
+      box(faces,-.27,.31,.479,.34,.62,.045,blue);
+      box(faces,.34,.72,.48,.39,.38,.044,trim);
+      box(faces,.34,.72,.51,.3,.29,.018,[160,177,174]);
+      box(faces,.34,.72,.524,.027,.3,.012,trim);
+      box(faces,.34,.72,.527,.31,.026,.013,trim);
+      box(faces,-.05,.73,-.48,.37,.32,.032,trim);
+      box(faces,-.05,.73,-.504,.29,.24,.02,[155,170,163]);
+      view = { width:2.35,height:2.04 };
+    }
+    const model = { faces,view };
+    roomFurniture.set(type,model);
+    return model;
+  }
+
+  function roomDollModel(doll) {
+    if (!cutouts.has(doll.id)) {
+      if (!roomPhotos.has(doll.id)) {
+        roomPhotos.set(doll.id,window.photoMesh.prepare(doll).then(pictures => {
+          cutouts.set(doll.id,pictures);
+        }));
+      }
+      return roomPhotos.get(doll.id).then(() => roomDollModel(doll));
+    }
+    return Promise.resolve({ faces:buildDoll(doll,layersFor(doll.id)), view:{width:2.72,height:3.06} });
+  }
+
+  function photoReliefModel(asset) {
+    if (roomPhotos.has(asset.id)) return roomPhotos.get(asset.id);
+    const promise = window.photoMesh.roomRelief(asset.url);
+    roomPhotos.set(asset.id,promise);
+    return promise;
+  }
+
+  function bedroomDisplay(room) {
+    if (roomDisplays.has(room)) return roomDisplays.get(room);
+    const image = document.querySelector('#room-stage .room-background');
+    const model = image.decode().then(() => {
+      const floral = room === '2';
+      const faces = [];
+      const halfWidth = 1.82, halfDepth = 1.14, height = 2.22;
+      const oak = floral ? [149,98,59] : [191,143,104];
+      const trim = floral ? [202,168,125] : [227,207,178];
+      function shell(bounds, color, axis, inward) {
+        const sides = [];
+        box(sides,...bounds,color,'linen');
+        faces.push(...sides.filter(face => face.n[axis] !== inward));
+      }
+      shell([0,-.08,0,3.76,.16,2.40],oak,1,1);
+      shell([0,height/2,-1.18,3.74,height,.08],trim,2,1);
+      shell([1.86,height/2,.02,.08,height,2.32],trim,0,-1);
+
+      function panel(corners, source, n) {
+        const texturePoints = source.map(([x,y]) => [x*image.naturalWidth/1122, y*image.naturalHeight/1402]);
+        const at = ([a,b,c,d], u, v) =>
+          a.map((start,i) => (start*(1-u)+b[i]*u)*(1-v) + (d[i]*(1-u)+c[i]*u)*v);
+        const grid = 8;
+        for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) {
+          const coordinates = [[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+          const points = coordinates.map(([u,v]) => at(corners,u/grid,v/grid));
+          const uv = coordinates.map(([u,v]) => at(texturePoints,u/grid,v/grid));
+          for (const [a,b,c] of [[0,1,2],[0,2,3]]) {
+            faces.push({ a:points[a], b:points[b], c:points[c], texture:image, uv:[uv[a],uv[b],uv[c]], n });
+          }
+        }
+      }
+
+      panel([[-halfWidth,height,-1.137],[halfWidth,height,-1.137],[halfWidth,0,-1.137],[-halfWidth,0,-1.137]],
+        floral ? [[42,742],[910,742],[910,1206],[42,1206]] : [[274,58],[1064,58],[1064,516],[274,516]], [0,0,1]);
+      panel([[1.817,height,-halfDepth],[1.817,height,halfDepth],[1.817,0,halfDepth],[1.817,0,-halfDepth]],
+        floral ? [[911,741],[1120,703],[1120,1285],[911,1205]] : [[126,91],[260,118],[260,484],[126,535]], [-1,0,0]);
+      panel([[-halfWidth,.003,-halfDepth],[halfWidth,.003,-halfDepth],[halfWidth,.003,halfDepth],[-halfWidth,.003,halfDepth]],
+        floral ? [[61,1212],[1036,1252],[1097,1398],[26,1398]] : [[159,520],[1064,520],[1101,697],[17,697]], [0,1,0]);
+      box(faces,0,height+.014,-1.17,3.76,.045,.11,trim);
+      box(faces,1.86,height+.014,.01,.11,.045,2.38,trim);
+
+      const furniture = [
+        [floral ? 'bed' : 'crib', -.91, -.31, .75],
+        ['lamp', .41, -.72, .66],
+        ['rug', .26, .51, .76]
+      ];
+      for (const [type,x,z,scale] of furniture) {
+        for (const face of buildRoomFurniture(type).faces) {
+          const place = ([px,py,pz]) => [x+px*scale,.008+py*scale,z+pz*scale];
+          faces.push({ ...face,a:place(face.a),b:place(face.b),c:place(face.c) });
+        }
+      }
+      return { faces, view:{width:5.15,height:3.63}, elevation:.37 };
+    });
+    roomDisplays.set(room,model);
+    return model;
+  }
+
+  function placeRoomModel(element, subject, angle, elevation) {
+    const latest = {};
+    roomFrames.set(element,latest);
+    const context = element.getContext('2d');
+    if (!context) return;
+    const model = subject.bedroom ? bedroomDisplay(subject.bedroom)
+      : subject.doll ? roomDollModel(subject.doll)
+      : subject.asset ? photoReliefModel(subject.asset) : Promise.resolve(buildRoomFurniture(subject.type));
+    model.then(result => {
+      if (!result || latest !== roomFrames.get(element)) return;
+      requestAnimationFrame(() => {
+        if (element.isConnected && latest === roomFrames.get(element)) {
+          paint(element,context,result.faces,angle*MathPI/180,elevation ?? result.elevation ?? .22,false,result.view,Boolean(subject.bedroom));
+        }
+      });
+    }).catch(() => {});
+  }
+
+  window.dollStudio = {
+    placeRoomModel,
+    undress,
+    dress(doll, garment, focus = false) {
+      const layers = [...layersFor(doll.id)];
+      const entry = { ...garment, id:garment.id || garment.type + '-' + garment.name,
+        fit:garment.fit ? structuredClone(garment.fit) : undefined };
+      const index = layers.findIndex(item => item.id === entry.id);
+      if (index < 0) layers.push(entry);
+      else layers[index] = entry;
+      outfits.set(doll.id,layers);
+      workbench.dataset.activeDoll = doll.id;
+      select(doll.id);
+      layerChooser.value = entry.id;
+      rebuild();
+      updateEditInputs();
+      if (focus) {
+        yaw = -.21; pitch = .09; redraw();
+        studio.scrollIntoView({ block: 'nearest' });
+        get('doll-studio-title').focus({ preventScroll:true });
+      }
+      note.textContent = `${doll.name}已穿上${garment.name} · ${materials[garment.material].name}。`;
+    },
+    preview(element,doll,garment,turn = -.48,elevation = .12,fitToCanvas = false) {
+      const context = element.getContext('2d');
+      if (!context) return;
+      requestAnimationFrame(() => {
+        if (element.isConnected) paint(element,context,buildDoll(doll,garment,true),turn,elevation,true,null,fitToCanvas);
+      });
+    }
+  };
+})();
+

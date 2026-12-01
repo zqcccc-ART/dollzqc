@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f1ebdf">
+  <title>熊熊手账 · 玩偶收藏与手作</title>
+  <link rel="stylesheet" href="journal.css">
+  <script defer src="journal.js"></script>
+  <script defer src="photo-mesh.js"></script>
+  <script defer src="doll3d.js"></script>
+  <script defer src="workbench.js"></script>
+  <script defer src="rooms.js"></script>
+  <script defer src="personal.js"></script>
+  <script defer src="atmosphere.js"></script>
+</head>
+<body>
+  <main class="desk">
+    <header class="masthead">熊熊手账</header>
+    <button class="desk-record" id="record-player" type="button" aria-label="背景音乐" aria-pressed="false" title="播放背景音乐">
+      <span class="record-disc" aria-hidden="true"></span>
+    </button>
+    <button class="record-volume" id="record-volume" type="button" title="点击切换背景音乐音量">音量 30%</button>
+    <audio id="journal-music" src="journal-music.wav" preload="auto" loop></audio>
+    <audio id="journal-flip" src="journal-flip.wav" preload="auto"></audio>
+    <div class="stage">
+      <div class="journal" id="journal">
+        <div class="leather-shell" aria-hidden="true"></div>
+        <div class="paper-block" aria-hidden="true"></div>
+        <div class="spread" id="spread" inert>
+          <section class="leaf left" id="leftPage"></section>
+          <section class="leaf right" id="rightPage"></section>
+        </div>
+        <div class="paper-turn" aria-hidden="true"></div>
+        <div class="rings" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="strap" aria-hidden="true"></div>
+        <nav class="main-bookmarks contents-bookmark" id="contentsBookmark" aria-label="返回目录" hidden inert></nav>
+        <nav class="main-bookmarks" id="bookmarks" aria-label="五个主要章节" hidden inert></nav>
+        <nav class="tabs" id="tabs" aria-label="我的与社区索引贴" hidden inert></nav>
+        <div class="cover">
+          <button class="cover-face" id="openBook" type="button" aria-label="翻开手账">
+            <img class="cover-photo" src="journal-leather-cover.png" alt="">
+          </button>
+        </div>
+      </div>
+      <section class="angle-scene" id="angle-scene" aria-label="手账里的立体小世界" hidden>
+        <figure class="angle-item">
+          <div class="angle-object"></div>
+          <figcaption class="angle-caption">
+            <button type="button" data-angle-step="-1" aria-label="上一个展品">‹</button>
+            <span class="angle-label" aria-live="polite"></span>
+            <button type="button" data-angle-step="1" aria-label="下一个展品">›</button>
+          </figcaption>
+        </figure>
+        <div class="angle-book" aria-hidden="true">
+          <div class="angle-book-body">
+            <div class="angle-half"><div class="angle-sheets"></div></div>
+            <div class="angle-half"><div class="angle-sheets"></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <button class="view-pull" id="view-pull" type="button" aria-controls="angle-scene" aria-expanded="false" hidden>↑ 上拉查看立体手账</button>
+    <template id="paper-art"><img src="journal-rag-paper.png" alt=""></template>
+    <template id="outing-doodle">
+      <figure class="outing-doodle">
+        <img src="journal-outing-doodle.png" alt="橡果小旅人拿着地图，和戴蓝帽的蜗牛沿着野花小径散步">
+      </figure>
+    </template>
+    <template id="wish-doodle">
+      <figure class="outing-doodle journal-vignette wish-vignette">
+        <img src="journal-wish-doodle.png" alt="橡果小旅人用彩铅在心愿本上记下想收的小物">
+      </figure>
+    </template>
+    <template id="share-doodle">
+      <figure class="outing-doodle journal-vignette share-vignette">
+        <img src="journal-share-doodle.png" alt="戴蓝帽的蜗牛和小田鼠在木信箱旁分享明信片">
+      </figure>
+    </template>
+    <template id="studio-doodle">
+      <figure class="outing-doodle journal-vignette studio-vignette">
+        <img src="journal-studio-doodle.png" alt="橡果小旅人拿着小背心，蜗牛在针线和布料旁看小屋草图">
+      </figure>
+    </template>
+    <template id="room-sticker">
+      <button type="button" class="room-sticker" data-open-rooms aria-label="打开小屋布置台">
+        <img src="journal-cottage-sticker.png" alt="">
+        <span aria-hidden="true">打开小屋布置台</span>
+      </button>
+    </template>
+    <template id="imported-bear-photos">
+      <img src="journal-bear-front.jpg" alt="小熊正面">
+      <img src="journal-bear-back.jpg" alt="小熊背面">
+      <img src="journal-bear-side.jpg" alt="小熊侧面">
+    </template>
+    <template id="workshop-stickers">
+      <div class="workshop-stickers">
+        <div class="camera-entry">
+          <button type="button" class="camera-sticker" aria-label="拍摄娃娃三视图">
+            <img src="journal-camera-sticker.png" alt="">
+            <span aria-hidden="true">拍摄娃娃三视图</span>
+          </button>
+        </div>
+        <button type="button" class="workbench-sticker" aria-label="进入工作台">
+          <img src="journal-workbench-sticker-v2.png" alt="">
+          <span aria-hidden="true">进入工作台</span>
+        </button>
+      </div>
+    </template>
+    <template id="collage-art">
+      <figure class="collage photo-album" aria-label="玩偶拍立得">
+        <span class="instant instant-first"><img src="journal-photo-bears.jpg" alt="两只棕色玩偶熊依偎在一起"></span>
+        <span class="instant instant-second"><img src="journal-photo-friends.jpg" alt="一只玩偶熊探头入镜，后面坐着两只小鸡玩偶"></span>
+        <span class="photo-sticker sticker-flower" aria-hidden="true">✿</span>
+        <span class="photo-sticker sticker-heart" aria-hidden="true">♥</span>
+      </figure>
+    </template>
+    <template id="album-envelope">
+      <section class="album-envelope" aria-label="相册库">
+        <div class="envelope-body">
+          <div class="envelope-reveal" aria-hidden="true">
+            <figure class="envelope-print">
+              <img alt="">
+            </figure>
+          </div>
+          <div class="envelope-pocket" aria-hidden="true"></div>
+          <div class="envelope-flap" aria-hidden="true"></div>
+          <button type="button" class="envelope-toggle" aria-expanded="false">相册库</button>
+        </div>
+      </section>
+    </template>
+    <p class="instruction" id="instruction">点击封面翻开手账</p>
+    <div class="book-nav" id="controls" hidden>
+      <div class="leaf-switch" aria-label="当前章节的两页">
+        <button type="button" data-leaf="left" aria-pressed="true" aria-controls="leftPage">左页</button>
+        <button type="button" data-leaf="right" aria-pressed="false" aria-controls="rightPage">右页</button>
+      </div>
+      <div class="controls">
+        <button type="button" id="backToContents">目录</button>
+        <button type="button" id="previous">上一页</button>
+        <output id="pageNumber" aria-live="polite"></output>
+        <button type="button" id="next">下一页</button>
+        <button type="button" id="closeBook">合上手账</button>
+      </div>
+    </div>
+    <section id="doll-workbench" class="doll-workbench" aria-labelledby="workbench-title" hidden>
+      <header>
+        <div><h1 id="workbench-title" tabindex="-1">萌工坊工作台</h1><p>娃娃档案</p></div>
+        <div class="workbench-links"><button type="button" data-open-rooms>布置小屋</button><button type="button" id="workbench-back">返回手账</button></div>
+      </header>
+      <p id="workbench-status" role="status"></p>
+      <div class="wood-table">
+        <img class="wood-reference" src="journal-wood-reference.jpg" alt="">
+        <div class="sewing-tools" id="sewing-tools" aria-label="工作台工具">
+          <button type="button" data-tool="pencil" aria-label="画笔，开始设计"><span class="tool-art"><img src="journal-workbench-tools.png" alt=""></span><span class="tool-label" aria-hidden="true">画笔</span></button>
+          <div class="fabric-station">
+            <button type="button" data-tool="fabric" aria-label="选择布料" aria-expanded="false" aria-controls="fabric-palette"><span class="tool-art"></span><span class="tool-label" aria-hidden="true">布料</span></button>
+            <div id="fabric-palette" class="fabric-palette" hidden aria-label="布料材质和颜色"></div>
+          </div>
+          <button type="button" data-tool="scissors" aria-label="剪刀，裁剪布料"><span class="tool-art"></span><span class="tool-label" aria-hidden="true">剪刀</span></button>
+          <button type="button" data-tool="thread" aria-label="针线，缝制娃衣"><span class="tool-art"></span><span class="tool-label" aria-hidden="true">针线</span></button>
+        </div>
+        <div class="workbench-prints" id="workbench-prints"></div>
+        <section class="doll-studio" id="doll-studio" aria-labelledby="doll-studio-title" hidden>
+          <div class="doll-studio-header">
+            <h2 id="doll-studio-title" tabindex="-1">3D 娃娃试穿</h2>
+            <p id="studio-doll"></p>
+          </div>
+          <canvas id="studio-canvas" aria-label="拖动画布旋转娃娃"></canvas>
+          <div class="studio-controls">
+            <button type="button" data-orbit="0">正面</button>
+            <button type="button" data-orbit="90">侧面</button>
+            <button type="button" data-orbit="180">背面</button>
+            <button type="button" id="studio-undress" hidden>脱下娃衣</button>
+            <button type="button" id="open-wardrobe">娃衣收纳</button>
+            <button type="button" id="open-studio-states">保存状态</button>
+          </div>
+          <div id="studio-layers" class="studio-layers" hidden>
+            <label>当前娃衣 <select id="studio-layer"></select></label>
+            <button type="button" id="studio-outer-layer">移到外层</button>
+          </div>
+          <details class="studio-adjustments">
+            <summary>调整娃娃外形</summary>
+            <label>模型<select id="studio-shape"><option value="photo">三视图抠图</option><option value="bear">熊型</option><option value="doll">通用娃娃</option></select></label>
+            <label>宽度<input id="studio-width" type="range" min=".7" max="1.3" step=".02" value="1"></label>
+            <label>厚度<input id="studio-depth" type="range" min=".65" max="1.4" step=".02" value="1"></label>
+            <label>操作<select id="studio-edit"><option value="orbit">旋转查看</option><option value="body">推拉娃娃部位</option><option value="garment" disabled>推拉娃衣</option></select></label>
+            <div id="studio-edit-controls" class="studio-edit-controls" hidden>
+              <label>部位<select id="studio-part"></select></label>
+              <label>宽窄<input id="studio-part-width" type="range" min="-.28" max=".38" step=".01" value="0"></label>
+              <label>上下<input id="studio-part-lift" type="range" min="-.18" max=".18" step=".01" value="0"></label>
+              <button type="button" id="studio-part-reset">重置当前部位</button>
+            </div>
+          </details>
+          <p id="studio-note" role="status">拖动旋转，查看各个角度。</p>
+        </section>
+        <section id="sewing-project" class="sewing-project" aria-labelledby="sewing-project-title" hidden>
+          <h2 id="sewing-project-title" tabindex="-1"></h2>
+          <div id="sewing-output"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="studio-states" class="doll-capture studio-states" aria-labelledby="studio-states-title">
+    <header><h2 id="studio-states-title">保存试穿状态</h2><button type="button" id="studio-states-close">返回工作台</button></header>
+    <form id="studio-state-form">
+      <label>状态名称 <input id="studio-state-name" maxlength="40" required></label>
+      <button type="submit">保存当前状态</button>
+    </form>
+    <div id="studio-state-list" class="studio-state-list"></div>
+    <p id="studio-state-status" role="status"></p>
+  </dialog>
+  <dialog id="garment-finish" class="doll-capture wardrobe-dialog" aria-labelledby="finish-title">
+    <header><h2 id="finish-title">完成娃衣</h2><button type="button" id="finish-close">返回</button></header>
+    <form id="finish-form">
+      <p id="finish-details"></p>
+      <label>娃衣名字<input id="finish-name" maxlength="40" required></label>
+      <button type="submit">收进娃衣柜</button>
+      <p id="finish-status" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="doll-wardrobe" class="doll-capture wardrobe-dialog" aria-labelledby="wardrobe-title">
+    <header><h2 id="wardrobe-title">娃衣柜</h2><button type="button" id="wardrobe-close">返回工作台</button></header>
+    <div id="wardrobe-items" class="wardrobe-items"></div>
+    <div class="wardrobe-actions">
+      <button type="button" id="wardrobe-next-design">设计下一件</button>
+      <button type="button" id="wardrobe-new-doll">拍摄新娃娃</button>
+    </div>
+  </dialog>
+  <dialog id="doll-rooms" class="doll-capture room-dialog" aria-labelledby="rooms-title">
+    <header><h2 id="rooms-title">布置小屋</h2><button type="button" id="rooms-close">返回</button></header>
+    <nav class="room-switch" aria-label="卧室模板">
+      <button type="button" data-room="1" aria-pressed="true">卧室 1</button>
+      <button type="button" data-room="2" aria-pressed="false">卧室 2</button>
+      <label id="custom-room-picker" hidden>我的房间 <select id="custom-room-select"></select></label>
+      <button type="button" id="room-upload-scene">上传房间照片</button>
+      <input type="file" id="room-scene-file" accept="image/*" hidden>
+    </nav>
+    <div id="room-stage" class="room-stage" data-room="1" aria-label="卧室布置区">
+      <img src="journal-room-backgrounds.png" alt="" class="room-background">
+      <img id="room-custom-background" class="room-custom-background" alt="" hidden>
+      <div id="room-objects" class="room-objects"></div>
+    </div>
+    <template id="room-prop-art"><img src="journal-room-props.png" alt=""></template>
+    <div class="room-tools">
+      <div id="room-props" class="room-props" aria-label="添加小物"></div>
+      <button type="button" id="room-upload-prop">上传小物照片</button>
+      <input type="file" id="room-prop-file" accept="image/*" hidden>
+      <label>娃娃 <select id="room-doll"></select></label>
+      <button type="button" id="room-add-doll">放进房间</button>
+      <button type="button" id="room-turn-doll" disabled>让娃娃转身 90°</button>
+      <button type="button" id="room-remove" disabled>移走选中物件</button>
+    </div>
+    <label id="room-floor-control" class="room-floor-control" hidden>地面起点 <input type="range" id="room-floor" min="43" max="80" value="61"></label>
+    <div id="room-placement" class="room-placement" hidden>
+      <span id="room-placement-name"></span>
+      <label>大小 <input id="room-size" type="range" min="45" max="185" value="100"><output id="room-size-value">100%</output></label>
+      <label>转向 <input id="room-angle" type="range" min="0" max="360" value="0"><output id="room-angle-value">0° · 正面</output></label>
+    </div>
+    <p id="room-status" role="status"></p>
+  </dialog>
+  <dialog id="garment-design" class="doll-capture design-dialog" aria-labelledby="design-title">
+    <header><h2 id="design-title">画一件娃衣</h2><button type="button" id="design-close">收起设计纸</button></header>
+    <form id="garment-form">
+      <label>娃娃档案 <select id="design-doll" required></select></label>
+      <fieldset class="design-mode">
+        <legend>设计方式</legend>
+        <label><input type="radio" name="design-mode" value="text" checked> 文字描述</label>
+        <label><input type="radio" name="design-mode" value="draw"> 手绘草图</label>
+      </fieldset>
+      <label id="design-words">你的想法<textarea id="design-description" rows="2" maxlength="220" placeholder="例如：一件前开口的无袖背心，或者一条松紧腰的裙子"></textarea></label>
+      <div id="design-drawing" hidden>
+        <canvas id="design-canvas" width="600" height="330" aria-label="娃衣草图画布"></canvas>
+        <button type="button" id="design-clear">擦掉草图</button>
+      </div>
+      <label>基础款式 <select id="design-type"><option value="auto">按描述或草图判断</option><option value="vest">前开背心</option><option value="skirt">松紧裙</option></select></label>
+      <fieldset class="design-measures">
+        <legend>实量尺寸（厘米）</legend>
+        <label>胸围或腰围<input id="design-girth" type="number" min="5" max="90" step=".1" required></label>
+        <label>成衣长度<input id="design-length" type="number" min="2" max="50" step=".1" required></label>
+        <label>肩宽（背心填写）<input id="design-shoulder" type="number" min="2" max="38" step=".1"></label>
+      </fieldset>
+      <button type="submit">生成娃衣裁片</button>
+      <p id="design-status" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="doll-capture" class="doll-capture" aria-labelledby="capture-title">
+    <header><h2 id="capture-title">拍摄娃娃三视图</h2><button type="button" id="capture-close">关闭</button></header>
+    <nav class="capture-angles" id="capture-angles" aria-label="选择拍摄角度"></nav>
+    <div class="capture-frame">
+      <video id="doll-video" playsinline muted hidden></video>
+      <img id="capture-preview" alt="" hidden>
+      <p id="capture-hint">把娃娃完整放进画面。</p>
+    </div>
+    <div class="capture-actions">
+      <button type="button" id="camera-start">启用摄像头</button>
+      <button type="button" id="camera-snap" hidden>拍下这张</button>
+      <button type="button" id="camera-file-button">选一张照片</button>
+      <input type="file" id="camera-file" accept="image/*" hidden>
+    </div>
+    <p id="capture-status" role="status"></p>
+  </dialog>
+  <dialog id="doll-archive" class="doll-capture doll-profile" aria-labelledby="archive-title">
+    <header><h2 id="archive-title">娃娃档案袋</h2><button type="button" id="archive-close">合上档案袋</button></header>
+    <div id="archive-items" class="archive-items"></div>
+  </dialog>
+  <dialog id="doll-profile" class="doll-capture doll-profile" aria-labelledby="profile-title">
+    <header><h2 id="profile-title">娃娃档案</h2><button type="button" id="profile-close">返回档案袋</button></header>
+    <form id="profile-name-form" class="profile-name-form">
+      <label>娃娃名字 <input id="profile-name" required maxlength="40"></label>
+      <button type="submit">保存名字</button>
+    </form>
+    <div id="profile-photos" class="profile-photos"></div>
+    <button type="button" id="profile-use">把娃娃放到工作台</button>
+    <p id="profile-status" role="status"></p>
+  </dialog>
+  <dialog id="album-view" class="album-view" aria-labelledby="album-title">
+    <header><h2 id="album-title">相册库</h2><button type="button" class="album-close">收回信封</button></header>
+    <div class="album-arc" aria-label="相册照片"></div>
+    <div class="album-controls">
+      <button type="button" class="album-prev">上一张</button>
+      <output class="album-count" aria-live="polite"></output>
+      <button type="button" class="album-next">下一张</button>
+      <button type="button" class="album-use" hidden>用这张照片</button>
+    </div>
+  </dialog>
+</body>
+</html>
