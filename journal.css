@@ -1629,6 +1629,11 @@ body { font-family: var(--journal-reading); }
 .room-props { display: flex; flex-wrap: wrap; gap: 5px; }
 .room-dialog .room-props button { display: inline-flex; align-items: center; padding: 2px 5px; gap: 2px; font-size: .94rem; }
 .room-props .room-prop-art { width: 29px; height: 28px; }
+.room-furniture-thumb { display: block; width: 36px; height: 29px; flex: none; }
+.room-dialog .room-object[data-type="playmat"] { width: 29%; aspect-ratio: 1.75; }
+.room-dialog .room-object[data-type="hutch"] { width: 21%; aspect-ratio: .82; }
+.room-dialog .room-object[data-type="chair"] { width: 13%; aspect-ratio: .78; }
+.room-dialog .room-object[data-type="basket"] { width: 11%; aspect-ratio: 1.2; }
 .room-tools label { display: inline-flex; align-items: center; gap: 4px; }
 .room-tools select { max-width: 124px; color: #63432b; background: #fff5df; border: 1px solid #bfa384; font: inherit; }
 .room-dialog button:disabled { opacity: .54; cursor: default; }
@@ -1664,6 +1669,7 @@ body { font-family: var(--journal-reading); }
 .room-placement input,.room-floor-control input { width: clamp(65px,14vw,128px); accent-color: #94694a; }
 .room-placement output { min-width: 36px; }
 .room-custom-background { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; pointer-events: none; }
+#room-preset-background { object-fit: fill; }
 .room-switch label { display: inline-flex; align-items: center; gap: 4px; }
 .room-switch select { max-width: 155px; padding: 2px 4px; color: #60412e; background: #fff3df; border: 1px solid #bd9c75; font: inherit; }
 .room-props .imported-prop-thumb { width: 29px; height: 28px; object-fit: contain; }

@@ -748,6 +748,82 @@
         box(faces,(x-2)*.382,.086,(z-1)*.41,.372,.01,.393,tones[(x+z*2)%4],'linen');
       }
       view = { width:2.8,height:1.02 };
+    } else if (type === 'sofa') {
+      const honey = [194,132,81];
+      for (const x of [-.81,.81]) for (const z of [-.34,.34]) box(faces,x,.09,z,.12,.18,.12,oak);
+      box(faces,0,.33,0,1.91,.39,.93,honey,'velvet');
+      ellipsoid(faces,[0,.83,-.36],[1.02,.49,.2],honey,'velvet');
+      for (const x of [-.91,.91]) ellipsoid(faces,[x,.56,.04],[.22,.31,.55],honey,'velvet');
+      for (const x of [-.42,.42]) ellipsoid(faces,[x,.53,.13],[.43,.12,.38],[217,159,105],'velvet');
+      ellipsoid(faces,[-.47,.71,-.12],[.26,.25,.13],[143,183,186],'cotton',.25);
+      ellipsoid(faces,[.49,.67,-.06],[.25,.23,.14],[216,151,157],'cotton',-.28);
+    } else if (type === 'hutch') {
+      const blue = [125,151,171];
+      box(faces,0,.77,-.23,1.18,1.54,.11,blue);
+      for (const x of [-.56,0,.56]) box(faces,x,.84,0,.075,1.45,.46,blue);
+      for (const y of [.29,.70,1.12,1.56]) box(faces,0,y,0,1.25,.065,.49,blue);
+      box(faces,0,.15,0,1.14,.28,.46,[112,135,156]);
+      for (const x of [-.3,.3]) ellipsoid(faces,[x,.15,.26],[.038,.032,.023],[208,180,119],'detail',0,8);
+      for (const [x,y,color] of [[-.38,.43,cream],[.25,.85,[207,169,129]],[.43,1.25,cream],[-.27,1.26,[170,106,87]]]) {
+        ellipsoid(faces,[x,y,.02],[.098,.13,.085],color,'detail',0,9);
+        box(faces,x,y+.105,.02,.115,.055,.095,color);
+      }
+      view = { width:1.9,height:2.13 };
+    } else if (type === 'desk' || type === 'table') {
+      const desk = type === 'desk';
+      const top = desk ? 1.02 : .71;
+      const finish = desk ? [149,113,89] : [224,199,165];
+      for (const x of [-.67,.67]) for (const z of [-.3,.3]) box(faces,x,top/2,z,.095,top,.085,finish);
+      box(faces,0,top,0,1.59,.12,.78,finish,'linen');
+      if (desk) {
+        box(faces,.53,.44,0,.42,.84,.59,cream);
+        for (const y of [.21,.47,.73]) {
+          box(faces,.53,y,.32,.37,.21,.055,[222,208,177]);
+          ellipsoid(faces,[.53,y,.36],[.034,.02,.025],oak,'detail',0,8);
+        }
+        box(faces,-.34,1.11,-.14,.29,.035,.18,[119,104,92]);
+        box(faces,-.34,1.28,-.14,.045,.31,.04,[119,104,92]);
+        box(faces,-.34,1.40,-.12,.51,.33,.075,[91,82,75]);
+        box(faces,-.34,1.40,-.078,.43,.25,.016,[150,172,178]);
+      } else {
+        for (const [x,y,color] of [[-.32,.79,[154,108,101]],[-.31,.83,cream],[.03,.79,[122,148,157]]]) {
+          box(faces,x,y,.01,.29,.04,.21,color);
+        }
+        ellipsoid(faces,[.45,.89,0],[.12,.12,.12],[211,188,147],'detail',0,10);
+        for (const x of [.40,.47,.53]) {
+          box(faces,x,1.04,0,.02,.23,.016,[120,147,93]);
+          ellipsoid(faces,[x,1.16,0],[.051,.04,.044],cream,'detail',0,7);
+        }
+      }
+    } else if (type === 'chair') {
+      const sage = [136,157,145];
+      for (const x of [-.26,.26]) for (const z of [-.23,.23]) box(faces,x,.34,z,.065,.68,.064,oak);
+      for (const x of [-.26,.26]) box(faces,x,.92,-.23,.064,.62,.064,oak);
+      box(faces,0,.65,0,.65,.10,.58,sage,'linen');
+      box(faces,0,1.11,-.23,.59,.25,.07,sage,'linen');
+      view = { width:1.2,height:1.76 };
+    } else if (type === 'basket') {
+      const wicker = [176,136,81];
+      box(faces,0,.055,0,.65,.10,.47,wicker);
+      for (let i=0;i<8;i++) {
+        const radius = .32+i*.010, y = .10+i*.047;
+        mesh(4,24,(u,v) => {
+          const a = u*2*MathPI, b = v*2*MathPI;
+          return [(radius+.028*Math.cos(b))*Math.cos(a),y+.025*Math.sin(b),.77*(radius+.028*Math.cos(b))*Math.sin(a)];
+        },i%2 ? [195,153,96] : wicker,'linen',faces,[0,y,0]);
+      }
+      view = { width:1.12,height:.85 };
+    } else if (type === 'playmat') {
+      const colors = [[221,152,102],[222,191,103],[143,183,163],[146,174,199],[180,153,186]];
+      for (let x=0;x<4;x++) for (let z=0;z<3;z++) {
+        const px = (x-1.5)*.43, pz = (z-1)*.43;
+        const color = colors[(x+2*z)%colors.length];
+        box(faces,px,.035,pz,.422,.07,.422,color,'linen');
+        if (x<3) box(faces,px+.219,.037,pz,.08,.072,.12,color);
+        if (z<2) box(faces,px,.038,pz+.219,.12,.073,.08,color);
+        ellipsoid(faces,[px,.071,pz],[.088,.007,.088],colors[(x+2*z+2)%colors.length],'cotton',0,9);
+      }
+      view = { width:2.37,height:.91 };
     } else {
       const wall = [223,203,163], trim = [244,220,173], roof = [158,100,82], blue = [115,151,156];
       box(faces,0,.57,0,1.46,1.11,.93,wall,'linen');

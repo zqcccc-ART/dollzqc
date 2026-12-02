@@ -231,18 +231,27 @@
   </dialog>
   <dialog id="doll-rooms" class="doll-capture room-dialog" aria-labelledby="rooms-title">
     <header><h2 id="rooms-title">布置小屋</h2><button type="button" id="rooms-close">返回</button></header>
-    <nav class="room-switch" aria-label="卧室模板">
+    <nav class="room-switch" aria-label="小屋场景">
       <button type="button" data-room="1" aria-pressed="true">卧室 1</button>
       <button type="button" data-room="2" aria-pressed="false">卧室 2</button>
+      <button type="button" data-room="playroom" aria-pressed="false">绒布客厅</button>
+      <button type="button" data-room="shop" aria-pressed="false">雾蓝杂货铺</button>
+      <button type="button" data-room="study" aria-pressed="false">暖木书房</button>
       <label id="custom-room-picker" hidden>我的房间 <select id="custom-room-select"></select></label>
       <button type="button" id="room-upload-scene">上传房间照片</button>
       <input type="file" id="room-scene-file" accept="image/*" hidden>
     </nav>
-    <div id="room-stage" class="room-stage" data-room="1" aria-label="卧室布置区">
+    <div id="room-stage" class="room-stage" data-room="1" aria-label="小屋布置区">
       <img src="journal-room-backgrounds.png" alt="" class="room-background">
+      <img class="room-custom-background" id="room-preset-background" alt="" hidden>
       <img id="room-custom-background" class="room-custom-background" alt="" hidden>
       <div id="room-objects" class="room-objects"></div>
     </div>
+    <template id="room-new-scenes">
+      <img data-scene="playroom" src="journal-room-playroom.jpg" alt="">
+      <img data-scene="shop" src="journal-room-shop.jpg" alt="">
+      <img data-scene="study" src="journal-room-study.jpg" alt="">
+    </template>
     <template id="room-prop-art"><img src="journal-room-props.png" alt=""></template>
     <div class="room-tools">
       <div id="room-props" class="room-props" aria-label="添加小物"></div>

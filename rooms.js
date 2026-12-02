@@ -15,6 +15,8 @@
   const angleControl = get('room-angle');
   const customRoom = get('custom-room-select');
   const roomBackground = get('room-custom-background');
+  const presetBackground = get('room-preset-background');
+  const presetImages = get('room-new-scenes').content;
   const floorControl = get('room-floor');
   const props = {
     crib: '蓝色小床',
@@ -23,14 +25,31 @@
     rug: '小地毯',
     cottage: '迷你小屋'
   };
+  const furniture = {
+    sofa: '焦糖绒布沙发',
+    playmat: '彩色拼接地垫',
+    hutch: '雾蓝陈列柜',
+    table: '摆摊小桌',
+    basket: '藤编收纳篮',
+    desk: '暖木书桌',
+    chair: '鼠尾草靠背椅'
+  };
+  const presetFloors = { playroom:68, shop:70, study:68 };
   const storageKey = 'bear-journal-room-arrangements';
+  const starter = (type,x,y,scale) => ({ id:type+'-default',type,x,y,scale });
   const defaults = {
     1: [{ id:'crib-default', type:'crib',x:36,y:77 },{ id:'rug-default',type:'rug',x:57,y:88 },{ id:'lamp-default',type:'lamp',x:78,y:74 }],
-    2: [{ id:'bed-default', type:'bed',x:60,y:82 },{ id:'rug-default',type:'rug',x:39,y:92 },{ id:'lamp-default',type:'lamp',x:25,y:77 }]
+    2: [{ id:'bed-default', type:'bed',x:60,y:82 },{ id:'rug-default',type:'rug',x:39,y:92 },{ id:'lamp-default',type:'lamp',x:25,y:77 }],
+    playroom: [starter('sofa',49,78,150),starter('playmat',54,93,139),starter('basket',76,87,95)],
+    shop: [starter('hutch',76,77,149),starter('table',48,91,133),starter('basket',68,94,90)],
+    study: [starter('desk',36,80,137),starter('chair',48,89,110),starter('bed',75,86,112)]
   };
   let layouts;
   try { layouts = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  if (!layouts || !Array.isArray(layouts[1]) || !Array.isArray(layouts[2])) layouts = defaults;
+  if (!layouts || typeof layouts !== 'object' || Array.isArray(layouts)) layouts = {};
+  for (const [id,items] of Object.entries(defaults)) {
+    if (!Array.isArray(layouts[id])) layouts[id] = [...items];
+  }
   let room = '1';
   let selected = null;
   let pending = null;
@@ -60,9 +79,9 @@
   function itemName(item) {
     if (item.type === 'doll') return dollFor(item)?.name || '娃娃';
     if (item.type === 'custom') return assets.get(item.assetId)?.name || '自定义小物';
-    return props[item.type];
+    return props[item.type] || furniture[item.type];
   }
-  function floorStart() { return assets.get(room)?.floor ?? 61; }
+  function floorStart() { return assets.get(room)?.floor ?? presetFloors[room] ?? 61; }
   function propImage(type) {
     const frame = document.createElement('span');
     frame.className = 'room-prop-art';
@@ -88,7 +107,7 @@
   function updatePosition(item, node) {
     node.style.left = item.x + '%';
     node.style.top = item.y + '%';
-    node.style.zIndex = String(item.type === 'rug' ? 1 : Math.round(item.y) + 2);
+    node.style.zIndex = String(['rug','playmat'].includes(item.type) ? 1 : Math.round(item.y) + 2);
     node.style.setProperty('--near',.72+(item.y-60)*.013);
     node.style.setProperty('--object-scale',(item.scale ?? 100)/100);
   }
@@ -106,8 +125,11 @@
   function render() {
     stage.dataset.room = room;
     const scene = assets.get(room);
+    const preset = presetImages.querySelector(`[data-scene="${room}"]`);
+    presetBackground.hidden = !preset;
+    if (preset && presetBackground.src !== preset.src) presetBackground.src = preset.src;
     roomBackground.hidden = !scene;
-    stage.querySelector('.room-background').hidden = Boolean(scene);
+    stage.querySelector('.room-background').hidden = Boolean(scene || preset);
     get('room-floor-control').hidden = !scene;
     customRoom.value = scene ? room : '';
     if (scene) {
@@ -262,6 +284,12 @@
     propShelf.append(button);
   }
   for (const [type,label] of Object.entries(props)) addPropButton(type,label,propImage(type));
+  for (const [type,label] of Object.entries(furniture)) {
+    const thumbnail = document.createElement('canvas');
+    thumbnail.className = 'room-furniture-thumb';
+    thumbnail.setAttribute('aria-hidden','true');
+    addPropButton(type,label,thumbnail);
+  }
 
   function renderCustomOptions() {
     const scenes = [...assets.values()].filter(asset => asset.kind === 'scene');
@@ -441,6 +469,9 @@
     status.textContent = '点击或拖动房里的物件来摆放。';
     render();
     dialog.showModal();
+    for (const thumbnail of propShelf.querySelectorAll('.room-furniture-thumb')) {
+      window.dollStudio.placeRoomModel(thumbnail,{ type:thumbnail.parentElement.dataset.type },-24);
+    }
     void profilesReady.then(() => { if (dialog.open) refreshDolls(); });
   });
   get('rooms-close').addEventListener('click',() => dialog.close());
