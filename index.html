@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=stitched">
-  <script defer src="journal.js?v=stitched"></script>
+  <link rel="stylesheet" href="journal.css?v=cover-pocket">
+  <script defer src="journal.js?v=cover-pocket"></script>
   <script defer src="photo-mesh.js"></script>
   <script defer src="doll3d.js"></script>
   <script defer src="workbench.js"></script>
   <script defer src="rooms.js"></script>
-  <script defer src="personal.js?v=stitched"></script>
+  <script defer src="personal.js?v=cover-pocket"></script>
   <script defer src="atmosphere.js"></script>
 </head>
 <body>
@@ -36,9 +36,17 @@
           <i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
         <div class="strap" aria-hidden="true"></div>
-        <nav class="main-bookmarks contents-bookmark" id="contentsBookmark" aria-label="返回目录" hidden inert></nav>
         <nav class="main-bookmarks" id="bookmarks" aria-label="五个主要章节" hidden inert></nav>
-        <nav class="tabs" id="tabs" aria-label="我的与社区索引贴" hidden inert></nav>
+        <nav class="tabs" id="tabs" aria-label="目录与社区索引贴" hidden inert></nav>
+        <button class="cover-pocket-tab" id="cover-pocket-tab" type="button" title="打开封皮夹层" aria-label="封皮夹层" aria-controls="cover-pocket" aria-expanded="false" hidden><span aria-hidden="true"></span></button>
+        <section class="cover-pocket" id="cover-pocket" aria-label="封皮夹层" hidden>
+          <button class="cover-pocket-close" type="button" data-close-pocket>合上夹层</button>
+          <button class="pocket-paper" type="button" data-pocket-leaf="right">我的记录</button>
+          <button class="pocket-badge" type="button" data-pocket-leaf="left">
+            <span class="pocket-badge-window"><span class="pocket-avatar" aria-hidden="true"></span><span><strong>我的</strong><small class="pocket-id"></small></span></span>
+          </button>
+          <div class="cover-pocket-sleeve" aria-hidden="true"></div>
+        </section>
         <div class="cover">
           <button class="cover-face" id="openBook" type="button" aria-label="翻开手账">
             <img class="cover-photo" src="journal-leather-cover.png" alt="">

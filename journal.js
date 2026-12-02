@@ -77,7 +77,7 @@ const chapterPages = [
     entries: [
       ['本期主题 · 和娃娃去散步', '用一张照片记录娃娃走过的地方。'],
       ['手作灵感 · 小屋的一角', '用几件小家具和余布搭一个阅读角。'],
-      ['今天晒崽 · 新缝的小围巾', '从余布里挑了两块喜欢的颜色，给毛绒崽做了条小围巾。'],
+      ['今天晒娃 · 新缝的小围巾', '从余布里挑了两块喜欢的颜色，给毛绒崽做了条小围巾。'],
       ['请教 · 毛绒玩偶怎么整理浮毛？', '想了解大家平时用什么方法打理长绒玩偶。'],
       ['购买经验 · 收到货先检查接缝', '记录一次开箱经验。收到玩偶后，先看看耳朵、尾巴和手脚的接缝，再留存开箱照片。']
     ],
@@ -93,8 +93,8 @@ const mainSections = [
   { name: '萌工坊', mark: 'M5 8Q1 7 3 4Q6 2 8 6Q9 9 5 8z M5 16Q1 17 3 20Q6 22 8 18Q8 15 5 16z M7 8l13 10 M7 16L20 4 M11 11l1 1' }
 ];
 const workshopSections = ['娃衣', '小屋'];
-const sideSections = ['我的', '社区'];
-const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, ...sideSections]
+const sideSections = ['目录', '社区'];
+const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '我的', '社区']
   .map(name => chapterPages.find(page => page.tab === name));
 
 const journal = document.querySelector('#journal');
@@ -117,7 +117,8 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
   const range = () => Math.max(0,leaf.scrollHeight-leaf.clientHeight);
   function sync() {
     const max = range();
-    zipper.hidden = !leaf.clientHeight || max < 2;
+    // Rotated stickers and rounding can extend past the page by a few pixels.
+    zipper.hidden = !leaf.clientHeight || max < 24;
     const position = inset + (max ? leaf.scrollTop/max : 0) * Math.max(0,zipper.clientHeight-2*inset);
     zipper.style.setProperty('--zip-position',`${position}px`);
     pull.setAttribute('aria-valuemax',String(max));
@@ -126,6 +127,7 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
   leaf.addEventListener('scroll',sync,{passive:true});
   leaf.addEventListener('load',sync,true);
   leaf.addEventListener('toggle',sync,true);
+  void document.fonts?.ready.then(sync);
   new ResizeObserver(sync).observe(leaf);
   new MutationObserver(sync).observe(leaf,{subtree:true,childList:true,characterData:true});
   function move(event) {
@@ -166,7 +168,8 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
 }
 const tabs = document.querySelector('#tabs');
 const bookmarks = document.querySelector('#bookmarks');
-const contentsBookmark = document.querySelector('#contentsBookmark');
+const pocketTab = document.querySelector('#cover-pocket-tab');
+const pocket = document.querySelector('#cover-pocket');
 const controls = document.querySelector('#controls');
 const instruction = document.querySelector('#instruction');
 const leafButtons = document.querySelectorAll('[data-leaf]');
@@ -180,7 +183,7 @@ function showLeaf(side) {
 }
 const openBook = document.querySelector('#openBook');
 const paperArt = document.querySelector('#paper-art').content.firstElementChild;
-spread.style.setProperty('--rag-paper', `url("${paperArt.src}")`);
+journal.style.setProperty('--rag-paper', `url("${paperArt.src}")`);
 const collageArt = document.querySelector('#collage-art').content.firstElementChild;
 const envelopeTemplate = document.querySelector('#album-envelope').content.firstElementChild;
 const coverArt = openBook.querySelector('img');
@@ -645,8 +648,7 @@ function makeSectionButton(name, mark) {
 }
 const mainButtons = mainSections.map(({ name, mark }) => makeSectionButton(name, mark));
 const sideButtons = sideSections.map(name => makeSectionButton(name));
-const contentsButton = makeSectionButton('目录', 'M11 6Q7 3 2 5l1 13q4-2 8 1 4-3 9-2L20 4q-5-1-9 2zm0 0v12 M5 8l3 1 M5 12l3 1 M14 8l3-1 M14 12l3-1');
-contentsBookmark.append(contentsButton);
+const contentsButton = sideButtons[0];
 bookmarks.append(...mainButtons);
 tabs.append(...sideButtons);
 
@@ -663,8 +665,6 @@ function renderLinks(parent, names) {
 
 function updateIndexes() {
   const name = chapters[current].tab;
-  if (name === '目录') contentsButton.setAttribute('aria-current', 'page');
-  else contentsButton.removeAttribute('aria-current');
   const inWorkshop = name === '萌工坊' || workshopSections.includes(name);
   tabs.hidden = !journal.classList.contains('open');
   tabs.inert = tabs.hidden;
@@ -722,8 +722,26 @@ function render() {
   next.disabled = current === chapters.length - 1;
 }
 
+function setPocket(open) {
+  const hadFocus = pocket.contains(document.activeElement);
+  pocket.hidden = !open;
+  pocketTab.setAttribute('aria-expanded',String(open));
+  if (open) pocket.querySelector('[data-pocket-leaf="left"]').focus({preventScroll:true});
+  else if (hadFocus) pocketTab.focus({preventScroll:true});
+}
+
+pocketTab.addEventListener('click', () => { if (!moving) setPocket(pocket.hidden); });
+pocket.querySelector('[data-close-pocket]').addEventListener('click', () => {
+  setPocket(false);
+  pocketTab.focus({preventScroll:true});
+});
+pocket.querySelectorAll('[data-pocket-leaf]').forEach(button => {
+  button.addEventListener('click', () => window.personalJournal.openPocketItem(button.dataset.pocketLeaf));
+});
+
 function turnTo(index, indexTab = null) {
   if (moving || index < 0 || index >= chapters.length) return;
+  setPocket(false);
   if (index === current && editingEntry === null) {
     if (index === 0) showLeaf('right');
     return;
@@ -738,6 +756,7 @@ function turnTo(index, indexTab = null) {
   setTimeout(() => {
     editingEntry = null;
     current = index;
+    left.scrollTop = right.scrollTop = 0;
     render();
     showLeaf(index === 0 || chapters[index].tab === '社区' || recordSections[chapters[index].tab] ? 'right' : 'left');
     if (document.activeElement === document.body) {
@@ -761,8 +780,8 @@ function setOpen(open) {
   spread.inert = !open;
   bookmarks.inert = !open;
   bookmarks.hidden = !open;
-  contentsBookmark.inert = !open;
-  contentsBookmark.hidden = !open;
+  setPocket(false);
+  pocketTab.hidden = !open;
   updateIndexes();
   controls.hidden = !open;
   instruction.hidden = open;
@@ -791,7 +810,10 @@ document.addEventListener('keydown', (event) => {
   if (event.target.closest?.('dialog[open]') || albumView.open || dollCapture.open || profileDialog.open || document.querySelector('#doll-rooms').open || !workbench.hidden ||
       !journal.classList.contains('open') || journal.inert || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.target.closest('input, textarea, [contenteditable="true"]')) return;
-  if (event.key === 'Escape') setOpen(false);
+  if (event.key === 'Escape') {
+    if (!pocket.hidden) setPocket(false);
+    else setOpen(false);
+  }
   if (event.key === 'ArrowLeft') turnTo(current - 1);
   if (event.key === 'ArrowRight') turnTo(current + 1);
 });

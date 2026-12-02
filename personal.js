@@ -7,12 +7,12 @@
   let avatarDraft = '';
   let uploadVersion = 0;
   const monthly = '月度线上主题活动';
-  const categories = ['晒崽','教程','问答','避雷',monthly];
+  const categories = ['晒娃','教程','问答','避雷',monthly];
   const oldCategories = new Map([
-    ['收藏晒娃','晒崽'],['出游日记','晒崽'],['娃衣手作','教程'],
+    ['收藏晒娃','晒娃'],['晒崽','晒娃'],['出游日记','晒娃'],['娃衣手作','教程'],
     ['小屋布置','教程'],['想收与交换','问答'],['主题活动',monthly]
   ]);
-  const categoryOf = post => oldCategories.get(post.category) || post.category || '晒崽';
+  const categoryOf = post => oldCategories.get(post.category) || post.category || '晒娃';
   const themes = [
     '给毛绒崽拍张新年照','给最喜欢的崽写封信','毛绒崽的春日穿搭','把春天放进小屋',
     '给崽做一件小配饰','毛绒崽的童年照','布置一个夏日角落','今天和哪只崽合照',
@@ -58,20 +58,32 @@
     return dialog;
   }
 
-  const editor = makeEditor('编辑资料',
+  const editor = makeEditor('我的工牌',
     '<label>头像<input name="avatar" type="file" accept="image/*"></label><label>ID<input name="id" maxlength="24" required></label><label>简介<textarea name="bio" maxlength="180" rows="3"></textarea></label>',
     '保存资料');
+  editor.classList.add('pocket-profile-dialog');
   const profileForm = editor.querySelector('form');
+  const badgePreview = document.createElement('div');
+  badgePreview.className = 'profile-dialog-badge';
+  badgePreview.innerHTML = '<span class="pocket-badge-window"><span class="pocket-avatar" aria-hidden="true"></span><strong></strong></span>';
+  profileForm.before(badgePreview);
   const input = profileForm.elements.namedItem('avatar');
   const id = profileForm.elements.namedItem('id');
   const bio = profileForm.elements.namedItem('bio');
   const profileStatus = profileForm.querySelector('[role="status"]');
+  function updateBadgePreview() {
+    const name = id.value.trim().replace(/^@+/, '');
+    fillAvatar(badgePreview.querySelector('.pocket-avatar'),avatarDraft,name);
+    badgePreview.querySelector('strong').textContent = name ? '@'+name : '';
+  }
+  id.addEventListener('input',updateBadgePreview);
   function openEditor() {
     uploadVersion++;
     input.value = '';
     id.value = profile.id;
     bio.value = profile.bio;
     avatarDraft = profile.avatar;
+    updateBadgePreview();
     profileStatus.textContent = '';
     profileForm.querySelector('[type="submit"]').disabled = false;
     editor.showModal();
@@ -94,6 +106,7 @@
       canvas.width = canvas.height = 256;
       canvas.getContext('2d').drawImage(image,(image.naturalWidth-size)/2,(image.naturalHeight-size)/2,size,size,0,0,256,256);
       avatarDraft = canvas.toDataURL('image/jpeg',.88);
+      updateBadgePreview();
       profileStatus.textContent = '头像已选好，保存后会更新。';
     } catch {
       if (version === uploadVersion) profileStatus.textContent = '无法读取这张图片，请试试 JPG、PNG 或 WebP。';
@@ -107,9 +120,10 @@
     const name = id.value.trim().replace(/^@+/, '').trim();
     if (!name) { profileStatus.textContent = '请填写 ID。'; return; }
     Object.assign(profile,{id:name,bio:bio.value.trim(),avatar:avatarDraft});
+    updatePocketBadge();
     notice = save() ? '' : '资料已更新，当前浏览器无法在刷新后保留。';
     editor.close();
-    render();
+    if (chapters[current].tab === '我的') render();
   });
 
   const composer = makeEditor('发布帖子',
@@ -176,13 +190,12 @@
     categoryFilter = searchTerm = '';
     tab = 'posts';
     composer.close();
-    render();
-    showLeaf('right');
+    refreshPostLists();
   });
 
   const community = chapterPages.find(chapter => chapter.tab === '社区');
   const examples = community.entries.map(([title,copy],index) => ({
-    id:'sample-'+index,title,copy,category:[monthly,'教程','晒崽','问答','避雷'][index],sample:true
+    id:'sample-'+index,title,copy,category:[monthly,'教程','晒娃','问答','避雷'][index],sample:true
   }));
   const allPosts = () => [...profile.posts].reverse().concat(examples);
   profile.comments ||= {};
@@ -226,8 +239,7 @@
     const liked = profile.likes.includes(post.id);
     const like = button(liked ? '♥ 已点赞' : '♡ 点赞', () => {
       toggleLike(post);
-      render();
-      showLeaf('right');
+      refreshPostLists();
       if (expanded) refreshPost();
     },'post-like');
     like.setAttribute('aria-pressed',String(liked));
@@ -277,8 +289,7 @@
     field.value = '';
     status.textContent = '评论已发布。';
     refreshPost();
-    render();
-    showLeaf('right');
+    refreshPostLists();
   });
 
   function showNotice(parent) {
@@ -300,15 +311,26 @@
     for (const post of posts) container.append(postCard(post));
   }
 
-  function showMine() {
-    left.innerHTML = '<h1>我的手账</h1><div class="profile-holder"><div class="profile-card"><button class="profile-avatar" type="button" aria-label="更换头像"></button><div><strong class="profile-id"></strong><p class="profile-bio"></p></div></div></div><div class="profile-shortcuts"></div>';
-    const avatar = left.querySelector('.profile-avatar');
-    if (profile.avatar) {
+  function fillAvatar(avatar, source = profile.avatar, name = profile.id) {
+    avatar.replaceChildren();
+    if (source) {
       const image = new Image();
-      image.src = profile.avatar;
+      image.src = source;
       image.alt = '';
       avatar.append(image);
-    } else avatar.textContent = Array.from(profile.id)[0] || '熊';
+    } else avatar.textContent = Array.from(name)[0] || '熊';
+  }
+
+  function updatePocketBadge() {
+    fillAvatar(document.querySelector('.pocket-avatar'));
+    document.querySelector('.pocket-id').textContent = '@'+profile.id;
+  }
+  updatePocketBadge();
+
+  function showMine() {
+    left.innerHTML = '<h1>我的手账</h1><div class="profile-card"><button class="profile-avatar" type="button" aria-label="更换头像"></button><div><strong class="profile-id"></strong><p class="profile-bio"></p></div></div><div class="profile-shortcuts"></div>';
+    const avatar = left.querySelector('.profile-avatar');
+    fillAvatar(avatar);
     avatar.addEventListener('click',openEditor);
     left.querySelector('.profile-id').textContent = '@'+profile.id;
     left.querySelector('.profile-bio').textContent = profile.bio || '还没写简介。';
@@ -317,14 +339,37 @@
     for (const name of ['收藏','出游','想收']) shortcuts.append(makeSectionButton(name));
     shortcuts.append(button('相册库',() => openAlbumView()));
     right.innerHTML = '<section class="profile-paper" aria-label="我的帖子"><h2><span class="ink-marker">我的记录</span></h2><div class="profile-post-tabs"></div><div class="profile-post-list"></div></section>';
-    const paper = right.querySelector('.profile-paper');
+    renderMyRecords(right.querySelector('.profile-paper'));
+  }
+
+  const recordsDialog = document.createElement('dialog');
+  recordsDialog.className = 'doll-capture pocket-records-dialog';
+  recordsDialog.setAttribute('aria-labelledby','pocket-records-title');
+  recordsDialog.innerHTML = '<header><h2 id="pocket-records-title">我的记录</h2></header><div class="profile-paper"></div>';
+  recordsDialog.querySelector('header').append(button('返回夹层',() => recordsDialog.close()));
+  document.body.append(recordsDialog);
+  const recordsContent = recordsDialog.querySelector('.profile-paper');
+
+  function refreshPostLists() {
+    if (recordsDialog.open) renderMyRecords(recordsContent);
+    else {
+      render();
+      showLeaf('right');
+    }
+  }
+
+  function renderMyRecords(paper) {
+    paper.querySelector('.profile-post-tabs')?.remove();
+    paper.querySelector('.profile-post-list')?.remove();
+    paper.querySelector('.record-button')?.remove();
+    paper.querySelector('.personal-notice')?.remove();
+    paper.insertAdjacentHTML('beforeend','<div class="profile-post-tabs"></div><div class="profile-post-list"></div>');
     const switches = paper.querySelector('.profile-post-tabs');
     for (const [key,label,count] of [['posts','已发布',profile.posts.length],['likes','点赞',profile.likes.length]]) {
       const item = button(label+' '+count,() => {
         tab=key;
-        render();
-        showLeaf('right');
-        right.querySelector('.profile-post-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
+        renderMyRecords(paper);
+        paper.querySelector('.profile-post-tabs [aria-pressed="true"]')?.focus({preventScroll:true});
       });
       item.setAttribute('aria-pressed',String(tab === key));
       switches.append(item);
@@ -393,6 +438,12 @@
     refreshFeed();
     showNotice(right);
   }
-  window.personalJournal = { showMine,showCommunity };
+  window.personalJournal = { showMine,showCommunity,openPocketItem(side) {
+    if (side === 'left') openEditor();
+    else {
+      renderMyRecords(recordsContent);
+      recordsDialog.showModal();
+    }
+  } };
 })();
 
