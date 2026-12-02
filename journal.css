@@ -1846,11 +1846,49 @@ body { font-family: var(--journal-reading); }
 .open .leaf .community-theme p { margin: 3px 0 9px; font-size: 1rem; }
 .community-filters { margin: 8px 0; }
 .community-filters label { display: grid; gap: 3px; font: 1.05rem var(--journal-hand); }
-.community-filters input,.community-filters select,.profile-editor select {
+.community-filters input,.profile-editor select {
   max-width: 100%; min-width: 0; padding: 5px 7px; font: inherit; color: #60402b;
   background: #fbefdb; border: 1px solid #b39775; border-radius: 6px;
 }
 .community-filters input { width: min(100%,13rem); }
+.community-filters { align-items: end; }
+.community-pulls {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 9px; margin: 12px 0;
+  align-items: start;
+}
+.community-pull {
+  --pull-paper: #ead1ad;
+  border: 1px solid #b39a79; border-radius: 5px 9px 6px 7px;
+  background: #f8efdd;
+}
+.community-pull:nth-child(2) { --pull-paper: #d8dec1; }
+.community-pull:nth-child(3) { --pull-paper: #cedbdf; }
+.community-pull:nth-child(4) { --pull-paper: #e6c7c5; }
+.community-pull:last-child { --pull-paper: #e1d4eb; grid-column: 1 / -1; }
+.community-pull summary {
+  list-style: none; display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; padding: 5px 9px; cursor: pointer; color: #523727; border-radius: inherit;
+  background: linear-gradient(100deg,#fff9e665,transparent 64%),var(--pull-paper);
+  box-shadow: inset 0 0 0 1px #fff8e780; font: 1.12rem/1.4 var(--journal-hand);
+}
+.community-pull summary::-webkit-details-marker { display: none; }
+.community-pull summary::after {
+  content: "↓"; flex: none; display: grid; place-items: center; width: 1.45em; aspect-ratio: 1;
+  border: 1px solid #936c4e6b; border-radius: 50%; background: #fff8e567; color: #704b31;
+}
+.community-pull[open] summary::after { content: "↑"; }
+.community-pull.selected { outline: 2px solid #98734b; outline-offset: -1px; }
+.community-pull-slip { padding: 7px 9px 9px; }
+.community-pull[open] .community-pull-slip { animation: community-pull-out .26s ease-out both; }
+@keyframes community-pull-out {
+  from { opacity: 0; transform: translateY(-8px); clip-path: inset(0 0 100%); }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
+}
+.open .leaf .community-pull-slip p { margin: 0 0 2px; font-size: .96rem; }
+.community-results-title { margin: 12px 0 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .community-pull[open] .community-pull-slip { animation: none; }
+}
 .personal-post small { color: #6e4c36; font-size: .85rem; overflow-wrap: anywhere; }
 .personal-post > img {
   display: block; max-width: 100%; max-height: 180px; margin: 6px 0; border: 4px solid #fff8e9;

@@ -24,6 +24,13 @@
     return { label: `${date.getFullYear()} 年 ${month + 1} 月`, title: themes[month] };
   }
   const categoryOptions = categories.map(name => `<option>${name}</option>`).join('');
+  const categoryNotes = [
+    '分享毛绒崽的照片、收藏和日常。',
+    '收录娃衣、布景和养护步骤。',
+    '向同好提问，也帮别人解答。',
+    '记录选购、品控与售后经验。',
+    '翻看每月的线上主题投稿。'
+  ];
   let categoryFilter = '';
   let searchTerm = '';
 
@@ -339,16 +346,42 @@
         <h3 id="community-theme-title">${theme.title}</h3>
         <p>带一张照片或写一段故事，发布到本月的主题板块。</p>
       </section>
-      <div class="community-filters"><label>板块<select><option value="">全部</option>${categoryOptions}</select></label>
-      <label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div><div class="community-posts"></div>`;
+      <div class="community-pulls" aria-label="社区板块">
+        ${categories.map((name,index) => `<details class="community-pull" name="community-sections"${categoryFilter === name ? ' open' : ''}>
+          <summary>${name}</summary>
+          <div class="community-pull-slip"><p>${categoryNotes[index]}</p></div>
+        </details>`).join('')}
+      </div>
+      <div class="community-filters"><label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div>
+      <h3 class="community-results-title" tabindex="-1"></h3><div class="community-posts"></div>`;
     right.querySelector('.community-toolbar').append(button('发布帖子',() => openComposer(),'record-button'));
     right.querySelector('.community-theme').append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
     const results = right.querySelector('.community-posts');
-    const filter = right.querySelector('select');
+    const heading = right.querySelector('.community-results-title');
     const search = right.querySelector('input');
-    filter.value = categoryFilter;
     search.value = searchTerm;
+    const allButton = button('全部帖子',() => selectCategory(''),'post-like');
+    right.querySelector('.community-filters').append(allButton);
+    const pulls = [...right.querySelectorAll('.community-pull')];
+    const viewButtons = pulls.map((pull,index) => {
+      const view = button('查看帖子',() => selectCategory(categories[index]),'post-like');
+      pull.querySelector('.community-pull-slip').append(view);
+      return view;
+    });
+    function selectCategory(category) {
+      categoryFilter = category;
+      refreshFeed();
+      heading.focus({ preventScroll:true });
+      heading.scrollIntoView({ block:'nearest' });
+    }
     function refreshFeed() {
+      heading.textContent = categoryFilter || '全部帖子';
+      allButton.setAttribute('aria-pressed',String(!categoryFilter));
+      pulls.forEach((pull,index) => {
+        const active = categoryFilter === categories[index];
+        pull.classList.toggle('selected',active);
+        viewButtons[index].setAttribute('aria-pressed',String(active));
+      });
       const term = searchTerm.trim().toLocaleLowerCase();
       const posts = allPosts().filter(post =>
         (!categoryFilter || categoryOf(post) === categoryFilter) &&
@@ -356,7 +389,6 @@
       results.replaceChildren();
       listPosts(results,posts,'这个板块还没有符合条件的帖子。');
     }
-    filter.addEventListener('change',() => { categoryFilter = filter.value; refreshFeed(); });
     search.addEventListener('input',() => { searchTerm = search.value; refreshFeed(); });
     refreshFeed();
     showNotice(right);
