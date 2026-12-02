@@ -117,6 +117,7 @@ function showLeaf(side) {
 }
 const openBook = document.querySelector('#openBook');
 const paperArt = document.querySelector('#paper-art').content.firstElementChild;
+spread.style.setProperty('--rag-paper', `url("${paperArt.src}")`);
 const collageArt = document.querySelector('#collage-art').content.firstElementChild;
 const envelopeTemplate = document.querySelector('#album-envelope').content.firstElementChild;
 const coverArt = openBook.querySelector('img');
@@ -647,8 +648,6 @@ function render() {
     else if (chapter.tab === '萌工坊') renderLinks(right, workshopSections);
     else if (chapter.links) renderLinks(right, chapter.links);
   }
-  placeImage(paperArt, left, 'paper-surface');
-  placeImage(paperArt, right, 'paper-surface');
   updateIndexes();
   pageNumber.textContent = editingEntry === null ? `${current + 1} / ${chapters.length}` : `${chapter.tab}编辑`;
   previous.disabled = current === 0;
