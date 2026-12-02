@@ -6,6 +6,10 @@
   let notice = '';
   let avatarDraft = '';
   let uploadVersion = 0;
+  const categories = ['收藏晒娃','出游日记','娃衣手作','小屋布置','想收与交换','主题活动'];
+  const categoryOptions = categories.map(name => `<option>${name}</option>`).join('');
+  let categoryFilter = '';
+  let searchTerm = '';
 
   function save() {
     try { localStorage.setItem(storage,JSON.stringify(profile)); return true; }
@@ -86,24 +90,67 @@
   });
 
   const composer = makeEditor('发布帖子',
-    '<label>标题<input name="title" maxlength="65" required></label><label>内容<textarea name="copy" maxlength="1000" rows="4" required></textarea></label>',
+    `<label>板块<select name="category">${categoryOptions}</select></label><label>标题<input name="title" maxlength="65" required></label><label>内容<textarea name="copy" maxlength="1000" rows="4" required></textarea></label><label>配图<input name="picture" type="file" accept="image/*"></label>`,
     '发布到本机社区');
   const postForm = composer.querySelector('form');
+  let composerVersion = 0;
   function openComposer() {
+    composerVersion++;
     postForm.reset();
+    if (categoryFilter) postForm.elements.namedItem('category').value = categoryFilter;
     postForm.querySelector('[role="status"]').textContent = '';
     composer.showModal();
   }
-  postForm.addEventListener('submit',event => {
+  async function postPicture(file) {
+    if (!file?.size) return '';
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1,900/Math.max(image.naturalWidth,image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/jpeg',.8);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  let submitting = false;
+  postForm.addEventListener('submit',async event => {
     event.preventDefault();
+    if (submitting) return;
     const data = new FormData(postForm);
     const title = String(data.get('title')).trim(), copy = String(data.get('copy')).trim();
+    const status = postForm.querySelector('[role="status"]');
     if (!title || !copy) {
-      postForm.querySelector('[role="status"]').textContent = '请填写标题和内容。';
+      status.textContent = '请填写标题和内容。';
       return;
     }
-    profile.posts.push({id:crypto.randomUUID?.() || 'post-'+Date.now(),title,copy});
-    notice = save() ? '帖子已发布到本机社区。' : '帖子已加入本次社区，刷新后会消失。';
+    submitting = true;
+    const version = composerVersion;
+    const submit = postForm.querySelector('[type="submit"]');
+    submit.disabled = true;
+    try {
+      const picture = await postPicture(data.get('picture'));
+      if (!composer.open || version !== composerVersion) return;
+      profile.posts.push({id:crypto.randomUUID?.() || 'post-'+Date.now(),title,copy,picture,
+        category:categories.includes(data.get('category')) ? data.get('category') : categories[0],
+        date:Date.now()});
+      if (!save()) {
+        profile.posts.pop();
+        status.textContent = '浏览器无法保存这篇帖子，可以试试去掉配图后重新发布。';
+        return;
+      }
+    } catch {
+      if (composer.open && version === composerVersion) status.textContent = '无法读取配图，请试试 JPG、PNG 或 WebP。';
+      return;
+    } finally {
+      submitting = false;
+      submit.disabled = false;
+    }
+    notice = '帖子已发布到本机社区。';
+    categoryFilter = searchTerm = '';
     tab = 'posts';
     composer.close();
     render();
@@ -111,8 +158,105 @@
   });
 
   const community = chapterPages.find(chapter => chapter.tab === '社区');
-  const examples = community.entries.map(([title,copy],index) => ({id:'sample-'+index,title,copy}));
+  const examples = community.entries.map(([title,copy],index) => ({
+    id:'sample-'+index,title,copy,category:['主题活动','小屋布置'][index],sample:true
+  }));
   const allPosts = () => [...profile.posts].reverse().concat(examples);
+  profile.comments ||= {};
+  const commentsFor = post => profile.comments[post.id] || [];
+
+  const detail = makeEditor('帖子详情','<label>评论<textarea name="comment" maxlength="300" rows="2" required></textarea></label>','发送评论');
+  const detailForm = detail.querySelector('form');
+  const detailBody = document.createElement('div');
+  detailBody.className = 'community-detail';
+  detailForm.before(detailBody);
+  let openPost;
+
+  function toggleLike(post) {
+    const liked = profile.likes.includes(post.id);
+    if (liked) profile.likes = profile.likes.filter(key => key !== post.id);
+    else profile.likes.push(post.id);
+    notice = save() ? '' : '点赞只保留到本次使用结束。';
+  }
+
+  function postCard(post, expanded = false) {
+    const item = document.createElement('article');
+    item.className = 'personal-post';
+    const meta = document.createElement('small');
+    const author = post.sample ? '示例帖' : '@'+profile.id;
+    meta.textContent = [post.category || '手账分享',author,post.date && new Date(post.date).toLocaleDateString('zh-CN')]
+      .filter(Boolean).join(' · ');
+    const heading = document.createElement('h3');
+    heading.append(expanded ? post.title : button(post.title,() => showPost(post),'community-post-title'));
+    const paragraph = document.createElement('p');
+    paragraph.textContent = expanded ? post.copy : Array.from(post.copy).slice(0,90).join('') + (Array.from(post.copy).length > 90 ? '…' : '');
+    item.append(meta,heading,paragraph);
+    if (post.picture?.startsWith('data:image/jpeg;base64,')) {
+      const picture = new Image();
+      picture.src = post.picture;
+      picture.alt = '帖子配图';
+      picture.loading = 'lazy';
+      item.append(picture);
+    }
+    const footer = document.createElement('div');
+    footer.className = 'community-post-actions';
+    const liked = profile.likes.includes(post.id);
+    const like = button(liked ? '♥ 已点赞' : '♡ 点赞', () => {
+      toggleLike(post);
+      render();
+      showLeaf('right');
+      if (expanded) refreshPost();
+    },'post-like');
+    like.setAttribute('aria-pressed',String(liked));
+    footer.append(like);
+    if (!expanded) footer.append(button(`评论 ${commentsFor(post).length}`,() => showPost(post),'post-like'));
+    item.append(footer);
+    return item;
+  }
+
+  function refreshPost() {
+    const comments = document.createElement('section');
+    comments.className = 'community-comments';
+    const heading = document.createElement('h3');
+    heading.textContent = `评论 ${commentsFor(openPost).length}`;
+    comments.append(heading);
+    for (const entry of commentsFor(openPost)) {
+      const paragraph = document.createElement('p');
+      const name = document.createElement('strong');
+      name.textContent = '@'+entry.author+' ';
+      paragraph.append(name,entry.text);
+      comments.append(paragraph);
+    }
+    detailBody.replaceChildren(postCard(openPost,true),comments);
+  }
+
+  function showPost(post) {
+    openPost = post;
+    detailForm.reset();
+    detailForm.querySelector('[role="status"]').textContent = '';
+    refreshPost();
+    detail.showModal();
+  }
+
+  detailForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const field = detailForm.elements.namedItem('comment');
+    const text = field.value.trim();
+    if (!text) return;
+    const comments = profile.comments[openPost.id] ||= [];
+    comments.push({ author:profile.id, text });
+    const status = detailForm.querySelector('[role="status"]');
+    if (!save()) {
+      comments.pop();
+      status.textContent = '浏览器无法保存这条评论。';
+      return;
+    }
+    field.value = '';
+    status.textContent = '评论已发布。';
+    refreshPost();
+    render();
+    showLeaf('right');
+  });
 
   function showNotice(parent) {
     if (!notice) return;
@@ -130,25 +274,7 @@
       paragraph.textContent = empty;
       container.append(paragraph);
     }
-    for (const post of posts) {
-      const item = document.createElement('article');
-      item.className = 'personal-post';
-      const heading = document.createElement('h3');
-      heading.textContent = post.title;
-      const paragraph = document.createElement('p');
-      paragraph.textContent = post.copy;
-      const liked = profile.likes.includes(post.id);
-      const like = button(liked ? '♥ 已点赞' : '♡ 点赞', () => {
-        if (liked) profile.likes = profile.likes.filter(key => key !== post.id);
-        else profile.likes.push(post.id);
-        notice = save() ? '' : '点赞只保留到本次使用结束。';
-        render();
-        showLeaf('right');
-      },'post-like');
-      like.setAttribute('aria-pressed',String(liked));
-      item.append(heading,paragraph,like);
-      container.append(item);
-    }
+    for (const post of posts) container.append(postCard(post));
   }
 
   function showMine() {
@@ -189,9 +315,27 @@
   function showCommunity(chapter) {
     left.innerHTML = `<span class="eyeline">${chapter.label}</span><h1>${chapter.title}</h1><p class="lead">${chapter.description}</p>`;
     left.append(document.getElementById('share-doodle').content.firstElementChild.cloneNode(true));
-    right.innerHTML = '<h2><span class="ink-marker">社区灵感</span></h2><div class="community-posts"></div>';
-    listPosts(right.querySelector('.community-posts'),allPosts(),'还没有帖子。');
-    right.append(button('发布帖子',openComposer,'record-button'));
+    right.innerHTML = `<div class="community-toolbar"><h2><span class="ink-marker">社区灵感</span></h2></div>
+      <p class="community-scope">社区预览 · 帖子和互动保存在当前浏览器</p>
+      <div class="community-filters"><label>板块<select><option value="">全部</option>${categoryOptions}</select></label>
+      <label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div><div class="community-posts"></div>`;
+    right.querySelector('.community-toolbar').append(button('发布帖子',openComposer,'record-button'));
+    const results = right.querySelector('.community-posts');
+    const filter = right.querySelector('select');
+    const search = right.querySelector('input');
+    filter.value = categoryFilter;
+    search.value = searchTerm;
+    function refreshFeed() {
+      const term = searchTerm.trim().toLocaleLowerCase();
+      const posts = allPosts().filter(post =>
+        (!categoryFilter || post.category === categoryFilter) &&
+        (!term || (post.title+' '+post.copy).toLocaleLowerCase().includes(term)));
+      results.replaceChildren();
+      listPosts(results,posts,'这个板块还没有符合条件的帖子。');
+    }
+    filter.addEventListener('change',() => { categoryFilter = filter.value; refreshFeed(); });
+    search.addEventListener('input',() => { searchTerm = search.value; refreshFeed(); });
+    refreshFeed();
     showNotice(right);
   }
   window.personalJournal = { showMine,showCommunity };

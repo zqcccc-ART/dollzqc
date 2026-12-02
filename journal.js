@@ -669,7 +669,7 @@ function turnTo(index, indexTab = null) {
     editingEntry = null;
     current = index;
     render();
-    showLeaf(index === 0 || recordSections[chapters[index].tab] ? 'right' : 'left');
+    showLeaf(index === 0 || chapters[index].tab === '社区' || recordSections[chapters[index].tab] ? 'right' : 'left');
     if (document.activeElement === document.body) {
       (bookmarks.querySelector('[aria-current]') || contentsButton).focus({ preventScroll: true });
     }
