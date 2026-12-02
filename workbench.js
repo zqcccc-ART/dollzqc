@@ -195,8 +195,8 @@
 
   function renderWardrobe(doll) {
     const items = get('wardrobe-items');
-    const records = Array.from(wardrobes.values()).filter(record => record.dollId === doll.id).reverse();
-    get('wardrobe-title').textContent = `${doll.name}的娃衣柜`;
+    const records = Array.from(wardrobes.values()).filter(record => !doll || record.dollId === doll.id).reverse();
+    get('wardrobe-title').textContent = doll ? `${doll.name}的娃衣柜` : '娃衣柜';
     items.replaceChildren();
     if (!records.length) {
       const empty = document.createElement('p');
@@ -205,6 +205,8 @@
       return;
     }
     for (const record of records) {
+      const wearer = doll || dollProfiles.find(item => item.id === workbench.dataset.activeDoll)
+        || dollProfiles.find(item => item.id === record.dollId);
       const card = document.createElement('article');
       card.className = 'wardrobe-card';
       const preview = document.createElement('canvas');
@@ -216,23 +218,46 @@
       const tryOn = document.createElement('button');
       tryOn.type = 'button';
       tryOn.textContent = '加入搭配';
+      tryOn.disabled = !wearer;
       tryOn.setAttribute('aria-label', `取出${record.name}试穿`);
       tryOn.addEventListener('click', () => {
         wardrobe.close();
-        window.dollStudio?.dress(doll,record,true);
+        if (wearer) window.dollStudio?.dress(wearer,record,true);
       });
       card.append(preview,title,fabricLabel,tryOn);
       items.append(card);
-      window.dollStudio?.preview(preview,doll,record);
+      window.dollStudio?.preview(preview,wearer || {id:record.dollId},record);
     }
   }
 
   function openWardrobe(doll) {
-    if (!doll) return;
-    viewedWardrobe = doll;
+    viewedWardrobe = doll || null;
     if (!wardrobe.open) wardrobe.showModal();
     renderWardrobe(doll);
   }
+
+  function renderGarmentShelf() {
+    const shelf = get('workbench-garments');
+    shelf.replaceChildren();
+    if (!wardrobes.size) {
+      shelf.textContent = '收纳完成的娃衣会出现在这里。';
+      return;
+    }
+    for (const garment of [...wardrobes.values()].reverse()) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      const preview = document.createElement('canvas');
+      preview.setAttribute('aria-hidden','true');
+      card.append(preview,garment.name);
+      const doll = dollProfiles.find(item => item.id === garment.dollId);
+      card.addEventListener('click',() => openWardrobe(doll));
+      shelf.append(card);
+      if (!workbench.hidden) window.dollStudio.preview(preview,doll || {id:garment.dollId},garment);
+    }
+  }
+  get('workbench-wardrobe').addEventListener('click',() => openWardrobe());
+  workbench.addEventListener('dolls-updated',renderGarmentShelf);
+  void wardrobeReady.then(renderGarmentShelf);
 
   function returnToTable() {
     if (project?.phase === 'stored') {
@@ -283,6 +308,7 @@
     };
     await wardrobeReady;
     wardrobes.set(record.id,record);
+    renderGarmentShelf();
     const saved = albumDatabase ? await new Promise(resolve => {
       const transaction = albumDatabase.transaction('garments','readwrite');
       transaction.objectStore('garments').put(record);

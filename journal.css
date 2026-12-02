@@ -1222,6 +1222,40 @@ body { font-family: var(--journal-reading); }
 .workshop-stickers .workbench-sticker:is(:hover,:focus-visible) span {
   opacity: 1; transform: translate(-50%,0);
 }
+.wardrobe-sticker {
+  position: absolute; z-index: 3; top: 12px; right: 16px; width: clamp(55px,9vw,105px);
+  padding: 2px; border: 0; background: transparent;
+  transform: rotate(8deg); transition: transform .2s ease;
+}
+.wardrobe-sticker img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(1px 4px 3px #52352250); }
+.wardrobe-sticker span {
+  position: absolute; right: 0; bottom: -5px; padding: 2px 6px; white-space: nowrap;
+  border-radius: 3px; opacity: 0; background: #f6e4bc; color: #583d30;
+  font: 1rem/1.2 var(--journal-hand); pointer-events: none;
+}
+.wardrobe-sticker:is(:hover,:focus-visible) { transform: translateY(-5px) rotate(0); }
+.wardrobe-sticker:is(:hover,:focus-visible) span { opacity: 1; }
+.workbench-shelf { padding: 12px 3px; color: #5b4131; }
+.workbench-shelf h2 { margin: 10px 0 6px; font: 700 1.35rem var(--journal-hand); }
+.workbench-shelf-items { display: grid; grid-template-columns: repeat(auto-fill,minmax(112px,1fr)); gap: 8px; }
+.workbench-shelf-items button {
+  min-width: 0; padding: 5px; overflow-wrap: anywhere; border: 1px solid #b29574; border-radius: 4px;
+  color: #5b4131; background: #f3e6cf; font: 1rem var(--journal-hand);
+}
+.workbench-shelf-items button:hover { background: #ecd8b6; }
+.workbench-shelf-items canvas,.room-shelf-frame { display: block; width: 100%; height: 78px; }
+.room-shelf-frame { position: relative; overflow: hidden; border-radius: 3px; }
+.room-shelf-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.room-shelf-frame .room-shelf-preset { position: absolute; inset: 0; height: 200%; object-fit: fill; }
+.room-shelf-frame .room-shelf-2 { top: -100%; }
+.archive-items article { min-width: 0; }
+.archive-items .archive-card { display: block; width: 100%; }
+.archive-items .archive-name { display: block; width: 100%; margin-top: 3px; overflow-wrap: anywhere; }
+.studio-history-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.studio-history-actions button { white-space: nowrap; }
+.studio-state-list form { display: flex; flex-wrap: wrap; gap: 4px; }
+.studio-state-list form input { min-width: 0; width: min(100%,170px); }
+.doll-capture .archive-delete { border-color: #ad7b6d; color: #823f3e; }
 .workbench-prints {
   grid-template-columns: repeat(auto-fit,minmax(min(100%,148px),190px));
   align-content: start; justify-content: center; gap: clamp(15px,4vw,40px);

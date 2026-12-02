@@ -856,10 +856,14 @@ const profilesReady = albumReady.then(() => {
     const request = albumDatabase.transaction('dolls').objectStore('dolls').getAll();
     request.onsuccess = () => {
       for (const profile of request.result) {
+        const index = dollProfiles.findIndex(item => item.id === profile.id);
+        if (profile.deleted) {
+          if (index >= 0) dollProfiles.splice(index,1);
+          continue;
+        }
         const photos = profile.photos.map(source => typeof source === 'string'
           ? { url: source }
           : { blob: source, url: URL.createObjectURL(source) });
-        const index = dollProfiles.findIndex(item => item.id === profile.id);
         if (index < 0) dollProfiles.push({ ...profile, photos });
         else Object.assign(dollProfiles[index], { ...profile, photos });
       }
@@ -1038,20 +1042,30 @@ captureInput.addEventListener('change', async () => {
 
 function renderArchive() {
   const cards = dollProfiles.map(profile => {
+    const record = document.createElement('article');
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'archive-card';
     const image = document.createElement('img');
     image.alt = '';
     image.src = profile.photos[0].url;
-    const caption = document.createElement('span');
+    const caption = document.createElement('button');
+    caption.type = 'button';
+    caption.className = 'archive-name';
     caption.textContent = profile.name;
-    card.append(image, caption);
-    card.addEventListener('click', () => {
+    caption.title = '双击编辑名字';
+    function open(edit = false) {
       archiveDialog.close();
       openDollProfile(profile);
-    });
-    return card;
+      if (edit) editProfileName();
+    }
+    card.setAttribute('aria-label',`打开${profile.name}的档案`);
+    card.append(image);
+    card.addEventListener('click', () => open());
+    caption.addEventListener('dblclick', () => open(true));
+    caption.addEventListener('click', event => { if (!event.detail) open(true); });
+    record.append(card,caption);
+    return record;
   });
   archiveItems.replaceChildren(...cards);
   if (!cards.length) {
@@ -1084,6 +1098,7 @@ function renderWorkbench() {
 function openDollProfile(profile) {
   viewedProfile = profile;
   profileName.value = profile.name;
+  document.querySelector('#profile-title').textContent = profile.name;
   profileStatus.textContent = '';
   profilePhotos.replaceChildren(...angles.map((angle, index) => {
     const card = document.createElement('figure');
@@ -1099,6 +1114,11 @@ function openDollProfile(profile) {
   profileDialog.showModal();
 }
 
+function editProfileName() {
+  profileName.focus();
+  profileName.select();
+}
+document.querySelector('#profile-title').addEventListener('dblclick',editProfileName);
 document.querySelector('#profile-close').addEventListener('click', () => profileDialog.close());
 document.querySelector('#archive-close').addEventListener('click', () => archiveDialog.close());
 profileDialog.addEventListener('close', () => {
@@ -1121,12 +1141,52 @@ document.querySelector('#profile-name-form').addEventListener('submit', async ev
     return;
   }
   const profile = viewedProfile;
+  if (!profile) return;
+  const saveButton = event.currentTarget.querySelector('[type="submit"]');
+  const remove = document.querySelector('#profile-delete');
+  saveButton.disabled = remove.disabled = true;
   profile.name = name;
   renderWorkbench();
   const saved = await persistDoll(profile);
+  saveButton.disabled = remove.disabled = false;
   if (profileDialog.open && viewedProfile === profile) {
+    document.querySelector('#profile-title').textContent = profile.name;
     profileStatus.textContent = saved ? '名字已保存。' : '名字已更新，刷新后会恢复。';
   }
+});
+document.querySelector('#profile-delete').addEventListener('click',async event => {
+  const profile = viewedProfile;
+  if (!profile || !confirm(`删除「${profile.name}」的档案和试穿历史？已收纳的娃衣会保留。`)) return;
+  const remove = event.currentTarget;
+  remove.disabled = true;
+  await profilesReady;
+  const saved = albumDatabase ? await new Promise(resolve => {
+    const tx = albumDatabase.transaction(['dolls','studioStates'],'readwrite');
+    const dolls = tx.objectStore('dolls');
+    if (profile.id === importedBear.id) dolls.put({id:profile.id,deleted:true});
+    else dolls.delete(profile.id);
+    const cursor = tx.objectStore('studioStates').openCursor();
+    cursor.onsuccess = () => {
+      const entry = cursor.result;
+      if (!entry) return;
+      if (entry.value.dollId === profile.id) entry.delete();
+      entry.continue();
+    };
+    tx.oncomplete = () => resolve(true);
+    tx.onabort = tx.onerror = () => resolve(false);
+  }).catch(() => false) : true;
+  remove.disabled = false;
+  if (!saved) {
+    profileStatus.textContent = '无法删除档案，请重试。';
+    return;
+  }
+  const index = dollProfiles.indexOf(profile);
+  if (index >= 0) dollProfiles.splice(index,1);
+  if (workbench.dataset.activeDoll === profile.id) delete workbench.dataset.activeDoll;
+  workbench.dispatchEvent(new CustomEvent('doll-deleted',{detail:profile.id}));
+  viewedProfile = null;
+  if (profileDialog.open) profileDialog.close();
+  renderWorkbench();
 });
 function showWorkbenchRoute() {
   const active = location.hash === '#workbench';

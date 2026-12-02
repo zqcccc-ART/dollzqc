@@ -608,6 +608,17 @@
     });
   }).catch(() => {});
 
+  async function writeStudioState(action,value) {
+    await savedStatesReady;
+    if (!albumDatabase) return false;
+    return new Promise(resolve => {
+      const transaction = albumDatabase.transaction('studioStates','readwrite');
+      transaction.objectStore('studioStates')[action](value);
+      transaction.oncomplete = () => resolve(true);
+      transaction.onabort = transaction.onerror = () => resolve(false);
+    }).catch(() => false);
+  }
+
   function renderStates() {
     const list = get('studio-state-list');
     list.replaceChildren();
@@ -623,6 +634,7 @@
       const label = document.createElement('div');
       const title = document.createElement('strong');
       title.textContent = record.name;
+      title.title = '双击编辑名字';
       const details = document.createElement('small');
       details.textContent = record.layers.length ? record.layers.map(garment => garment.name).join(' ＋ ') : '娃娃外形';
       label.append(title,details);
@@ -639,7 +651,57 @@
         stateDialog.close();
         note.textContent = `已加载「${record.name}」。`;
       });
-      item.append(label,load);
+      const actions = document.createElement('div');
+      actions.className = 'studio-history-actions';
+      const rename = document.createElement('button');
+      rename.type = 'button';
+      rename.textContent = '改名';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '删除';
+      remove.className = 'archive-delete';
+      function editName() {
+        if (label.querySelector('form')) return;
+        const form = document.createElement('form');
+        const input = document.createElement('input');
+        input.maxLength = 40;
+        input.required = true;
+        input.value = record.name;
+        input.setAttribute('aria-label','试穿状态名称');
+        const save = document.createElement('button');
+        save.textContent = '保存';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.textContent = '取消';
+        cancel.addEventListener('click',renderStates);
+        form.append(input,save,cancel);
+        title.replaceWith(form);
+        input.focus();
+        input.select();
+        form.addEventListener('submit',async event => {
+          event.preventDefault();
+          const name = input.value.trim();
+          if (!name || save.disabled) return;
+          save.disabled = remove.disabled = load.disabled = cancel.disabled = true;
+          const revised = { ...record,name };
+          const saved = await writeStudioState('put',revised);
+          if (saved || !albumDatabase) stateRecords.set(record.id,revised);
+          get('studio-state-status').textContent = saved || !albumDatabase ? '状态名称已修改。' : '保存失败，请重试。';
+          renderStates();
+        });
+      }
+      title.addEventListener('dblclick',editName);
+      rename.addEventListener('click',editName);
+      remove.addEventListener('click',async () => {
+        if (!confirm(`删除试穿历史「${record.name}」？`)) return;
+        remove.disabled = rename.disabled = load.disabled = true;
+        const saved = await writeStudioState('delete',record.id);
+        if (saved || !albumDatabase) stateRecords.delete(record.id);
+        get('studio-state-status').textContent = saved || !albumDatabase ? '历史状态已删除。' : '删除失败，请重试。';
+        renderStates();
+      });
+      actions.append(load,rename,remove);
+      item.append(label,actions);
       list.append(item);
     }
   }
@@ -668,12 +730,7 @@
     save.disabled = true;
     await savedStatesReady;
     stateRecords.set(state.id,state);
-    const saved = albumDatabase ? await new Promise(resolve => {
-      const transaction = albumDatabase.transaction('studioStates','readwrite');
-      transaction.objectStore('studioStates').put(state);
-      transaction.oncomplete = () => resolve(true);
-      transaction.onabort = transaction.onerror = () => resolve(false);
-    }).catch(() => false) : false;
+    const saved = await writeStudioState('put',state);
     save.disabled = false;
     renderStates();
     status.textContent = saved ? '状态已保存。' : '状态已在本次使用中保存，刷新后会消失。';
@@ -681,6 +738,11 @@
   if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(canvas);
   else window.addEventListener('resize',redraw);
   workbench.addEventListener('dolls-updated',refresh);
+  workbench.addEventListener('doll-deleted',event => {
+    for (const [id,record] of stateRecords) if (record.dollId === event.detail) stateRecords.delete(id);
+    settings.delete(event.detail);
+    outfits.delete(event.detail);
+  });
   refresh();
 
   function box(faces,x,y,z,width,height,depth,color,material='detail') {

@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=linen-nameplate">
-  <script defer src="journal.js?v=cover-pocket"></script>
+  <link rel="stylesheet" href="journal.css?v=wooden-hanger">
+  <script defer src="journal.js?v=wooden-hanger"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js"></script>
-  <script defer src="workbench.js"></script>
-  <script defer src="rooms.js"></script>
+  <script defer src="doll3d.js?v=wooden-hanger"></script>
+  <script defer src="workbench.js?v=wooden-hanger"></script>
+  <script defer src="rooms.js?v=wooden-hanger"></script>
   <script defer src="personal.js?v=linen-nameplate"></script>
-  <script defer src="atmosphere.js"></script>
+  <script defer src="atmosphere.js?v=wooden-hanger"></script>
 </head>
 <body>
   <main class="desk">
@@ -172,6 +172,9 @@
           <button type="button" data-tool="thread" aria-label="针线，缝制娃衣"><span class="tool-art"></span><span class="tool-label" aria-hidden="true">针线</span></button>
         </div>
         <div class="workbench-prints" id="workbench-prints"></div>
+        <button type="button" class="wardrobe-sticker" id="workbench-wardrobe" aria-label="打开娃衣柜">
+          <img src="journal-wardrobe-hanger.png" alt=""><span aria-hidden="true">打开娃衣柜</span>
+        </button>
         <section class="doll-studio" id="doll-studio" aria-labelledby="doll-studio-title" hidden>
           <div class="doll-studio-header">
             <h2 id="doll-studio-title" tabindex="-1">3D 娃娃试穿</h2>
@@ -210,10 +213,14 @@
           <div id="sewing-output"></div>
         </section>
       </div>
+      <section class="workbench-shelf" aria-label="已有娃衣和小屋">
+        <h2>已有娃衣</h2><div id="workbench-garments" class="workbench-shelf-items"></div>
+        <h2>已有小屋</h2><div id="workbench-rooms" class="workbench-shelf-items"></div>
+      </section>
     </section>
   </main>
   <dialog id="studio-states" class="doll-capture studio-states" aria-labelledby="studio-states-title">
-    <header><h2 id="studio-states-title">保存试穿状态</h2><button type="button" id="studio-states-close">返回工作台</button></header>
+    <header><h2 id="studio-states-title">试穿状态与历史</h2><button type="button" id="studio-states-close">返回工作台</button></header>
     <form id="studio-state-form">
       <label>状态名称 <input id="studio-state-name" maxlength="40" required></label>
       <button type="submit">保存当前状态</button>
@@ -325,13 +332,14 @@
     <div id="archive-items" class="archive-items"></div>
   </dialog>
   <dialog id="doll-profile" class="doll-capture doll-profile" aria-labelledby="profile-title">
-    <header><h2 id="profile-title">娃娃档案</h2><button type="button" id="profile-close">返回档案袋</button></header>
+    <header><h2 id="profile-title" title="双击编辑名字">娃娃档案</h2><button type="button" id="profile-close">返回档案袋</button></header>
     <form id="profile-name-form" class="profile-name-form">
       <label>娃娃名字 <input id="profile-name" required maxlength="40"></label>
       <button type="submit">保存名字</button>
     </form>
     <div id="profile-photos" class="profile-photos"></div>
     <button type="button" id="profile-use">把娃娃放到工作台</button>
+    <button type="button" id="profile-delete" class="archive-delete">删除档案</button>
     <p id="profile-status" role="status"></p>
   </dialog>
   <dialog id="album-view" class="album-view" aria-labelledby="album-title">

@@ -101,7 +101,7 @@
     const item = items[index];
     if (item.room) window.dollStudio.placeRoomModel(canvas, { bedroom: item.room }, yaw, elevation);
     else {
-      const doll = dollProfiles.find(profile => profile.id === item.dollId) || dollProfiles[0];
+      const doll = dollProfiles.find(profile => profile.id === item.dollId) || dollProfiles[0] || {id:'outfit-preview'};
       window.dollStudio.preview(canvas, doll, item, yaw * Math.PI / 180, elevation, true);
     }
   }
