@@ -293,7 +293,6 @@
 
   function renderCustomOptions() {
     const scenes = [...assets.values()].filter(asset => asset.kind === 'scene');
-    renderRoomShelf(scenes);
     get('custom-room-picker').hidden = !scenes.length;
     customRoom.replaceChildren(new Option('选择房间',''),...scenes.map(asset => new Option(asset.name,asset.id)));
     customRoom.value = assets.has(room) ? room : '';
@@ -307,30 +306,6 @@
       addPropButton(asset.id,asset.name,image);
       propShelf.lastElementChild.dataset.imported = '';
     }
-  }
-
-  function renderRoomShelf(imported) {
-    const shelf = get('workbench-rooms');
-    const baseImage = stage.querySelector('.room-background').src;
-    const presets = [...dialog.querySelectorAll('button[data-room]')].map(button => ({
-      id:button.dataset.room,name:button.textContent,
-      url:presetImages.querySelector(`[data-scene="${button.dataset.room}"]`)?.src || baseImage
-    }));
-    shelf.replaceChildren(...[...presets,...imported].map(({id,name,url}) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.dataset.openRooms = '';
-      card.dataset.roomTarget = id;
-      const frame = document.createElement('span');
-      frame.className = 'room-shelf-frame';
-      const image = new Image();
-      image.src = url;
-      image.alt = '';
-      if (id === '1' || id === '2') image.className = `room-shelf-preset room-shelf-${id}`;
-      frame.append(image);
-      card.append(frame,name);
-      return card;
-    }));
   }
 
   function activateRoom(id) {
@@ -488,20 +463,17 @@
     addDoll.disabled = !dollProfiles.length;
   }
   document.addEventListener('click',event => {
-    const trigger = event.target.closest('[data-open-rooms]');
-    if (!trigger || dialog.open) return;
+    if (!event.target.closest('[data-open-rooms]') || dialog.open) return;
     refreshDolls();
     renderCustomOptions();
     status.textContent = '点击或拖动房里的物件来摆放。';
-    if (trigger.dataset.roomTarget) activateRoom(trigger.dataset.roomTarget);
-    else render();
+    render();
     dialog.showModal();
     for (const thumbnail of propShelf.querySelectorAll('.room-furniture-thumb')) {
       window.dollStudio.placeRoomModel(thumbnail,{ type:thumbnail.parentElement.dataset.type },-24);
     }
     void profilesReady.then(() => { if (dialog.open) refreshDolls(); });
   });
-  void assetsReady.then(() => renderRoomShelf([...assets.values()].filter(asset => asset.kind === 'scene')));
   workbench.addEventListener('doll-deleted',event => {
     for (const [id,items] of Object.entries(layouts)) {
       if (Array.isArray(items)) layouts[id] = items.filter(item => item.type !== 'doll' || item.dollId !== event.detail);

@@ -236,28 +236,7 @@
     renderWardrobe(doll);
   }
 
-  function renderGarmentShelf() {
-    const shelf = get('workbench-garments');
-    shelf.replaceChildren();
-    if (!wardrobes.size) {
-      shelf.textContent = '收纳完成的娃衣会出现在这里。';
-      return;
-    }
-    for (const garment of [...wardrobes.values()].reverse()) {
-      const card = document.createElement('button');
-      card.type = 'button';
-      const preview = document.createElement('canvas');
-      preview.setAttribute('aria-hidden','true');
-      card.append(preview,garment.name);
-      const doll = dollProfiles.find(item => item.id === garment.dollId);
-      card.addEventListener('click',() => openWardrobe(doll));
-      shelf.append(card);
-      if (!workbench.hidden) window.dollStudio.preview(preview,doll || {id:garment.dollId},garment);
-    }
-  }
   get('workbench-wardrobe').addEventListener('click',() => openWardrobe());
-  workbench.addEventListener('dolls-updated',renderGarmentShelf);
-  void wardrobeReady.then(renderGarmentShelf);
 
   function returnToTable() {
     if (project?.phase === 'stored') {
@@ -308,7 +287,6 @@
     };
     await wardrobeReady;
     wardrobes.set(record.id,record);
-    renderGarmentShelf();
     const saved = albumDatabase ? await new Promise(resolve => {
       const transaction = albumDatabase.transaction('garments','readwrite');
       transaction.objectStore('garments').put(record);
