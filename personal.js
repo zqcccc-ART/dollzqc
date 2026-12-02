@@ -1,6 +1,7 @@
 (() => {
   const storage = 'bear-journal-personal';
-  let profile = { id:'熊熊手账员', bio:'收藏一点可爱的日常。', avatar:'', posts:[], likes:[] };
+  const photoLimit = 10;
+  let profile = { id:'熊熊手账员', bio:'收藏一点可爱的日常。', avatar:'', coverName:'', posts:[], likes:[] };
   try { profile = { ...profile, ...JSON.parse(localStorage.getItem(storage)) }; } catch {}
   let tab = 'posts';
   let notice = '';
@@ -57,6 +58,33 @@
     document.body.append(dialog);
     return dialog;
   }
+
+  const nameplate = document.querySelector('#cover-nameplate');
+  const coverEditor = makeEditor('封面姓名','<label>名字<input name="coverName" maxlength="18" placeholder="写在手账封面上"></label>','保存名字');
+  const coverForm = coverEditor.querySelector('form');
+  const coverName = coverForm.elements.namedItem('coverName');
+  const coverStatus = coverForm.querySelector('[role="status"]');
+  function showCoverName() {
+    nameplate.textContent = profile.coverName || '写上名字';
+  }
+  showCoverName();
+  nameplate.addEventListener('click',() => {
+    coverName.value = profile.coverName;
+    coverStatus.textContent = '';
+    coverEditor.showModal();
+  });
+  coverForm.addEventListener('submit',event => {
+    event.preventDefault();
+    const previous = profile.coverName;
+    profile.coverName = coverName.value.trim();
+    if (!save()) {
+      profile.coverName = previous;
+      coverStatus.textContent = '浏览器无法保存这个名字。';
+      return;
+    }
+    showCoverName();
+    coverEditor.close();
+  });
 
   const editor = makeEditor('我的工牌',
     '<div class="profile-dialog-badge"><div class="profile-badge-fields"><label class="profile-badge-photo"><span class="pocket-avatar" aria-hidden="true"></span><span>更换头像</span><input class="visually-hidden" name="avatar" type="file" accept="image/*"></label><div class="profile-badge-text"><label>ID<input name="id" maxlength="24" required></label><label>简介<textarea name="bio" maxlength="180" rows="2"></textarea></label></div></div></div>',
@@ -123,7 +151,7 @@
   });
 
   const composer = makeEditor('发布帖子',
-    `<label>板块<select name="category">${categoryOptions}</select></label><label>标题<input name="title" maxlength="65" required></label><label>内容<textarea name="copy" maxlength="1000" rows="4" required></textarea></label><label class="post-upload">配图（最多 3 张）<input name="picture" type="file" accept="image/*" multiple></label>`,
+    `<label>板块<select name="category">${categoryOptions}</select></label><label>标题<input name="title" maxlength="65" required></label><label>内容<textarea name="copy" maxlength="1000" rows="4" required></textarea></label><label class="post-upload">配图（最多 ${photoLimit} 张）<input name="picture" type="file" accept="image/*" multiple></label>`,
     '发布到本机社区');
   const postForm = composer.querySelector('form');
   let composerVersion = 0;
@@ -141,12 +169,12 @@
       const image = new Image();
       image.src = url;
       await image.decode();
-      const scale = Math.min(1,900/Math.max(image.naturalWidth,image.naturalHeight));
+      const scale = Math.min(1,780/Math.max(image.naturalWidth,image.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1,Math.round(image.naturalWidth*scale));
       canvas.height = Math.max(1,Math.round(image.naturalHeight*scale));
       canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-      return canvas.toDataURL('image/jpeg',.8);
+      return canvas.toDataURL('image/jpeg',.76);
     } finally { URL.revokeObjectURL(url); }
   }
   let submitting = false;
@@ -161,8 +189,8 @@
       return;
     }
     const picturesToUpload = data.getAll('picture').filter(file => file?.size);
-    if (picturesToUpload.length > 3) {
-      status.textContent = '最多可以选 3 张配图。';
+    if (picturesToUpload.length > photoLimit) {
+      status.textContent = `最多可以选 ${photoLimit} 张配图。`;
       return;
     }
     submitting = true;
@@ -170,8 +198,11 @@
     const submit = postForm.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
-      const pictures = await Promise.all(picturesToUpload.map(postPicture));
-      if (!composer.open || version !== composerVersion) return;
+      const pictures = [];
+      for (const file of picturesToUpload) {
+        pictures.push(await postPicture(file));
+        if (!composer.open || version !== composerVersion) return;
+      }
       profile.posts.push({id:crypto.randomUUID?.() || 'post-'+Date.now(),title,copy,pictures,
         category:categories.includes(data.get('category')) ? data.get('category') : categories[0],
         date:Date.now()});

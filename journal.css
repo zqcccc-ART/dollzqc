@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --ink: #3f3228;
-  --photo: url("journal-leather-cover.png");
+  --photo: url("journal-leather-linen.jpg");
   --leather-brown: #453127;
   --collage: url("journal-collage.png");
 }
@@ -168,6 +168,15 @@ button:focus-visible { outline: 2px solid #9b6638; outline-offset: 4px; }
   clip-path: polygon(0 3%, 2% .8%, 24% .1%, 51% .6%, 74% 0, 98% .6%, 100% 3%, 99.6% 34%, 100% 65%, 99.5% 96%, 98% 99%, 76% 99.6%, 55% 99.3%, 32% 100%, 2% 99.6%, .3% 97%, .8% 77%, 0 48%);
 }
 .cover-photo { object-fit: fill; }
+.cover-nameplate {
+  position: absolute; left: 51.4%; top: 83.3%; transform: translate(-50%,-50%);
+  display: block; width: 31%; height: 6.3%; padding: 0 4px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  border: 0; border-radius: 5px; background: transparent; color: #493425;
+  font: 700 clamp(.78rem,2.1vw,1.6rem)/1.2 var(--journal-hand);
+}
+.cover-nameplate:hover,.cover-nameplate:focus-visible { background: #fff1c743; }
+.open .cover-nameplate { visibility: hidden; }
 .journal:not(.open) .leather-shell {
   border-radius: 15px 10px 17px 7px / 12px 17px 10px 20px;
   box-shadow: 1px 5px 0 #3a281e, 1px 8px 1px #2c1b14, 7px 22px 24px #37201553, 14px 37px 44px #3b241b28;
@@ -1885,15 +1894,17 @@ body { font-family: var(--journal-reading); }
 .pocket-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .pocket-paper:hover,.pocket-paper:focus-visible { transform: translateY(-9px) rotate(4deg); }
 .pocket-badge:hover,.pocket-badge:focus-visible { transform: translateY(-9px) rotate(-4deg); }
-.pocket-profile-dialog,.pocket-records-dialog { width: min(91vw,475px); }
+.pocket-records-dialog { width: min(91vw,475px); }
+.pocket-profile-dialog { width: min(94vw,795px); }
 .pocket-profile-dialog .record-form { max-width: none; }
 .profile-dialog-badge {
-  position: relative; width: min(100%,365px); aspect-ratio: 1.62; margin: 22px auto 5px; padding: 11px;
+  position: relative; width: min(100%,730px,106svh); aspect-ratio: 1.62; margin: 25px auto 8px;
+  padding: clamp(10px,2vw,22px);
   border: 1px dashed #c8ad90; border-radius: 9px;
   background: #3d3029; box-shadow: 0 0 0 2px #3d3029,2px 5px 8px #47332755;
 }
 .profile-dialog-badge::before {
-  content: ""; position: absolute; top: -21px; left: calc(50% - 10px); width: 20px; height: 23px;
+  content: ""; position: absolute; top: -24px; left: calc(50% - 13px); width: 26px; height: 26px;
   border-radius: 4px 4px 2px 2px;
   background: linear-gradient(90deg,#706c67,#ded9cb 40%,#a39b8d) center top / 90% 6px no-repeat,
     radial-gradient(circle at 50% 57%,#dacbb7 0 2px,#8d8376 3px 4px,transparent 5px),#322a26;
@@ -1901,16 +1912,16 @@ body { font-family: var(--journal-reading); }
 }
 .profile-badge-fields {
   display: grid; min-height: 100%; grid-template-columns: minmax(58px,30%) minmax(0,1fr); gap: 10px;
-  align-items: center; padding: 9px; border-radius: 4px; background: #f8ecd5;
+  align-items: center; padding: clamp(9px,2vw,20px); border-radius: 4px; background: #f8ecd5;
 }
-.profile-dialog-badge .profile-badge-photo { position: relative; justify-items: center; text-align: center; cursor: pointer; font-size: .9rem; }
+.profile-dialog-badge .profile-badge-photo { position: relative; justify-items: center; text-align: center; cursor: pointer; font-size: clamp(.9rem,2vw,1.25rem); }
 .profile-dialog-badge .profile-badge-photo:focus-within { outline: 2px solid #997458; outline-offset: 3px; }
 .profile-badge-photo input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
-.profile-dialog-badge .pocket-avatar { width: min(100%,74px); border: 1px solid #9d8163; border-radius: 4px; }
+.profile-dialog-badge .pocket-avatar { width: min(100%,148px); border: 1px solid #9d8163; border-radius: 4px; }
 .profile-badge-text { display: grid; min-width: 0; gap: 5px; }
-.profile-dialog-badge .profile-badge-text label { font-size: .92rem; }
-.profile-dialog-badge .profile-badge-text :is(input,textarea) { width: 100%; min-width: 0; padding: 4px; font-size: 1rem; background: #fff8e7; }
-.profile-dialog-badge .profile-badge-text textarea { min-height: 42px; resize: vertical; }
+.profile-dialog-badge .profile-badge-text label { font-size: clamp(.92rem,1.9vw,1.3rem); }
+.profile-dialog-badge .profile-badge-text :is(input,textarea) { width: 100%; min-width: 0; padding: 6px; font-size: clamp(1rem,2.4vw,1.55rem); background: #fff8e7; }
+.profile-dialog-badge .profile-badge-text textarea { min-height: clamp(42px,8vw,88px); resize: vertical; }
 .pocket-records-dialog .profile-post-list { max-height: 58svh; overflow: auto; }
 @media (max-width: 650px) {
   .cover-pocket { right: 8px; }
