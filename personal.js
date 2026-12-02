@@ -6,7 +6,23 @@
   let notice = '';
   let avatarDraft = '';
   let uploadVersion = 0;
-  const categories = ['收藏晒娃','出游日记','娃衣手作','小屋布置','想收与交换','主题活动'];
+  const monthly = '月度线上主题活动';
+  const categories = ['晒崽','教程','问答','避雷',monthly];
+  const oldCategories = new Map([
+    ['收藏晒娃','晒崽'],['出游日记','晒崽'],['娃衣手作','教程'],
+    ['小屋布置','教程'],['想收与交换','问答'],['主题活动',monthly]
+  ]);
+  const categoryOf = post => oldCategories.get(post.category) || post.category || '晒崽';
+  const themes = [
+    '给毛绒崽拍张新年照','给最喜欢的崽写封信','毛绒崽的春日穿搭','把春天放进小屋',
+    '给崽做一件小配饰','毛绒崽的童年照','布置一个夏日角落','今天和哪只崽合照',
+    '给毛绒崽做一张名片','用余布给崽做点东西','毛绒崽的暖色穿搭','给毛绒崽拍张冬日照片'
+  ];
+  function monthTheme() {
+    const date = new Date();
+    const month = date.getMonth();
+    return { label: `${date.getFullYear()} 年 ${month + 1} 月`, title: themes[month] };
+  }
   const categoryOptions = categories.map(name => `<option>${name}</option>`).join('');
   let categoryFilter = '';
   let searchTerm = '';
@@ -94,10 +110,10 @@
     '发布到本机社区');
   const postForm = composer.querySelector('form');
   let composerVersion = 0;
-  function openComposer() {
+  function openComposer(category = categoryFilter) {
     composerVersion++;
     postForm.reset();
-    if (categoryFilter) postForm.elements.namedItem('category').value = categoryFilter;
+    if (categories.includes(category)) postForm.elements.namedItem('category').value = category;
     postForm.querySelector('[role="status"]').textContent = '';
     composer.showModal();
   }
@@ -159,7 +175,7 @@
 
   const community = chapterPages.find(chapter => chapter.tab === '社区');
   const examples = community.entries.map(([title,copy],index) => ({
-    id:'sample-'+index,title,copy,category:['主题活动','小屋布置'][index],sample:true
+    id:'sample-'+index,title,copy,category:[monthly,'教程','晒崽','问答','避雷'][index],sample:true
   }));
   const allPosts = () => [...profile.posts].reverse().concat(examples);
   profile.comments ||= {};
@@ -184,7 +200,7 @@
     item.className = 'personal-post';
     const meta = document.createElement('small');
     const author = post.sample ? '示例帖' : '@'+profile.id;
-    meta.textContent = [post.category || '手账分享',author,post.date && new Date(post.date).toLocaleDateString('zh-CN')]
+    meta.textContent = [categoryOf(post),author,post.date && new Date(post.date).toLocaleDateString('zh-CN')]
       .filter(Boolean).join(' · ');
     const heading = document.createElement('h3');
     heading.append(expanded ? post.title : button(post.title,() => showPost(post),'community-post-title'));
@@ -308,18 +324,25 @@
     }
     const items = tab === 'likes' ? allPosts().filter(post => profile.likes.includes(post.id)) : [...profile.posts].reverse();
     listPosts(paper.querySelector('.profile-post-list'),items,tab === 'likes' ? '还没有点过赞，可以去社区看看。' : '还没有帖子，写下第一条分享吧。');
-    paper.append(button('发布帖子',openComposer,'record-button'));
+    paper.append(button('发布帖子',() => openComposer(),'record-button'));
     showNotice(paper);
   }
 
   function showCommunity(chapter) {
     left.innerHTML = `<span class="eyeline">${chapter.label}</span><h1>${chapter.title}</h1><p class="lead">${chapter.description}</p>`;
     left.append(document.getElementById('share-doodle').content.firstElementChild.cloneNode(true));
-    right.innerHTML = `<div class="community-toolbar"><h2><span class="ink-marker">社区灵感</span></h2></div>
+    const theme = monthTheme();
+    right.innerHTML = `<div class="community-toolbar"><h2><span class="ink-marker">毛绒社区</span></h2></div>
       <p class="community-scope">社区预览 · 帖子和互动保存在当前浏览器</p>
+      <section class="community-theme" aria-labelledby="community-theme-title">
+        <small>${theme.label} · 线上主题</small>
+        <h3 id="community-theme-title">${theme.title}</h3>
+        <p>带一张照片或写一段故事，发布到本月的主题板块。</p>
+      </section>
       <div class="community-filters"><label>板块<select><option value="">全部</option>${categoryOptions}</select></label>
       <label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div><div class="community-posts"></div>`;
-    right.querySelector('.community-toolbar').append(button('发布帖子',openComposer,'record-button'));
+    right.querySelector('.community-toolbar').append(button('发布帖子',() => openComposer(),'record-button'));
+    right.querySelector('.community-theme').append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
     const results = right.querySelector('.community-posts');
     const filter = right.querySelector('select');
     const search = right.querySelector('input');
@@ -328,7 +351,7 @@
     function refreshFeed() {
       const term = searchTerm.trim().toLocaleLowerCase();
       const posts = allPosts().filter(post =>
-        (!categoryFilter || post.category === categoryFilter) &&
+        (!categoryFilter || categoryOf(post) === categoryFilter) &&
         (!term || (post.title+' '+post.copy).toLocaleLowerCase().includes(term)));
       results.replaceChildren();
       listPosts(results,posts,'这个板块还没有符合条件的帖子。');
