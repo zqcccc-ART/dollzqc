@@ -348,7 +348,7 @@
       </section>
       <div class="community-pulls" aria-label="社区板块">
         ${categories.map((name,index) => `<details class="community-pull" name="community-sections"${categoryFilter === name ? ' open' : ''}>
-          <summary>${name}</summary>
+          <summary><span>${name}</span></summary>
           <div class="community-pull-slip"><p>${categoryNotes[index]}</p></div>
         </details>`).join('')}
       </div>
