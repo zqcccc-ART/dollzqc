@@ -59,14 +59,11 @@
   }
 
   const editor = makeEditor('我的工牌',
-    '<label>头像<input name="avatar" type="file" accept="image/*"></label><label>ID<input name="id" maxlength="24" required></label><label>简介<textarea name="bio" maxlength="180" rows="3"></textarea></label>',
+    '<div class="profile-dialog-badge"><div class="profile-badge-fields"><label class="profile-badge-photo"><span class="pocket-avatar" aria-hidden="true"></span><span>更换头像</span><input class="visually-hidden" name="avatar" type="file" accept="image/*"></label><div class="profile-badge-text"><label>ID<input name="id" maxlength="24" required></label><label>简介<textarea name="bio" maxlength="180" rows="2"></textarea></label></div></div></div>',
     '保存资料');
   editor.classList.add('pocket-profile-dialog');
   const profileForm = editor.querySelector('form');
-  const badgePreview = document.createElement('div');
-  badgePreview.className = 'profile-dialog-badge';
-  badgePreview.innerHTML = '<span class="pocket-badge-window"><span class="pocket-avatar" aria-hidden="true"></span><strong></strong></span>';
-  profileForm.before(badgePreview);
+  const badgePreview = profileForm.querySelector('.profile-dialog-badge');
   const input = profileForm.elements.namedItem('avatar');
   const id = profileForm.elements.namedItem('id');
   const bio = profileForm.elements.namedItem('bio');
@@ -74,7 +71,6 @@
   function updateBadgePreview() {
     const name = id.value.trim().replace(/^@+/, '');
     fillAvatar(badgePreview.querySelector('.pocket-avatar'),avatarDraft,name);
-    badgePreview.querySelector('strong').textContent = name ? '@'+name : '';
   }
   id.addEventListener('input',updateBadgePreview);
   function openEditor() {
@@ -127,7 +123,7 @@
   });
 
   const composer = makeEditor('发布帖子',
-    `<label>板块<select name="category">${categoryOptions}</select></label><label>标题<input name="title" maxlength="65" required></label><label>内容<textarea name="copy" maxlength="1000" rows="4" required></textarea></label><label>配图<input name="picture" type="file" accept="image/*"></label>`,
+    `<label>板块<select name="category">${categoryOptions}</select></label><label>标题<input name="title" maxlength="65" required></label><label>内容<textarea name="copy" maxlength="1000" rows="4" required></textarea></label><label class="post-upload">配图（最多 3 张）<input name="picture" type="file" accept="image/*" multiple></label>`,
     '发布到本机社区');
   const postForm = composer.querySelector('form');
   let composerVersion = 0;
@@ -164,14 +160,19 @@
       status.textContent = '请填写标题和内容。';
       return;
     }
+    const picturesToUpload = data.getAll('picture').filter(file => file?.size);
+    if (picturesToUpload.length > 3) {
+      status.textContent = '最多可以选 3 张配图。';
+      return;
+    }
     submitting = true;
     const version = composerVersion;
     const submit = postForm.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
-      const picture = await postPicture(data.get('picture'));
+      const pictures = await Promise.all(picturesToUpload.map(postPicture));
       if (!composer.open || version !== composerVersion) return;
-      profile.posts.push({id:crypto.randomUUID?.() || 'post-'+Date.now(),title,copy,picture,
+      profile.posts.push({id:crypto.randomUUID?.() || 'post-'+Date.now(),title,copy,pictures,
         category:categories.includes(data.get('category')) ? data.get('category') : categories[0],
         date:Date.now()});
       if (!save()) {
@@ -194,19 +195,79 @@
   });
 
   const community = chapterPages.find(chapter => chapter.tab === '社区');
+  const [firstPhoto,secondPhoto] = albumPhotos.slice(0,2).map(photo => photo.url);
+  const roomPhoto = document.querySelector('#room-new-scenes').content.querySelector('[data-scene="study"]').src;
+  const sharingArt = document.querySelector('#share-doodle').content.querySelector('img').src;
+  const exampleCovers = [[secondPhoto,firstPhoto],[roomPhoto],[firstPhoto,secondPhoto],[firstPhoto],[sharingArt]];
   const examples = community.entries.map(([title,copy],index) => ({
-    id:'sample-'+index,title,copy,category:[monthly,'教程','晒娃','问答','避雷'][index],sample:true
+    id:'sample-'+index,title,copy,category:[monthly,'教程','晒娃','问答','避雷'][index],
+    pictures:exampleCovers[index] || [],sample:true
   }));
   const allPosts = () => [...profile.posts].reverse().concat(examples);
   profile.comments ||= {};
   const commentsFor = post => profile.comments[post.id] || [];
 
   const detail = makeEditor('帖子详情','<label>评论<textarea name="comment" maxlength="300" rows="2" required></textarea></label>','发送评论');
+  detail.classList.add('community-post-dialog');
   const detailForm = detail.querySelector('form');
+  const detailHeader = detail.querySelector('header');
+  const detailAuthor = document.createElement('div');
+  detailAuthor.className = 'community-detail-author';
+  detailAuthor.innerHTML = '<span class="pocket-avatar" aria-hidden="true"></span><strong></strong>';
+  detailHeader.querySelector('h2').replaceWith(detailAuthor);
   const detailBody = document.createElement('div');
   detailBody.className = 'community-detail';
   detailForm.before(detailBody);
   let openPost;
+  let photoIndex = 0;
+
+  function postPictures(post) {
+    const images = Array.isArray(post.pictures) ? post.pictures : [post.picture];
+    return images.filter(src => typeof src === 'string' && (post.sample || src.startsWith('data:image/jpeg;base64,')));
+  }
+
+  function postGallery(post, expanded) {
+    const pictures = postPictures(post);
+    const frame = document.createElement(expanded ? 'figure' : 'button');
+    frame.className = expanded ? 'post-photo post-photo-large' : 'post-photo';
+    if (!expanded) {
+      frame.type = 'button';
+      frame.setAttribute('aria-label',`打开帖子：${post.title}`);
+      frame.addEventListener('click',() => showPost(post));
+    }
+    if (pictures.length) {
+      const picture = new Image();
+      picture.src = pictures[expanded ? photoIndex : 0];
+      picture.alt = expanded ? `帖子照片 ${photoIndex+1}` : '';
+      if (!expanded) picture.loading = 'lazy';
+      frame.append(picture);
+    } else {
+      const empty = document.createElement('span');
+      empty.className = 'post-photo-empty';
+      empty.textContent = '文字帖';
+      frame.append(empty);
+    }
+    if (pictures.length > 1) {
+      const count = document.createElement('span');
+      count.className = 'post-photo-count';
+      count.textContent = expanded ? `${photoIndex+1} / ${pictures.length}` : `${pictures.length} 张`;
+      frame.append(count);
+      if (expanded) {
+        const controls = document.createElement('figcaption');
+        controls.className = 'post-photo-controls';
+        const move = direction => {
+          photoIndex = (photoIndex+direction+pictures.length)%pictures.length;
+          const picture = frame.querySelector('img');
+          picture.src = pictures[photoIndex];
+          picture.alt = `帖子照片 ${photoIndex+1}`;
+          count.textContent = `${photoIndex+1} / ${pictures.length}`;
+        };
+        controls.append(button('上一张',() => move(-1)),button('下一张',() => move(1)));
+        frame.append(controls);
+      }
+    }
+    return frame;
+  }
 
   function toggleLike(post) {
     const liked = profile.likes.includes(post.id);
@@ -218,6 +279,7 @@
   function postCard(post, expanded = false) {
     const item = document.createElement('article');
     item.className = 'personal-post';
+    item.append(postGallery(post,expanded));
     const meta = document.createElement('small');
     const author = post.sample ? '示例帖' : '@'+profile.id;
     meta.textContent = [categoryOf(post),author,post.date && new Date(post.date).toLocaleDateString('zh-CN')]
@@ -227,13 +289,6 @@
     const paragraph = document.createElement('p');
     paragraph.textContent = expanded ? post.copy : Array.from(post.copy).slice(0,90).join('') + (Array.from(post.copy).length > 90 ? '…' : '');
     item.append(meta,heading,paragraph);
-    if (post.picture?.startsWith('data:image/jpeg;base64,')) {
-      const picture = new Image();
-      picture.src = post.picture;
-      picture.alt = '帖子配图';
-      picture.loading = 'lazy';
-      item.append(picture);
-    }
     const footer = document.createElement('div');
     footer.className = 'community-post-actions';
     const liked = profile.likes.includes(post.id);
@@ -267,10 +322,15 @@
 
   function showPost(post) {
     openPost = post;
+    photoIndex = 0;
+    const author = post.sample ? '手账示例' : profile.id;
+    detailAuthor.querySelector('strong').textContent = post.sample ? author : '@'+author;
+    fillAvatar(detailAuthor.querySelector('.pocket-avatar'),post.sample ? '' : profile.avatar,author);
     detailForm.reset();
     detailForm.querySelector('[role="status"]').textContent = '';
     refreshPost();
     detail.showModal();
+    detail.scrollTop = 0;
   }
 
   detailForm.addEventListener('submit', event => {
