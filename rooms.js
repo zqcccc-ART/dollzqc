@@ -22,8 +22,7 @@
     crib: '蓝色小床',
     bed: '藤编小床',
     lamp: '床头灯',
-    rug: '小地毯',
-    cottage: '迷你小屋'
+    rug: '小地毯'
   };
   const furniture = {
     sofa: '焦糖绒布沙发',
@@ -79,6 +78,7 @@
   function itemName(item) {
     if (item.type === 'doll') return dollFor(item)?.name || '娃娃';
     if (item.type === 'custom') return assets.get(item.assetId)?.name || '自定义小物';
+    if (item.type === 'cottage') return '迷你小屋';
     return props[item.type] || furniture[item.type];
   }
   function floorStart() { return assets.get(room)?.floor ?? presetFloors[room] ?? 61; }
