@@ -101,6 +101,69 @@ const journal = document.querySelector('#journal');
 const spread = document.querySelector('#spread');
 const left = document.querySelector('#leftPage');
 const right = document.querySelector('#rightPage');
+
+for (const [leaf, side] of [[left,'left'],[right,'right']]) {
+  const zipper = document.createElement('div');
+  zipper.className = `page-zipper page-zipper-${side}`;
+  zipper.hidden = true;
+  zipper.innerHTML = '<div class="zipper-open" aria-hidden="true"></div><div class="zipper-closed" aria-hidden="true"></div><div class="zipper-pull" role="scrollbar" tabindex="0" aria-orientation="vertical" aria-valuemin="0"></div>';
+  const pull = zipper.querySelector('.zipper-pull');
+  pull.setAttribute('aria-controls',leaf.id);
+  pull.setAttribute('aria-label',side === 'left' ? '左页拉链滚动条' : '右页拉链滚动条');
+  spread.append(zipper);
+  leaf.classList.add('zipper-page');
+  let drag = null;
+  const inset = 19;
+  const range = () => Math.max(0,leaf.scrollHeight-leaf.clientHeight);
+  function sync() {
+    const max = range();
+    zipper.hidden = !leaf.clientHeight || max < 2;
+    const position = inset + (max ? leaf.scrollTop/max : 0) * Math.max(0,zipper.clientHeight-2*inset);
+    zipper.style.setProperty('--zip-position',`${position}px`);
+    pull.setAttribute('aria-valuemax',String(max));
+    pull.setAttribute('aria-valuenow',String(Math.round(Math.max(0,Math.min(max,leaf.scrollTop)))));
+  }
+  leaf.addEventListener('scroll',sync,{passive:true});
+  leaf.addEventListener('load',sync,true);
+  leaf.addEventListener('toggle',sync,true);
+  new ResizeObserver(sync).observe(leaf);
+  new MutationObserver(sync).observe(leaf,{subtree:true,childList:true,characterData:true});
+  function move(event) {
+    const bounds = zipper.getBoundingClientRect();
+    const position = (event.clientY-bounds.top)/bounds.height*zipper.clientHeight-drag.offset;
+    const fraction = (position-inset)/Math.max(1,zipper.clientHeight-2*inset);
+    leaf.scrollTop = Math.max(0,Math.min(1,fraction))*range();
+    sync();
+  }
+  zipper.addEventListener('pointerdown',event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const bounds = zipper.getBoundingClientRect();
+    const position = (event.clientY-bounds.top)/bounds.height*zipper.clientHeight;
+    const fromPull = pull.contains(event.target);
+    drag = { id:event.pointerId,offset:fromPull ? position-parseFloat(zipper.style.getPropertyValue('--zip-position')) : 0 };
+    pull.focus({preventScroll:true});
+    zipper.setPointerCapture(event.pointerId);
+    if (!fromPull) move(event);
+  });
+  zipper.addEventListener('pointermove',event => {
+    if (drag?.id === event.pointerId) move(event);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    zipper.addEventListener(type,event => { if (drag?.id === event.pointerId) drag = null; });
+  }
+  zipper.addEventListener('wheel',event => {
+    if (event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    leaf.scrollTop += event.deltaY*(event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? leaf.clientHeight : 1);
+  },{passive:false});
+  pull.addEventListener('keydown',event => {
+    const steps = {ArrowUp:-36,ArrowDown:36,PageUp:-leaf.clientHeight,PageDown:leaf.clientHeight,Home:-Infinity,End:Infinity};
+    if (!Object.hasOwn(steps,event.key)) return;
+    event.preventDefault();
+    leaf.scrollTop = Math.max(0,Math.min(range(),leaf.scrollTop+steps[event.key]));
+  });
+}
 const tabs = document.querySelector('#tabs');
 const bookmarks = document.querySelector('#bookmarks');
 const contentsBookmark = document.querySelector('#contentsBookmark');
@@ -332,6 +395,10 @@ function clearHover() {
 }
 
 stage.addEventListener('pointermove', (event) => {
+  if (event.target.closest?.('.page-zipper')) {
+    clearHover();
+    return;
+  }
   if (event.pointerType !== 'mouse' || reduceMotion.matches || moving || zoom > 1 || journal.inert) return;
   const surface = journal.classList.contains('open') ? leatherShell : coverFace;
   const bounds = surface.getBoundingClientRect();
@@ -371,6 +438,7 @@ function resetJournalView() {
 stage.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   suppressPanClick = false;
+  if (event.target.closest('.page-zipper')) return;
   if (zoom <= 1 || event.pointerType !== 'mouse' || moving) return;
   const control = event.target.closest('button, input, textarea, label');
   if (control && control !== openBook) return;
