@@ -24,7 +24,7 @@
     cotton: { name: '棉布', gloss: .075, grain: .15, weave: 1 },
     linen: { name: '亚麻', gloss: .035, grain: .37, weave: 2 },
     velvet: { name: '绒布', gloss: .32, grain: .18, weave: 0 },
-    plush: { gloss: .045, grain: .26, weave: 0 },
+    plush: { gloss: .035, grain: .16, weave: 0 },
     detail: { gloss: .16, grain: 0, weave: 0 }
   };
   const MathPI = Math.PI;
@@ -124,7 +124,7 @@
     if (active?.id === doll.id) rebuild();
   }
 
-  function triangle(a, b, c, color, material, faces, center) {
+  function triangle(a, b, c, color, material, faces, center, smooth) {
     const u = b.map((value, index) => value - a[index]);
     const v = c.map((value, index) => value - a[index]);
     const normal = [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
@@ -132,20 +132,22 @@
     if (length < .000001) return;
     const direction = normal.reduce((sum,value,index) =>
       sum + value * ((a[index]+b[index]+c[index])/3 - center[index]),0) < 0 ? -1 : 1;
-    faces.push({ a,b,c,color, material, n: normal.map(value => value * direction / length) });
+    faces.push({ a,b,c,color, material, n: normal.map(value => value * direction / length), smooth });
   }
 
-  function mesh(rows, columns, point, color, material, faces, center) {
+  function mesh(rows, columns, point, color, material, faces, center, normalAt) {
     const vertices = Array.from({ length: rows + 1 }, (_, y) =>
       Array.from({ length: columns + 1 }, (_, x) => point(x / columns, y / rows)));
+    const normals = normalAt && vertices.map(row => row.map(normalAt));
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
         const a = vertices[row][column];
         const b = vertices[row][column+1];
         const c = vertices[row+1][column];
         const d = vertices[row+1][column+1];
-        triangle(a,b,c,color,material,faces,center);
-        triangle(b,d,c,color,material,faces,center);
+        const upper = normals?.[row], lower = normals?.[row+1];
+        triangle(a,b,c,color,material,faces,center,upper && [upper[column],upper[column+1],lower[column]]);
+        triangle(b,d,c,color,material,faces,center,upper && [upper[column+1],lower[column+1],lower[column]]);
       }
     }
   }
@@ -160,7 +162,14 @@
       const y = radii[1] * Math.cos(b);
       return [center[0] + x*cosine - y*sine, center[1] + y*cosine + x*sine,
         center[2] + radii[2] * Math.sin(a) * Math.sin(b)];
-    },color,material,faces,center);
+    },color,material,faces,center,point => {
+      const x = point[0]-center[0], y = point[1]-center[1], z = point[2]-center[2];
+      const localX = (x*cosine+y*sine)/(radii[0]**2);
+      const localY = (-x*sine+y*cosine)/(radii[1]**2);
+      const normal = [localX*cosine-localY*sine,localX*sine+localY*cosine,z/(radii[2]**2)];
+      const length = Math.hypot(...normal);
+      return normal.map(value => value/length);
+    });
   }
 
   function hexColor(hex) {
@@ -235,11 +244,11 @@
       garments.forEach((garment,index) => buildGarment(faces,garment,adjust.width,adjust.depth,photo.sizeAt,index));
       return warpBody(faces,adjust.fit);
     }
-    const limb = (x,y,z,rx,ry,rz,color=tone,material='plush',tilt=0,detail=12) =>
+    const limb = (x,y,z,rx,ry,rz,color=tone,material='plush',tilt=0,detail=20) =>
       ellipsoid(faces,[x*w,y,z*d],[rx*w,ry,rz*d],color,material,tilt,detail);
     if (!garmentOnly) {
-      limb(0,1.03,0,.65,.77,.45,tone,'plush',0,26);
-      limb(0,1.12,.35,.38,.38,.13,pale,'plush',0,16);
+      limb(0,1.03,0,.65,.77,.45,tone,'plush',0,32);
+      limb(0,1.12,.35,.38,.38,.13,pale,'plush',0,22);
       for (const side of [-1,1]) {
         limb(side*.31,.35,.08,.24,.35,.28,tone,'plush',side*-.1);
         limb(side*.67,1.16,.13,.22,.44,.23,tone,'plush',side*.25);
@@ -248,7 +257,7 @@
           limb(side*.69,2.68,.14,.18,.17,.065,pale);
         }
       }
-      limb(0,2.08,0,.885,.64,.62,tone,'plush',0,30);
+      limb(0,2.08,0,.885,.64,.62,tone,'plush',0,38);
       if (adjust.shape !== 'doll') {
         limb(0,1.94,.54,.275,.19,.13,[244,229,205],'plush',0,16);
         limb(0,2.01,.658,.091,.064,.055,dark,'detail',0,12);
@@ -270,15 +279,18 @@
   function noisePattern(context, name) {
     if (textures.has(name)) return textures.get(name);
     const tile = document.createElement('canvas');
-    tile.width = tile.height = 28;
+    const plush = name === 'plush';
+    const size = plush ? 56 : 28;
+    tile.width = tile.height = size;
     const ink = tile.getContext('2d');
     let random = 53;
-    for (let index = 0; index < 155; index++) {
+    for (let index = 0; index < (plush ? 720 : 155); index++) {
       random = (random * 48271) % 2147483647;
-      const x = random % 28;
-      const y = (random >> 7) % 28;
-      ink.fillStyle = index % 3 ? '#fff9' : '#1c140dc2';
-      ink.fillRect(x,y,index % 9 === 0 ? 2 : 1,1);
+      const x = random % size;
+      const y = (random >> 7) % size;
+      ink.fillStyle = plush ? (index % 3 ? '#fff7dd63' : '#29191163') : (index % 3 ? '#fff9' : '#1c140dc2');
+      if (plush) ink.fillRect(x+.12,y+.12,index % 5 === 0 ? 1.25 : .84,.8);
+      else ink.fillRect(x,y,index % 9 === 0 ? 2 : 1,1);
     }
     if (materials[name].weave) {
       ink.strokeStyle = '#55301b85';
@@ -291,6 +303,23 @@
     const pattern = context.createPattern(tile,'repeat');
     textures.set(name,pattern);
     return pattern;
+  }
+
+  function smoothTriangleColor(context, points, light, colorAt) {
+    const [a,b,c] = points;
+    const [start,second,third] = light;
+    const low = Math.min(...light), high = Math.max(...light);
+    const dx = b[0]-a[0], dy = b[1]-a[1], ex = c[0]-a[0], ey = c[1]-a[1];
+    const area = dx*ey-dy*ex;
+    if (high-low < .013 || Math.abs(area) < .2) return colorAt((start+second+third)/3);
+    const gx = ((second-start)*ey-(third-start)*dy)/area;
+    const gy = ((third-start)*dx-(second-start)*ex)/area;
+    const norm = gx*gx+gy*gy;
+    const from = (low-start)/norm, to = (high-start)/norm;
+    const shade = context.createLinearGradient(a[0]+gx*from,a[1]+gy*from,a[0]+gx*to,a[1]+gy*to);
+    shade.addColorStop(0,colorAt(low));
+    shade.addColorStop(1,colorAt(high));
+    return shade;
   }
 
   function paint(element, context, faces, turn, elevation, itemOnly = false, roomView = null, fitToCanvas = false) {
@@ -356,6 +385,17 @@
       context.scale(fit,fit);
     }
     drawn.sort((a,b) => a.z-b.z);
+    const litNormals = new WeakMap();
+    function vertexLight(normal) {
+      const cached = litNormals.get(normal);
+      if (cached !== undefined) return cached;
+      const [x,y,z] = turnPoint(normal);
+      const key = clamp(-x*.38+y*.56+z*.54,0,1);
+      const bounce = clamp(x*.50+y*.19+z*.32,0,1);
+      const light = .78*key+.22*bounce;
+      litNormals.set(normal,light);
+      return light;
+    }
     for (const { face,n,a,b,c } of drawn) {
       if (face.texture) {
         window.photoMesh.paintTexture(context,face,[a,b,c]);
@@ -363,11 +403,17 @@
       }
       const mat = materials[face.material] || materials.cotton;
       const lit = clamp(n[0]*-.34+n[1]*.59+n[2]*.68,0,1);
-      const spec = Math.pow(lit,7)*mat.gloss;
-      const rgb = face.color.map(value => Math.round(clamp(value*(.5+lit*.57)+spec*165,0,255)));
+      const colorAt = light => {
+        const spec = Math.pow(light,7)*mat.gloss;
+        const tone = face.smooth ? .63+light*.47 : .5+light*.57;
+        const rgb = face.color.map(value => Math.round(clamp(value*tone+spec*165,0,255)));
+        return `rgb(${rgb.join(',')})`;
+      };
       context.beginPath();
       context.moveTo(a[0],a[1]); context.lineTo(b[0],b[1]); context.lineTo(c[0],c[1]); context.closePath();
-      context.fillStyle = context.strokeStyle = `rgb(${rgb.join(',')})`;
+      context.fillStyle = context.strokeStyle = face.smooth
+        ? smoothTriangleColor(context,[a,b,c],face.smooth.map(vertexLight),colorAt)
+        : colorAt(lit);
       context.lineWidth = .6;
       context.fill();
       context.stroke();
