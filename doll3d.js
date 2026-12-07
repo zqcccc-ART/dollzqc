@@ -733,6 +733,7 @@
   const packagedDoll = get('packaging-preview');
   const bagHandle = get('packaging-handle');
   const parcel = packaging.querySelector('.machine-parcel');
+  const bag = parcel.querySelector('.packaging-object');
   const packagingStatus = get('packaging-status');
   const packagingActions = get('packaging-actions');
   const cabinetSticker = get('workbench-cabinet');
@@ -744,6 +745,60 @@
   const dollForRecord = record => dollProfiles.find(doll => doll.id === record.dollId);
   const statePhotoRequests = new Map();
   const previewTokens = new WeakMap();
+
+  function drawPackagingFilm() {
+    const [back,front,mouth] = bag.querySelectorAll('canvas[aria-hidden]');
+    const outline = new Path2D('M133 6 Q160 16 185 6 C196 30 228 37 253 66 C288 105 292 157 295 212 L308 361 Q319 406 298 425 Q218 438 158 431 Q76 437 28 427 Q7 424 11 394 L23 206 C24 139 40 89 72 65 Q115 41 133 6Z');
+    function fill(context,path,stops,from,to) {
+      const gradient = context.createLinearGradient(...from,...to);
+      for (const [position,color] of stops) gradient.addColorStop(position,color);
+      context.fillStyle = gradient;
+      context.fill(path);
+    }
+    function crease(context,path,width,color) {
+      context.lineWidth = width;
+      context.strokeStyle = color;
+      context.lineCap = 'round';
+      context.stroke(new Path2D(path));
+    }
+    const rear = back.getContext('2d');
+    fill(rear,outline,[[0,'#93867163'],[.12,'#fff6df83'],[.25,'#fff8ea32'],
+      [.7,'#dccab521'],[.91,'#fff9e58c'],[1,'#6b625458']],[0,200],[320,200]);
+    crease(rear,'M133 6 Q160 16 185 6 C193 22 222 34 253 66 C279 91 288 144 294 203 L309 377 Q315 409 299 425 Q190 440 28 427 Q7 424 11 395 L23 206 C24 144 34 94 72 65 Q120 40 133 6',2.8,'#7d6b575f');
+
+    const surface = front.getContext('2d');
+    surface.save();
+    surface.clip(outline);
+    fill(surface,outline,[[0,'#fff9ecdd'],[.12,'#fffcf17a'],[.23,'#fff8eb10'],
+      [.72,'#fffdf200'],[.88,'#f9f5e329'],[.96,'#fffdf2c9'],[1,'#fff6e554']],[3,155],[319,191]);
+    fill(surface,new Path2D('M14 397 Q68 408 95 417 Q196 414 312 397 L309 438 L10 438Z'),
+      [[0,'#fffdf212'],[.48,'#b5a18b5e'],[.72,'#fffddbbd'],[1,'#fffdf01e']],[160,394],[160,438]);
+    fill(surface,new Path2D('M181 8 C262 65 274 139 272 201 C276 165 297 133 302 109 L288 38Z'),
+      [[0,'#fffff100'],[.5,'#fffdf379'],[1,'#fffff800']],[191,33],[295,166]);
+    for (const [path,width,color] of [
+      ['M135 12 C117 48 81 56 61 93 C41 127 35 159 31 199 C37 256 17 341 24 388',4,'#fffef1e8'],
+      ['M143 15 Q123 55 92 78 C66 97 63 115 49 146',2,'#fffdf2b3'],
+      ['M153 14 C149 45 124 60 109 77',2,'#fff8e884'],
+      ['M167 15 C182 44 225 60 246 93 C260 116 258 136 269 163',3.1,'#fffef1bd'],
+      ['M184 19 Q200 44 231 63 C279 98 277 133 285 158',2,'#fffdf7c2'],
+      ['M285 172 Q279 230 292 277 T295 365 Q288 386 304 408',3.8,'#fffef2bd'],
+      ['M277 268 Q294 293 279 333 T287 393',1.6,'#fffbe8a8'],
+      ['M28 266 Q40 299 30 342 Q25 364 34 383',2,'#fff9e490'],
+      ['M22 405 Q66 414 94 420 Q200 426 299 410',3.8,'#fffef4e5'],
+      ['M34 427 Q151 437 291 424',2.1,'#e8dbc0f0'],
+      ['M17 383 Q45 395 59 408 M307 376 Q281 400 261 409',2,'#fffcf2bd']
+    ]) crease(surface,path,width,color);
+    surface.restore();
+
+    const opening = mouth.getContext('2d');
+    const cuff = new Path2D('M10 8 Q16 1 33 9 Q45 2 58 10 Q73 0 89 7 Q101 0 115 9 Q124 2 143 9 Q158 0 169 6 Q145 29 112 46 Q99 54 102 63 Q123 69 143 80 L112 83 L90 66 L57 85 L35 79 Q68 67 78 60 Q78 50 62 45 Q28 26 10 8Z');
+    fill(opening,cuff,[[0,'#fffff6a9'],[.37,'#e1d6c26b'],[.64,'#fffdf1c9'],[1,'#e7ddc33f']],[90,0],[90,85]);
+    crease(opening,'M11 7 Q19 1 33 9 Q46 3 57 10 Q74 0 89 7 Q101 0 115 9 Q124 2 143 9 Q158 0 169 6',2,'#fffcf2ed');
+    for (const start of [22,39,57,70,90,111,128,151]) {
+      crease(opening,`M${start} 8 Q${start+4} 23 89 60`,2,'#fffdf0b8');
+    }
+  }
+  drawPackagingFilm();
 
   function renderSavedDoll(target,record) {
     const doll = dollForRecord(record);
@@ -842,9 +897,10 @@
   function showPackaging(record,saved,focusPreview) {
     if (workbench.hidden) return;
     closePackaging();
-    packing = {record,saved,focusPreview,gesture:null,storing:false};
+    packing = {record,saved,focusPreview,gesture:null,storing:false,turn:record.yaw ?? -.2,pitch:record.pitch ?? .1};
     cabinetSticker.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     packaging.hidden = false;
+    workbench.classList.add('is-packaging');
     packagingStatus.textContent = '正在装袋…';
     void packaging.offsetWidth;
     packaging.classList.add('is-packing');
@@ -856,11 +912,13 @@
     packing = null;
     if (gesture?.target.hasPointerCapture(gesture.id)) gesture.target.releasePointerCapture(gesture.id);
     packaging.hidden = true;
+    workbench.classList.remove('is-packaging');
     packaging.classList.remove('is-packing','is-ready','is-dragging','is-orbiting','is-stowing');
     cabinetSticker.classList.remove('is-drop-target','is-drop-over');
     packagingActions.hidden = true;
     bagHandle.disabled = true;
     packagedDoll.tabIndex = -1;
+    for (const property of ['--bag-width','--bag-skew','--bag-tilt']) bag.style.removeProperty(property);
     moveParcel(0,0);
     previewTokens.delete(packagedDoll);
   }
@@ -877,7 +935,7 @@
     packagingActions.hidden = false;
     bagHandle.disabled = false;
     packagedDoll.tabIndex = 0;
-    packagingStatus.textContent = '拖动娃娃环视，拉住束口放进展示柜。';
+    packagingStatus.textContent = '拖动袋身环视，提住束绳把整袋娃娃放进展示柜。';
     if (packing.focusPreview) packagedDoll.focus({preventScroll:true});
   });
 
@@ -931,45 +989,52 @@
     return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
   }
 
-  for (const target of [packagedDoll,bagHandle]) {
-    target.addEventListener('pointerdown',event => {
-      if (event.button !== 0 || !packing || packing.gesture || packing.storing || !packaging.classList.contains('is-ready')) return;
-      packing.gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,target};
-      target.setPointerCapture(event.pointerId);
-      packaging.classList.add(target === bagHandle ? 'is-dragging' : 'is-orbiting');
-    });
-    target.addEventListener('pointermove',event => {
-      const gesture = packing?.gesture;
-      if (!gesture || gesture.id !== event.pointerId) return;
-      const x = event.clientX - gesture.x;
-      const y = event.clientY - gesture.y;
-      if (target === bagHandle) {
-        moveParcel(x,y);
-        cabinetSticker.classList.toggle('is-drop-over',overCabinet(event.clientX,event.clientY));
-      } else {
-        packing.orbit?.(x*.013,-y*.009);
-        gesture.x = event.clientX;
-        gesture.y = event.clientY;
-      }
-    });
-    function endGesture(event) {
-      if (packing?.gesture?.id !== event.pointerId) return;
-      packing.gesture = null;
-      packaging.classList.remove('is-dragging','is-orbiting');
-      cabinetSticker.classList.remove('is-drop-over');
-      if (target === bagHandle && event.type === 'pointerup' && overCabinet(event.clientX,event.clientY)) {
-        void storeParcel();
-      } else moveParcel(0,0);
-    }
-    target.addEventListener('pointerup',endGesture);
-    target.addEventListener('pointercancel',endGesture);
-    target.addEventListener('lostpointercapture',endGesture);
+  function turnPackage(dx,dy) {
+    packing.turn += dx;
+    packing.pitch = clamp(packing.pitch + dy,-1.25,1.25);
+    const side = Math.sin(packing.turn);
+    bag.style.setProperty('--bag-width',1-Math.abs(side)*.14);
+    bag.style.setProperty('--bag-skew',side*4 + 'deg');
+    bag.style.setProperty('--bag-tilt',side*4 + packing.pitch*5 + 'deg');
+    packing.orbit?.(dx,dy);
   }
+  bag.addEventListener('pointerdown',event => {
+    if (event.button !== 0 || !packing || packing.gesture || packing.storing || !packaging.classList.contains('is-ready')) return;
+    const carrying = Boolean(event.target.closest('#packaging-handle'));
+    packing.gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,target:bag,carrying};
+    bag.setPointerCapture(event.pointerId);
+    packaging.classList.add(carrying ? 'is-dragging' : 'is-orbiting');
+  });
+  bag.addEventListener('pointermove',event => {
+    const gesture = packing?.gesture;
+    if (!gesture || gesture.id !== event.pointerId) return;
+    const x = event.clientX - gesture.x;
+    const y = event.clientY - gesture.y;
+    if (gesture.carrying) {
+      moveParcel(x,y);
+      cabinetSticker.classList.toggle('is-drop-over',overCabinet(event.clientX,event.clientY));
+    } else {
+      turnPackage(x*.013,-y*.009);
+      gesture.x = event.clientX;
+      gesture.y = event.clientY;
+    }
+  });
+  function endGesture(event) {
+    const gesture = packing?.gesture;
+    if (gesture?.id !== event.pointerId) return;
+    packing.gesture = null;
+    packaging.classList.remove('is-dragging','is-orbiting');
+    cabinetSticker.classList.remove('is-drop-over');
+    if (gesture.carrying && event.type === 'pointerup' && overCabinet(event.clientX,event.clientY)) {
+      void storeParcel();
+    } else moveParcel(0,0);
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) bag.addEventListener(type,endGesture);
   packagedDoll.addEventListener('keydown',event => {
     const steps = {ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]};
     if (!packing || !steps[event.key]) return;
     event.preventDefault();
-    packing.orbit?.(...steps[event.key]);
+    turnPackage(...steps[event.key]);
   });
   window.addEventListener('resize',() => packing?.orbit?.());
   window.addEventListener('hashchange',() => { if (location.hash !== '#workbench') closePackaging(); });

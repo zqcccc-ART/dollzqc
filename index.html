@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=floating-parcel">
+  <link rel="stylesheet" href="journal.css?v=clear-drawstring">
   <script defer src="journal.js?v=soft-paper"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=floating-parcel"></script>
+  <script defer src="doll3d.js?v=clear-drawstring"></script>
   <script defer src="workbench.js?v=clear-workbench"></script>
   <script defer src="rooms.js?v=clear-workbench"></script>
   <script defer src="personal.js?v=linen-nameplate"></script>
@@ -224,13 +224,19 @@
   <section id="studio-packaging" class="studio-packaging" aria-label="透明束口袋装袋台" hidden>
     <div class="packaging-stage">
       <div class="packaging-bubble" aria-hidden="true"></div>
-      <span class="machine-claw" aria-hidden="true"></span>
+      <div class="machine-claw" aria-hidden="true">
+        <div class="claw-head">
+          <i class="claw-jaw"></i><i class="claw-jaw"></i>
+        </div>
+      </div>
       <div class="machine-parcel">
-        <div class="packaging-film" aria-hidden="true"></div>
-        <canvas id="packaging-preview" tabindex="-1" aria-label="拖动娃娃或使用方向键环视"></canvas>
-        <div class="packaging-film packaging-film-front" aria-hidden="true"></div>
-        <span class="packaging-ruffle" aria-hidden="true"></span>
-        <button type="button" id="packaging-handle" aria-label="拖动束口，把娃娃移到展示柜" disabled><span aria-hidden="true"></span></button>
+        <div class="packaging-object">
+          <canvas class="packaging-film" width="320" height="440" aria-hidden="true"></canvas>
+          <canvas id="packaging-preview" tabindex="-1" aria-label="拖动整袋娃娃或使用方向键环视"></canvas>
+          <canvas class="packaging-film packaging-film-front" width="320" height="440" aria-hidden="true"></canvas>
+          <canvas class="packaging-ruffle" width="180" height="85" aria-hidden="true"></canvas>
+          <button type="button" id="packaging-handle" aria-label="提住束绳，将整袋娃娃放入展示柜" disabled><span aria-hidden="true"></span></button>
+        </div>
       </div>
     </div>
     <div class="packaging-caption">
