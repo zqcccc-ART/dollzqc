@@ -101,6 +101,7 @@ const journal = document.querySelector('#journal');
 const spread = document.querySelector('#spread');
 const left = document.querySelector('#leftPage');
 const right = document.querySelector('#rightPage');
+document.querySelector('.paper-turn').append(spread.querySelector('.spread-paper-grain').cloneNode());
 
 for (const [leaf, side] of [[left,'left'],[right,'right']]) {
   const zipper = document.createElement('div');
