@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=tabletop-claw">
+  <link rel="stylesheet" href="journal.css?v=floating-parcel">
   <script defer src="journal.js?v=soft-paper"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=tabletop-claw"></script>
+  <script defer src="doll3d.js?v=floating-parcel"></script>
   <script defer src="workbench.js?v=clear-workbench"></script>
   <script defer src="rooms.js?v=clear-workbench"></script>
   <script defer src="personal.js?v=linen-nameplate"></script>
@@ -213,13 +213,6 @@
           </details>
           <p id="studio-note" role="status">拖动旋转，查看各个角度。</p>
           </div>
-          <section id="studio-packaging" class="studio-packaging" aria-label="桌面装袋" hidden>
-            <div class="packaging-stage">
-              <span class="machine-claw" aria-hidden="true"></span>
-              <div class="machine-parcel"><div class="outfit-bag"><canvas id="packaging-preview" aria-label="装在透明束口袋里的娃娃"></canvas><span aria-hidden="true"></span></div></div>
-            </div>
-            <p id="packaging-status" role="status"></p>
-          </section>
         </section>
         <section id="sewing-project" class="sewing-project" aria-labelledby="sewing-project-title" hidden>
           <h2 id="sewing-project-title" tabindex="-1"></h2>
@@ -228,6 +221,26 @@
       </div>
     </section>
   </main>
+  <section id="studio-packaging" class="studio-packaging" aria-label="透明束口袋装袋台" hidden>
+    <div class="packaging-stage">
+      <div class="packaging-bubble" aria-hidden="true"></div>
+      <span class="machine-claw" aria-hidden="true"></span>
+      <div class="machine-parcel">
+        <div class="packaging-film" aria-hidden="true"></div>
+        <canvas id="packaging-preview" tabindex="-1" aria-label="拖动娃娃或使用方向键环视"></canvas>
+        <div class="packaging-film packaging-film-front" aria-hidden="true"></div>
+        <span class="packaging-ruffle" aria-hidden="true"></span>
+        <button type="button" id="packaging-handle" aria-label="拖动束口，把娃娃移到展示柜" disabled><span aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="packaging-caption">
+      <p id="packaging-status" role="status"></p>
+      <div id="packaging-actions" hidden>
+        <button type="button" id="packaging-store">收入展示柜</button>
+        <button type="button" id="packaging-later">稍后收纳</button>
+      </div>
+    </div>
+  </section>
   <dialog id="studio-states" class="doll-capture studio-states" aria-labelledby="studio-states-title">
     <header><h2 id="studio-states-title">试穿状态与历史</h2><button type="button" id="studio-states-close">返回工作台</button></header>
     <div id="studio-state-list" class="studio-state-list"></div>

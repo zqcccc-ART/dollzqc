@@ -730,9 +730,16 @@
   }
 
   const packaging = get('studio-packaging');
+  const packagedDoll = get('packaging-preview');
+  const bagHandle = get('packaging-handle');
+  const parcel = packaging.querySelector('.machine-parcel');
+  const packagingStatus = get('packaging-status');
+  const packagingActions = get('packaging-actions');
+  const cabinetSticker = get('workbench-cabinet');
   const cabinet = get('studio-cabinet');
   const cabinetPreview = get('cabinet-preview-panel');
   let displayedRecord = '';
+  let packing = null;
   const outfitsOf = record => record.layers?.length ? record.layers.map(item => item.name).join(' ＋ ') : '娃娃外形';
   const dollForRecord = record => dollProfiles.find(doll => doll.id === record.dollId);
   const statePhotoRequests = new Map();
@@ -743,19 +750,36 @@
     if (!doll) return;
     const token = {};
     previewTokens.set(target,token);
+    let turn = record.yaw ?? -.2;
+    let elevation = record.pitch ?? .1;
+    let faces;
+    let frame = 0;
     function drawPreview() {
+      frame = 0;
       if (previewTokens.get(target) !== token || !target.clientWidth) return;
-      paint(target,target.getContext('2d'),buildDoll(doll,record.layers,false,record.body),
-        record.yaw ?? -.2,record.pitch ?? .1,false,null,true);
+      faces ||= buildDoll(doll,record.layers,false,record.body);
+      paint(target,target.getContext('2d'),faces,turn,elevation,false,null,true);
     }
-    requestAnimationFrame(drawPreview);
-    if (record.body?.shape !== 'photo' || cutouts.has(doll.id)) return;
-    if (!statePhotoRequests.has(doll.id)) {
-      statePhotoRequests.set(doll.id,window.photoMesh.prepare(doll).then(result => {
-        cutouts.set(doll.id,result);
-      }).catch(() => {}).finally(() => statePhotoRequests.delete(doll.id)));
+    function redrawPreview() {
+      if (!frame) frame = requestAnimationFrame(drawPreview);
     }
-    void statePhotoRequests.get(doll.id).then(() => requestAnimationFrame(drawPreview));
+    redrawPreview();
+    if (record.body?.shape === 'photo' && !cutouts.has(doll.id)) {
+      if (!statePhotoRequests.has(doll.id)) {
+        statePhotoRequests.set(doll.id,window.photoMesh.prepare(doll).then(result => {
+          cutouts.set(doll.id,result);
+        }).catch(() => {}).finally(() => statePhotoRequests.delete(doll.id)));
+      }
+      void statePhotoRequests.get(doll.id).then(() => {
+        faces = null;
+        redrawPreview();
+      });
+    }
+    return (dx = 0,dy = 0) => {
+      turn += dx;
+      elevation = clamp(elevation + dy,-1.25,1.25);
+      redrawPreview();
+    };
   }
 
   function loadSavedState(record,from) {
@@ -784,13 +808,13 @@
   }
   async function openCabinet() {
     await Promise.all([savedStatesReady,profilesReady]);
-    const records = [...stateRecords.values()].filter(dollForRecord).reverse();
+    const records = [...stateRecords.values()].filter(record => !record.pendingCabinet && dollForRecord(record)).reverse();
     const shelf = get('cabinet-items');
     shelf.replaceChildren();
     cabinetPreview.hidden = true;
     if (!cabinet.open) cabinet.showModal();
     if (!records.length) {
-      shelf.textContent = '还没有搭配档案。保存一次试穿状态后，它就会出现在这里。';
+      shelf.textContent = '还没有搭配档案。把装袋的娃娃放入展示柜后，就能在这里查看。';
       return;
     }
     for (const record of records) {
@@ -803,22 +827,165 @@
     }
     selectCabinetRecord(records.find(record => record.id === displayedRecord) || records[0]);
   }
-  get('workbench-cabinet').addEventListener('click',openCabinet);
+  cabinetSticker.addEventListener('click',() => {
+    if (packing) {
+      if (packaging.classList.contains('is-ready')) void storeParcel();
+      return;
+    }
+    void openCabinet();
+  });
   get('cabinet-close').addEventListener('click',() => cabinet.close());
   get('cabinet-load').addEventListener('click',() => {
     const record = stateRecords.get(displayedRecord);
     if (record) loadSavedState(record,cabinet);
   });
-  function showPackaging(record,saved) {
-    displayedRecord = record.id;
+  function showPackaging(record,saved,focusPreview) {
+    if (workbench.hidden) return;
+    closePackaging();
+    packing = {record,saved,focusPreview,gesture:null,storing:false};
+    cabinetSticker.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     packaging.hidden = false;
-    get('packaging-status').textContent = saved ? `「${record.name}」已收进展示柜。` : '这套搭配已放入本次展示柜，刷新后不会保留。';
-    packaging.classList.remove('is-packing');
+    packagingStatus.textContent = '正在装袋…';
     void packaging.offsetWidth;
     packaging.classList.add('is-packing');
-    renderSavedDoll(get('packaging-preview'),record);
-    packaging.scrollIntoView({block:'nearest'});
+    packing.orbit = renderSavedDoll(packagedDoll,record);
   }
+
+  function closePackaging() {
+    const gesture = packing?.gesture;
+    packing = null;
+    if (gesture?.target.hasPointerCapture(gesture.id)) gesture.target.releasePointerCapture(gesture.id);
+    packaging.hidden = true;
+    packaging.classList.remove('is-packing','is-ready','is-dragging','is-orbiting','is-stowing');
+    cabinetSticker.classList.remove('is-drop-target','is-drop-over');
+    packagingActions.hidden = true;
+    bagHandle.disabled = true;
+    packagedDoll.tabIndex = -1;
+    moveParcel(0,0);
+    previewTokens.delete(packagedDoll);
+  }
+
+  function moveParcel(x,y) {
+    parcel.style.setProperty('--parcel-x',x + 'px');
+    parcel.style.setProperty('--parcel-y',y + 'px');
+  }
+
+  parcel.addEventListener('animationend',event => {
+    if (event.target !== parcel || event.animationName !== 'packaging-lift' || !packing) return;
+    packaging.classList.replace('is-packing','is-ready');
+    cabinetSticker.classList.add('is-drop-target');
+    packagingActions.hidden = false;
+    bagHandle.disabled = false;
+    packagedDoll.tabIndex = 0;
+    packagingStatus.textContent = '拖动娃娃环视，拉住束口放进展示柜。';
+    if (packing.focusPreview) packagedDoll.focus({preventScroll:true});
+  });
+
+  async function storeParcel() {
+    const session = packing;
+    if (!session || session.storing || !packaging.classList.contains('is-ready')) return;
+    const current = stateRecords.get(session.record.id);
+    if (!current || !dollForRecord(current)) {
+      closePackaging();
+      return;
+    }
+    session.storing = true;
+    get('packaging-store').disabled = true;
+    const record = {...current,pendingCabinet:false};
+    const saved = await writeStudioState('put',record);
+    get('packaging-store').disabled = false;
+    session.storing = false;
+    if (!dollForRecord(record)) {
+      if (packing === session) closePackaging();
+      return;
+    }
+    if (!saved && albumDatabase) {
+      if (packing === session) {
+        moveParcel(0,0);
+        packagingStatus.textContent = '收纳失败，请再试一次。';
+      }
+      return;
+    }
+    stateRecords.set(record.id,record);
+    displayedRecord = record.id;
+    workbenchStatus.textContent = saved ? `「${record.name}」已收进展示柜。` : '这套搭配已收进本次展示柜，刷新后不会保留。';
+    if (packing !== session) return;
+    session.storing = true;
+    const target = cabinetSticker.getBoundingClientRect();
+    const origin = packaging.querySelector('.packaging-stage').getBoundingClientRect();
+    const bag = parcel.getBoundingClientRect();
+    packaging.classList.remove('is-ready');
+    packaging.classList.add('is-stowing');
+    cabinetSticker.classList.remove('is-drop-target','is-drop-over');
+    moveParcel(target.left + target.width/2 - origin.left - origin.width/2,
+      target.top + target.height/2 - (origin.bottom - origin.height*.1 - bag.height/2));
+    setTimeout(() => {
+      if (packing !== session) return;
+      closePackaging();
+      if (!workbench.hidden) cabinetSticker.focus({preventScroll:true});
+    },reduceMotion.matches ? 0 : 350);
+  }
+
+  function overCabinet(x,y) {
+    const bounds = cabinetSticker.getBoundingClientRect();
+    return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+  }
+
+  for (const target of [packagedDoll,bagHandle]) {
+    target.addEventListener('pointerdown',event => {
+      if (event.button !== 0 || !packing || packing.gesture || packing.storing || !packaging.classList.contains('is-ready')) return;
+      packing.gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,target};
+      target.setPointerCapture(event.pointerId);
+      packaging.classList.add(target === bagHandle ? 'is-dragging' : 'is-orbiting');
+    });
+    target.addEventListener('pointermove',event => {
+      const gesture = packing?.gesture;
+      if (!gesture || gesture.id !== event.pointerId) return;
+      const x = event.clientX - gesture.x;
+      const y = event.clientY - gesture.y;
+      if (target === bagHandle) {
+        moveParcel(x,y);
+        cabinetSticker.classList.toggle('is-drop-over',overCabinet(event.clientX,event.clientY));
+      } else {
+        packing.orbit?.(x*.013,-y*.009);
+        gesture.x = event.clientX;
+        gesture.y = event.clientY;
+      }
+    });
+    function endGesture(event) {
+      if (packing?.gesture?.id !== event.pointerId) return;
+      packing.gesture = null;
+      packaging.classList.remove('is-dragging','is-orbiting');
+      cabinetSticker.classList.remove('is-drop-over');
+      if (target === bagHandle && event.type === 'pointerup' && overCabinet(event.clientX,event.clientY)) {
+        void storeParcel();
+      } else moveParcel(0,0);
+    }
+    target.addEventListener('pointerup',endGesture);
+    target.addEventListener('pointercancel',endGesture);
+    target.addEventListener('lostpointercapture',endGesture);
+  }
+  packagedDoll.addEventListener('keydown',event => {
+    const steps = {ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]};
+    if (!packing || !steps[event.key]) return;
+    event.preventDefault();
+    packing.orbit?.(...steps[event.key]);
+  });
+  window.addEventListener('resize',() => packing?.orbit?.());
+  window.addEventListener('hashchange',() => { if (location.hash !== '#workbench') closePackaging(); });
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Escape' && packing && !document.querySelector('dialog[open]')) postponePackaging();
+  });
+  function postponePackaging() {
+    if (!packing || packing.storing) return;
+    const saved = packing.saved;
+    closePackaging();
+    note.textContent = saved ? '状态已保存，可在试穿历史继续装袋。' : '状态暂存在本次试穿历史。';
+    if (!studio.hidden) saveOutfit.focus({preventScroll:true});
+  }
+  get('packaging-later').addEventListener('click',postponePackaging);
+  get('packaging-store').addEventListener('click',storeParcel);
+  bagHandle.addEventListener('click',event => { if (event.detail === 0) void storeParcel(); });
 
   function renderStates() {
     const list = get('studio-state-list');
@@ -837,7 +1004,7 @@
       title.textContent = record.name;
       title.title = '双击编辑名字';
       const details = document.createElement('small');
-      details.textContent = outfitsOf(record);
+      details.textContent = record.pendingCabinet ? `${outfitsOf(record)} · 待收纳` : outfitsOf(record);
       label.append(title,details);
       const load = document.createElement('button');
       load.type = 'button';
@@ -845,6 +1012,14 @@
       load.addEventListener('click', () => loadSavedState(record,stateDialog));
       const actions = document.createElement('div');
       actions.className = 'studio-history-actions';
+      const resume = document.createElement('button');
+      resume.type = 'button';
+      resume.textContent = '继续装袋';
+      resume.hidden = !record.pendingCabinet;
+      resume.addEventListener('click',event => {
+        stateDialog.close();
+        showPackaging(record,Boolean(albumDatabase),event.detail === 0);
+      });
       const rename = document.createElement('button');
       rename.type = 'button';
       rename.textContent = '改名';
@@ -874,7 +1049,7 @@
           event.preventDefault();
           const name = input.value.trim();
           if (!name || save.disabled) return;
-          save.disabled = remove.disabled = load.disabled = cancel.disabled = true;
+          save.disabled = remove.disabled = load.disabled = resume.disabled = cancel.disabled = true;
           const revised = { ...record,name };
           const saved = await writeStudioState('put',revised);
           if (saved || !albumDatabase) stateRecords.set(record.id,revised);
@@ -886,13 +1061,16 @@
       rename.addEventListener('click',editName);
       remove.addEventListener('click',async () => {
         if (!confirm(`删除试穿历史「${record.name}」？`)) return;
-        remove.disabled = rename.disabled = load.disabled = true;
+        remove.disabled = rename.disabled = load.disabled = resume.disabled = true;
         const saved = await writeStudioState('delete',record.id);
-        if (saved || !albumDatabase) stateRecords.delete(record.id);
+        if (saved || !albumDatabase) {
+          stateRecords.delete(record.id);
+          if (packing?.record.id === record.id) closePackaging();
+        }
         get('studio-state-status').textContent = saved || !albumDatabase ? '历史状态已删除。' : '删除失败，请重试。';
         renderStates();
       });
-      actions.append(load,rename,remove);
+      actions.append(load,resume,rename,remove);
       item.append(label,actions);
       list.append(item);
     }
@@ -905,13 +1083,13 @@
   });
   get('studio-states-close').addEventListener('click', () => stateDialog.close());
   const saveOutfit = get('save-studio-outfit');
-  saveOutfit.addEventListener('click', async () => {
+  saveOutfit.addEventListener('click', async event => {
     if (!active || saveOutfit.disabled) return;
     const namePrefix = active.name.slice(0,26) + ' · 试穿搭配 ';
     const state = {
       id:crypto.randomUUID?.() || 'studio-' + Date.now() + '-' + Math.random(),
       dollId:active.id,body:structuredClone(settings.get(active.id)),
-      layers:structuredClone(layersFor(active.id)),yaw,pitch
+      layers:structuredClone(layersFor(active.id)),yaw,pitch,pendingCabinet:true
     };
     saveOutfit.disabled = true;
     await savedStatesReady;
@@ -927,12 +1105,13 @@
     const saved = await writeStudioState('put',state);
     saveOutfit.disabled = false;
     if (stateDialog.open) renderStates();
-    if (dollForRecord(state)) showPackaging(state,saved);
+    if (dollForRecord(state)) showPackaging(state,saved,event.detail === 0);
   });
   if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(canvas);
   else window.addEventListener('resize',redraw);
   workbench.addEventListener('dolls-updated',refresh);
   workbench.addEventListener('doll-deleted',event => {
+    if (packing?.record.dollId === event.detail) closePackaging();
     for (const [id,record] of stateRecords) if (record.dollId === event.detail) stateRecords.delete(id);
     settings.delete(event.detail);
     outfits.delete(event.detail);
