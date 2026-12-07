@@ -732,7 +732,7 @@
   const packaging = get('studio-packaging');
   const packagedDoll = get('packaging-preview');
   const bagHandle = get('packaging-handle');
-  const parcel = packaging.querySelector('.machine-parcel');
+  const parcel = packaging.querySelector('.packaging-parcel');
   const bag = parcel.querySelector('.packaging-object');
   const packagingStatus = get('packaging-status');
   const packagingActions = get('packaging-actions');
@@ -928,8 +928,8 @@
     parcel.style.setProperty('--parcel-y',y + 'px');
   }
 
-  parcel.addEventListener('animationend',event => {
-    if (event.target !== parcel || event.animationName !== 'packaging-lift' || !packing) return;
+  bagHandle.addEventListener('animationend',event => {
+    if (event.animationName !== 'packaging-tie' || !packing) return;
     packaging.classList.replace('is-packing','is-ready');
     cabinetSticker.classList.add('is-drop-target');
     packagingActions.hidden = false;
