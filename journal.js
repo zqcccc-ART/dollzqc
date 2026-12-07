@@ -920,7 +920,9 @@ function updateDollCapture() {
   cameraSnap.disabled = !captureVideo.videoWidth;
 }
 
-function openDollCapture() {
+let onRoomDollSaved = null;
+function openDollCapture(onSaved = null) {
+  onRoomDollSaved = onSaved;
   captureSession++;
   captureAngle = Math.max(0, dollPhotos.findIndex(photo => !photo));
   captureStatus.textContent = '';
@@ -987,14 +989,18 @@ function saveDollPhoto(blob, url, index, session) {
       photos: [...dollPhotos]
     };
     dollProfiles.push(profile);
-    delete workbench.dataset.activeDoll;
+    const onSaved = onRoomDollSaved;
+    if (!onSaved) delete workbench.dataset.activeDoll;
     dollPhotos = angles.map(() => null);
     stopDollCamera();
     workbenchStatus.textContent = `已为「${profile.name}」收齐三视图。`;
     void persistDoll(profile).then(saved => {
       if (!saved) workbenchStatus.textContent = '三视图已收进本次档案。当前浏览器无法保存，刷新后会消失。';
     });
-    enterWorkbench();
+    if (onSaved) {
+      dollCapture.close();
+      onSaved(profile);
+    } else enterWorkbench();
     return;
   }
   captureAngle = nextAngle;
@@ -1208,7 +1214,10 @@ function enterWorkbench() {
 }
 
 document.querySelector('#capture-close').addEventListener('click', () => dollCapture.close());
-dollCapture.addEventListener('close', stopDollCamera);
+dollCapture.addEventListener('close', () => {
+  onRoomDollSaved = null;
+  stopDollCamera();
+});
 window.addEventListener('pagehide', stopDollCamera);
 window.addEventListener('hashchange', () => {
   if ((location.hash === '#workbench') === !workbench.hidden) return;

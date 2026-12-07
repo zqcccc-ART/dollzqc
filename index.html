@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=room-poses">
-  <script defer src="journal.js?v=soft-paper"></script>
+  <link rel="stylesheet" href="journal.css?v=room-furniture-use">
+  <script defer src="journal.js?v=room-doll-import"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=room-poses"></script>
+  <script defer src="doll3d.js?v=room-furniture-use"></script>
   <script defer src="workbench.js?v=clear-workbench"></script>
-  <script defer src="rooms.js?v=room-poses"></script>
+  <script defer src="rooms.js?v=room-furniture-use"></script>
   <script defer src="personal.js?v=linen-nameplate"></script>
   <script defer src="atmosphere.js?v=paper-grain"></script>
 </head>
@@ -230,7 +230,7 @@
       <div class="packaging-parcel">
         <div class="packaging-object">
           <canvas class="packaging-film" width="320" height="440" aria-hidden="true"></canvas>
-          <canvas id="packaging-preview" tabindex="-1" aria-label="拖动整袋娃娃或使用方向键环视"></canvas>
+          <canvas id="packaging-preview" tabindex="-1" aria-label="装好的娃娃，使用方向键环视"></canvas>
           <canvas class="packaging-film packaging-film-front" width="320" height="440" aria-hidden="true"></canvas>
           <canvas class="packaging-ruffle" width="180" height="85" aria-hidden="true"></canvas>
           <button type="button" id="packaging-handle" aria-label="提住束绳，将整袋娃娃放入展示柜" disabled><span aria-hidden="true"></span></button>
@@ -240,6 +240,7 @@
     <div class="packaging-caption">
       <p id="packaging-status" role="status"></p>
       <div id="packaging-actions" hidden>
+        <button type="button" id="packaging-rotate" aria-pressed="false">旋转查看</button>
         <button type="button" id="packaging-store">收入展示柜</button>
         <button type="button" id="packaging-later">稍后收纳</button>
       </div>
@@ -300,6 +301,8 @@
       <button type="button" data-doll-pose="stand" aria-pressed="false">站起来</button>
       <button type="button" data-doll-pose="sit" aria-pressed="false">坐下</button>
       <button type="button" data-doll-pose="lie" aria-pressed="false">躺下</button>
+      <button type="button" id="room-type-key" hidden>敲键盘</button>
+      <button type="button" id="room-leave-furniture" hidden>回到地板</button>
     </div>
     <div id="room-placement" class="room-placement" hidden>
       <span id="room-placement-name"></span>
@@ -317,8 +320,9 @@
       <div id="room-props" class="room-props" aria-label="添加小物"></div>
       <button type="button" id="room-upload-prop">上传小物照片</button>
       <input type="file" id="room-prop-file" accept="image/*" hidden>
-      <label>娃娃 <select id="room-doll"></select></label>
+      <label>娃娃档案 <select id="room-doll"></select></label>
       <button type="button" id="room-add-doll">放进房间</button>
+      <button type="button" id="room-import-doll">导入新娃娃</button>
       <button type="button" id="room-turn-doll" disabled>让娃娃转身 90°</button>
       <button type="button" id="room-remove" disabled>移走选中物件</button>
     </div>

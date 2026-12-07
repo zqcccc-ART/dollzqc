@@ -230,7 +230,7 @@
     }
   }
 
-  function buildDoll(doll, clothes, garmentOnly = false, savedBody, seated = false) {
+  function buildDoll(doll, clothes, garmentOnly = false, savedBody, seated = false, typing = 0) {
     const s = samples.get(doll.id) || { tone: [139,102,72], width: 1, depth: 1 };
     const adjust = savedBody || settings.get(doll.id) || { shape: 'photo', width: 1, depth: 1 };
     const w = s.width * adjust.width;
@@ -255,7 +255,8 @@
       for (const side of [-1,1]) {
         if (seated) limb(side*.37,.25,.35,.25,.25,.46,tone,'plush',side*.16);
         else limb(side*.31,.35,.08,.24,.35,.28,tone,'plush',side*-.1);
-        limb(side*.67,1.16-bodyDrop,.13,.22,.44,.23,tone,'plush',side*.25);
+        if (typing) limb(side*.60,1.16-bodyDrop+(typing === side ? .07 : 0),.34,.20,.27,.34,tone,'plush',side*.18);
+        else limb(side*.67,1.16-bodyDrop,.13,.22,.44,.23,tone,'plush',side*.25);
         if (adjust.shape !== 'doll') {
           limb(side*.67,2.65-bodyDrop,-.04,.30,.29,.23);
           limb(side*.69,2.68-bodyDrop,.14,.18,.17,.065,pale);
@@ -431,13 +432,21 @@
     const solid = !faces.some(face => face.texture);
     const drawn = [];
     const bounds = { left:Infinity, right:-Infinity, top:Infinity, bottom:-Infinity };
+    const occupantBounds = new Map();
     for (const face of faces) {
       const n = turnPoint(face.n);
       if ((!solid || !grounded) && n[2] < -.14) continue;
       const a = project(face.a), b = project(face.b), c = project(face.c);
+      let limits = bounds;
+      if (face.occupant) {
+        if (!occupantBounds.has(face.occupant)) {
+          occupantBounds.set(face.occupant,{left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity});
+        }
+        limits = occupantBounds.get(face.occupant);
+      }
       for (const [x,y] of [a,b,c]) {
-        bounds.left=Math.min(bounds.left,x); bounds.right=Math.max(bounds.right,x);
-        bounds.top=Math.min(bounds.top,y); bounds.bottom=Math.max(bounds.bottom,y);
+        limits.left=Math.min(limits.left,x); limits.right=Math.max(limits.right,x);
+        limits.top=Math.min(limits.top,y); limits.bottom=Math.max(limits.bottom,y);
       }
       drawn.push({ face,n,a,b,c,z:(a[2]+b[2]+c[2])/3 });
     }
@@ -469,6 +478,17 @@
     }
     const litNormals = new WeakMap();
     const result = {project,bounds,top:bounds.top*framing.scale+framing.y};
+    if (roomView?.slots) {
+      const unitX = x => (x*framing.scale+framing.x)/width;
+      const unitY = y => (y*framing.scale+framing.y)/height;
+      result.slots = roomView.slots.map(position => {
+        const [x,y] = project(position);
+        return {x:unitX(x),y:unitY(y)};
+      });
+      result.occupants = Array.from(occupantBounds,([id,box]) => ({
+        id,left:unitX(box.left),right:unitX(box.right),top:unitY(box.top),bottom:unitY(box.bottom)
+      }));
+    }
     function vertexLight(normal) {
       const cached = litNormals.get(normal);
       if (cached !== undefined) return cached;
@@ -769,6 +789,7 @@
   const bag = parcel.querySelector('.packaging-object');
   const packagingStatus = get('packaging-status');
   const packagingActions = get('packaging-actions');
+  const rotatePackage = get('packaging-rotate');
   const cabinetSticker = get('workbench-cabinet');
   const cabinet = get('studio-cabinet');
   const cabinetPreview = get('cabinet-preview-panel');
@@ -930,7 +951,8 @@
   function showPackaging(record,saved,focusPreview) {
     if (workbench.hidden) return;
     closePackaging();
-    packing = {record,saved,focusPreview,gesture:null,storing:false,turn:record.yaw ?? -.2,pitch:record.pitch ?? .1};
+    packing = {record,saved,focusPreview,gesture:null,storing:false,x:0,y:0,
+      turn:record.yaw ?? -.2,pitch:record.pitch ?? .1};
     cabinetSticker.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     packaging.hidden = false;
     workbench.classList.add('is-packaging');
@@ -949,6 +971,8 @@
     packaging.classList.remove('is-packing','is-ready','is-dragging','is-orbiting','is-stowing');
     cabinetSticker.classList.remove('is-drop-target','is-drop-over');
     packagingActions.hidden = true;
+    rotatePackage.setAttribute('aria-pressed','false');
+    rotatePackage.textContent = '旋转查看';
     bagHandle.disabled = true;
     packagedDoll.tabIndex = -1;
     for (const property of ['--bag-width','--bag-skew','--bag-tilt']) bag.style.removeProperty(property);
@@ -968,7 +992,7 @@
     packagingActions.hidden = false;
     bagHandle.disabled = false;
     packagedDoll.tabIndex = 0;
-    packagingStatus.textContent = '拖动袋身环视，提住束绳把整袋娃娃放进展示柜。';
+    packagingStatus.textContent = '抓住袋身拖动，拖到展示柜贴纸即可收纳。';
     if (packing.focusPreview) packagedDoll.focus({preventScroll:true});
   });
 
@@ -992,7 +1016,7 @@
     }
     if (!saved && albumDatabase) {
       if (packing === session) {
-        moveParcel(0,0);
+        moveParcel(session.x,session.y);
         packagingStatus.textContent = '收纳失败，请再试一次。';
       }
       return;
@@ -1019,7 +1043,19 @@
 
   function overCabinet(x,y) {
     const bounds = cabinetSticker.getBoundingClientRect();
-    return x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+    const padding = 14;
+    return x >= bounds.left-padding && x <= bounds.right+padding && y >= bounds.top-padding && y <= bounds.bottom+padding;
+  }
+  function movePackageWithPointer(event,gesture) {
+    const bounds = parcel.getBoundingClientRect();
+    const viewport = packaging.getBoundingClientRect();
+    const baseLeft = bounds.left-packing.x, baseTop = bounds.top-packing.y;
+    const visible = Math.min(110,bounds.width*.55);
+    packing.x = clamp(gesture.startX+event.clientX-gesture.x,
+      viewport.left+visible-baseLeft-bounds.width,viewport.right-visible-baseLeft);
+    packing.y = clamp(gesture.startY+event.clientY-gesture.y,
+      viewport.top+70-baseTop-bounds.height,viewport.bottom-90-baseTop);
+    moveParcel(packing.x,packing.y);
   }
 
   function turnPackage(dx,dy) {
@@ -1033,8 +1069,9 @@
   }
   bag.addEventListener('pointerdown',event => {
     if (event.button !== 0 || !packing || packing.gesture || packing.storing || !packaging.classList.contains('is-ready')) return;
-    const carrying = Boolean(event.target.closest('#packaging-handle'));
-    packing.gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,target:bag,carrying};
+    const carrying = !packing.rotating || Boolean(event.target.closest('#packaging-handle'));
+    packing.gesture = {id:event.pointerId,x:event.clientX,y:event.clientY,target:bag,carrying,
+      startX:packing.x,startY:packing.y};
     bag.setPointerCapture(event.pointerId);
     packaging.classList.add(carrying ? 'is-dragging' : 'is-orbiting');
   });
@@ -1044,7 +1081,7 @@
     const x = event.clientX - gesture.x;
     const y = event.clientY - gesture.y;
     if (gesture.carrying) {
-      moveParcel(x,y);
+      movePackageWithPointer(event,gesture);
       cabinetSticker.classList.toggle('is-drop-over',overCabinet(event.clientX,event.clientY));
     } else {
       turnPackage(x*.013,-y*.009);
@@ -1060,9 +1097,16 @@
     cabinetSticker.classList.remove('is-drop-over');
     if (gesture.carrying && event.type === 'pointerup' && overCabinet(event.clientX,event.clientY)) {
       void storeParcel();
-    } else moveParcel(0,0);
+    }
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) bag.addEventListener(type,endGesture);
+  rotatePackage.addEventListener('click',() => {
+    if (!packing || packing.storing) return;
+    packing.rotating = !packing.rotating;
+    rotatePackage.setAttribute('aria-pressed',String(packing.rotating));
+    rotatePackage.textContent = packing.rotating ? '移动娃娃' : '旋转查看';
+    packagingStatus.textContent = packing.rotating ? '拖动袋身，从不同角度查看。' : '抓住袋身拖动，拖到展示柜贴纸即可收纳。';
+  });
   packagedDoll.addEventListener('keydown',event => {
     const steps = {ArrowLeft:[-.2,0],ArrowRight:[.2,0],ArrowUp:[0,.15],ArrowDown:[0,-.15]};
     if (!packing || !steps[event.key]) return;
@@ -1260,6 +1304,13 @@
   const roomPhotos = new Map();
   const roomFrames = new WeakMap();
   const roomDisplays = new Map();
+  const roomSupports = {
+    bed:{pose:'lie',angle:270,scale:.42,slots:[[0,.71,0]]},
+    crib:{pose:'lie',angle:270,scale:.37,slots:[[0,.71,0]]},
+    sofa:{pose:'sit',angle:0,scale:.37,slots:[[-.44,.62,.13],[.44,.62,.13]]},
+    chair:{pose:'sit',angle:0,scale:.30,slots:[[0,.71,.02]]},
+    desk:{pose:'sit',angle:180,scale:.33,slots:[[-.34,.46,.57]]}
+  };
 
   function buildRoomFurniture(type) {
     if (roomFurniture.has(type)) return roomFurniture.get(type);
@@ -1423,7 +1474,7 @@
     return model;
   }
 
-  async function roomDollModel(doll,pose) {
+  async function roomDollModel(doll,pose,typing = 0) {
     const body = settings.get(doll.id) || {shape:doll.id === importedBear.id ? 'bear' : 'photo',width:1,depth:1};
     if (body.shape === 'photo' && !cutouts.has(doll.id)) {
       if (!roomPhotos.has(doll.id)) {
@@ -1433,7 +1484,7 @@
       }
       await roomPhotos.get(doll.id);
     }
-    let faces = buildDoll(doll,layersFor(doll.id),false,body,pose === 'sit');
+    let faces = buildDoll(doll,layersFor(doll.id),false,body,pose === 'sit',typing);
     if (pose === 'sit' && body.shape === 'photo' && cutouts.has(doll.id)) {
       const seated = ([x,y,z]) => {
         const knee = Math.max(0,.85-y);
@@ -1456,6 +1507,45 @@
     });
     for (const face of turning) for (const vertex of [face.a,face.b,face.c]) vertex[1] -= floor;
     return turning;
+  }
+
+  async function furnishWithDolls(faces,subject,support,models) {
+    const combined = [...faces];
+    if (subject.type === 'desk' && subject.occupants.length) {
+      const wood = [189,155,117];
+      const typing = subject.occupants[0].typing;
+      for (const x of [-.53,-.15]) for (const z of [.40,.74]) box(combined,x,.22,z,.055,.44,.055,wood,'wood');
+      roundedBox(combined,-.34,.44,.57,.49,.075,.44,wood,'wood',.023);
+      box(combined,-.34,1.4,-.062,.427,.25,.012,[126,197,222]);
+      box(combined,-.40,1.43,-.052,.17,.106,.008,[220,240,227]);
+      box(combined,typing === -1 ? -.43 : -.28,1.345,-.052,.19,.025,.008,[228,241,244]);
+      roundedBox(combined,-.34,1.09,.27,.37,.027,.12,[100,106,104],'detail',.011);
+    }
+    for (const entry of subject.occupants) {
+      const slot = support.slots[entry.slot];
+      if (!slot) continue;
+      const key = entry.doll.id + ':' + entry.pose + ':' + entry.typing;
+      if (!models.has(key)) models.set(key,roomDollModel(entry.doll,entry.pose,entry.typing));
+      const model = await models.get(key);
+      const posed = tiltRoomModel(model.faces,entry.tilt);
+      const radians = entry.angle*MathPI/180, cos = Math.cos(radians), sin = Math.sin(radians);
+      const rotate = ([x,y,z]) => [x*cos+z*sin,y,z*cos-x*sin];
+      let near = Infinity, far = -Infinity;
+      if (Math.abs(entry.tilt) > 35) {
+        for (const face of posed) for (const vertex of [face.a,face.b,face.c]) {
+          near = Math.min(near,vertex[2]);
+          far = Math.max(far,vertex[2]);
+        }
+      }
+      const depthCenter = Number.isFinite(near) ? (near+far)/2 : 0;
+      const scale = support.scale*clamp(entry.scale/100,.55,1.14);
+      const place = ([x,y,z]) => rotate([x,y,z-depthCenter]).map((value,axis) => slot[axis]+value*scale);
+      for (const face of posed) {
+        combined.push({...face,a:place(face.a),b:place(face.b),c:place(face.c),
+          n:rotate(face.n),smooth:face.smooth?.map(rotate),occupant:entry.id});
+      }
+    }
+    return combined;
   }
 
   function photoReliefModel(asset) {
@@ -1531,19 +1621,26 @@
       : subject.bedroom ? bedroomDisplay(subject.bedroom)
       : subject.doll ? roomDollModel(subject.doll,subject.pose)
       : subject.asset ? photoReliefModel(subject.asset) : Promise.resolve(buildRoomFurniture(subject.type));
-    const latest = {key,pose:subject.pose,model};
+    const latest = {key,pose:subject.pose,model,occupants:old?.key === key ? old.occupants : new Map()};
     roomFrames.set(element,latest);
-    model.then(result => {
+    model.then(async result => {
       if (!result || latest !== roomFrames.get(element)) return;
+      const support = roomSupports[subject.type];
+      const joined = support && subject.occupants?.length
+        ? await furnishWithDolls(result.faces,subject,support,latest.occupants) : result.faces;
+      const faces = tiltRoomModel(joined,subject.tilt);
       requestAnimationFrame(() => {
         if (element.isConnected && latest === roomFrames.get(element)) {
-          const faces = tiltRoomModel(result.faces,subject.tilt);
-          const view = subject.bedroom ? result.view : {...result.view,grounded:true};
+          const view = subject.bedroom ? result.view : {...result.view,grounded:true,slots:support?.slots};
           const camera = elevation ?? result.elevation ?? (subject.doll ? .26+Math.abs(subject.tilt || 0)*.003 : .26);
           const drawing = paint(element,element.getContext('2d'),faces,angle*MathPI/180,camera,false,view,Boolean(subject.bedroom));
           if (subject.doll && drawing) {
             element.dataset.modelTop = drawing.top/element.getBoundingClientRect().height;
             element.dispatchEvent(new Event('room-model-drawn',{bubbles:true}));
+          }
+          if (support && drawing) {
+            element.dispatchEvent(new CustomEvent('room-furniture-drawn',{bubbles:true,
+              detail:{slots:drawing.slots,occupants:drawing.occupants}}));
           }
         }
       });
@@ -1552,6 +1649,7 @@
 
   window.dollStudio = {
     placeRoomModel,
+    roomSupport: type => roomSupports[type],
     undress,
     dress(doll, garment, focus = false) {
       const layers = [...layersFor(doll.id)];

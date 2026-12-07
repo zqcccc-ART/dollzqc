@@ -15,6 +15,8 @@
   const angleControl = get('room-angle');
   const tiltControl = get('room-tilt');
   const dollActions = get('room-doll-actions');
+  const leaveFurniture = get('room-leave-furniture');
+  const typeKey = get('room-type-key');
   const speech = get('room-doll-speech');
   const poseButtons = [...dollActions.querySelectorAll('[data-doll-pose]')];
   const customRoom = get('custom-room-select');
@@ -59,7 +61,10 @@
   let dragging = null;
   let suppressClick = false;
   let dialogue = null;
+  let focusWhenDrawn = null;
   const conversationSteps = new WeakMap();
+  const typingHands = new WeakMap();
+  const drawnFurniture = new WeakMap();
   const assets = new Map();
   const assetsReady = albumReady.then(() => {
     if (!albumDatabase) return;
@@ -83,8 +88,17 @@
   function currentItem() { return layouts[room].find(item => item.id === selected); }
   function itemNode(id) { return Array.from(objects.children).find(node => node.dataset.id === id); }
   function dollFor(item) { return dollProfiles.find(doll => doll.id === item.dollId); }
+  function supportFor(item) { return window.dollStudio?.roomSupport(item.type); }
+  function hostOf(item) { return layouts[room].find(candidate => candidate.id === item.supportId && supportFor(candidate)); }
+  function occupantsOf(host) {
+    return layouts[room].filter(item => item.supportId === host.id && dollFor(item));
+  }
   function itemName(item) {
-    if (item.type === 'doll') return dollFor(item)?.name || '娃娃';
+    if (item.type === 'doll') {
+      const name = dollFor(item)?.name || '娃娃';
+      const duplicates = layouts[room].filter(entry => entry.dollId === item.dollId);
+      return duplicates.length > 1 ? `${name} ${duplicates.indexOf(item)+1}` : name;
+    }
     if (item.type === 'custom') return assets.get(item.assetId)?.name || '自定义小物';
     if (item.type === 'cottage') return '迷你小屋';
     return props[item.type] || furniture[item.type];
@@ -106,26 +120,75 @@
     return degrees < 0 ? (degrees % 360 + 360) % 360 : Math.min(degrees,360);
   }
   function drawTurn(item,node) {
+    const host = hostOf(item);
+    if (host) {
+      const hostNode = itemNode(host.id);
+      if (hostNode) drawTurn(host,hostNode);
+      return;
+    }
     const canvas = node.querySelector('canvas');
     if (!canvas) return;
     const subject = item.type === 'doll' ? { doll:dollFor(item) }
       : item.type === 'custom' ? { asset:assets.get(item.assetId) } : { type:item.type };
     if (Object.values(subject).some(Boolean)) {
-      window.dollStudio?.placeRoomModel(canvas,{...subject,pose:item.pose,tilt:item.tilt},angleOf(item));
+      const occupants = supportFor(item) ? occupantsOf(item).map(doll => ({
+        id:doll.id,doll:dollFor(doll),slot:doll.seat,pose:doll.pose,tilt:doll.tilt ?? 0,
+        angle:angleOf(doll),scale:doll.scale ?? 100,typing:item.type === 'desk' ? typingHands.get(doll) ?? 1 : 0
+      })) : [];
+      window.dollStudio?.placeRoomModel(canvas,{...subject,pose:item.pose,tilt:item.tilt,occupants},angleOf(item));
     }
   }
+  function addModelCanvas(item,node) {
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden','true');
+    canvas.className = 'room-model';
+    node.append(canvas);
+    drawTurn(item,node);
+  }
+  function positionOccupants(host,node) {
+    const drawing = drawnFurniture.get(node);
+    if (!drawing) return;
+    const parent = node.getBoundingClientRect(), area = stage.getBoundingClientRect();
+    for (const entry of drawing.occupants) {
+      const child = itemNode(entry.id);
+      if (!child || child.dataset.support !== host.id) continue;
+      const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+      const left = clamp(entry.left,0,1), right = clamp(entry.right,0,1);
+      const top = clamp(entry.top,0,1), bottom = clamp(entry.bottom,0,1);
+      child.style.left = (parent.left-area.left+(left+right)*parent.width/2) + 'px';
+      child.style.top = (parent.top-area.top+bottom*parent.height) + 'px';
+      child.style.width = Math.max(18,(right-left)*parent.width) + 'px';
+      child.style.height = Math.max(18,(bottom-top)*parent.height) + 'px';
+      child.style.zIndex = Number(node.style.zIndex)+1;
+      child.dataset.projected = '';
+      if (focusWhenDrawn === entry.id) {
+        child.focus({preventScroll:true});
+        focusWhenDrawn = null;
+      }
+    }
+    if (currentItem()?.supportId === host.id) updateDialogue();
+  }
   function updatePosition(item, node) {
+    const host = hostOf(item);
+    if (host) {
+      node.dataset.support = host.id;
+      return;
+    }
     node.style.left = item.x + '%';
     node.style.top = item.y + '%';
     node.style.zIndex = String(['rug','playmat'].includes(item.type) ? 1 : Math.round(item.y) + 2);
     node.style.setProperty('--near',.72+(item.y-60)*.013);
     node.style.setProperty('--object-scale',(item.scale ?? 100)/100);
+    positionOccupants(item,node);
   }
   function updatePlacement(item) {
     placement.hidden = !item;
     dollActions.hidden = item?.type !== 'doll';
     if (!item) return;
-    get('room-placement-name').textContent = itemName(item);
+    const host = hostOf(item);
+    leaveFurniture.hidden = !host;
+    typeKey.hidden = host?.type !== 'desk';
+    get('room-placement-name').textContent = host ? `${itemName(item)} · ${itemName(host)}` : itemName(item);
     sizeControl.value = item.scale ?? 100;
     angleControl.value = angleOf(item);
     get('room-size-value').textContent = sizeControl.value + '%';
@@ -148,13 +211,18 @@
     const item = currentItem();
     speech.hidden = !item || item.id !== dialogue?.id;
     if (speech.hidden) return;
-    const drawing = itemNode(item.id)?.querySelector('canvas');
+    const node = itemNode(item.id);
+    const drawing = node?.querySelector('canvas');
     const stageBox = stage.getBoundingClientRect();
-    const box = drawing?.getBoundingClientRect();
-    const top = box && drawing.dataset.modelTop
-      ? 100*(box.top + box.height*Number(drawing.dataset.modelTop) - stageBox.top)/stageBox.height
+    const box = (drawing || node)?.getBoundingClientRect();
+    const top = box && (drawing?.dataset.modelTop || node.dataset.projected !== undefined)
+      ? 100*(box.top + box.height*Number(drawing?.dataset.modelTop || 0) - stageBox.top)/stageBox.height
       : item.y - (item.pose === 'lie' ? 21 : 35);
-    speech.style.setProperty('--speech-x',Math.max(17,Math.min(83,item.x))+'%');
+    const x = box?.width ? 100*(box.left+box.width/2-stageBox.left)/stageBox.width : item.x;
+    const atDesk = hostOf(item)?.type === 'desk';
+    const bubbleX = atDesk ? x+(x < 50 ? -12 : 12) : x;
+    speech.style.setProperty('--speech-x',Math.max(17,Math.min(83,bubbleX))+'%');
+    speech.style.setProperty('--speech-tip',atDesk ? (x < 50 ? '83%' : '17%') : '50%');
     speech.style.setProperty('--speech-y',Math.max(15,top - 1.7)+'%');
     speech.textContent = dialogue.text;
   }
@@ -190,12 +258,12 @@
       node.dataset.type = item.type;
       node.setAttribute('aria-label', itemName(item));
       node.setAttribute('aria-pressed', String(item.id === selected));
-      if (window.dollStudio?.placeRoomModel) {
-        const canvas = document.createElement('canvas');
-        canvas.setAttribute('aria-hidden','true');
-        canvas.className = 'room-model';
-        node.append(canvas);
-        drawTurn(item,node);
+      if (item.lit) node.dataset.lit = '';
+      if (supportFor(item) && occupantsOf(item).length) node.dataset.occupied = '';
+      if (hostOf(item)) {
+        node.title = itemName(item);
+      } else if (window.dollStudio?.placeRoomModel) {
+        addModelCanvas(item,node);
       } else if (item.type === 'doll' && dollFor(item)) {
         const image = document.createElement('img');
         image.alt = '';
@@ -225,23 +293,93 @@
     };
   }
   function focusSelected() {
-    itemNode(selected)?.focus({ preventScroll:true });
+    const node = itemNode(selected);
+    if (!node) return;
+    if (node.dataset.support && node.dataset.projected === undefined) focusWhenDrawn = selected;
+    else node.focus({preventScroll:true});
   }
   function itemId() {
     return crypto.randomUUID?.() || 'room-' + Date.now() + '-' + Math.random();
   }
+  function freeSeats(host,doll) {
+    const occupied = new Set(occupantsOf(host).filter(item => item !== doll).map(item => item.seat));
+    return supportFor(host).slots.map((_,index) => index).filter(index => !occupied.has(index));
+  }
+  function furnitureAt(x,y,doll) {
+    let closest = null;
+    for (const host of layouts[room]) {
+      if (!supportFor(host)) continue;
+      const node = itemNode(host.id);
+      const drawing = drawnFurniture.get(node);
+      if (!drawing) continue;
+      const rect = node.getBoundingClientRect();
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
+      const seats = freeSeats(host,doll);
+      for (const [index,point] of drawing.slots.entries()) {
+        if (seats.length && !seats.includes(index)) continue;
+        const distance = Math.hypot(x-rect.left-point.x*rect.width,y-rect.top-point.y*rect.height);
+        if (!closest || distance < closest.distance) closest = {host,seat:seats.length ? index : null,distance};
+      }
+    }
+    return closest;
+  }
+  function useFurniture(doll,host,seat) {
+    const support = supportFor(host);
+    const available = freeSeats(host,doll);
+    if (!available.length) {
+      status.textContent = `${itemName(host)}没有空位了。`;
+      return false;
+    }
+    doll.supportId = host.id;
+    doll.seat = available.includes(seat) ? seat : available[0];
+    doll.pose = support.pose;
+    doll.tilt = support.pose === 'lie' ? -90 : 0;
+    doll.angle = support.angle;
+    selected = doll.id;
+    const text = host.type === 'desk' ? '电脑开啦，我玩一会儿。'
+      : support.pose === 'lie' ? '好舒服，我在床上躺一会儿。' : '我坐好啦！';
+    remember();
+    render();
+    showDialogue(doll,text);
+    return true;
+  }
+  function detachDoll(item) {
+    const host = hostOf(item);
+    if (!host) return;
+    item.angle = (angleOf(item)+angleOf(host))%360;
+    delete item.supportId;
+    delete item.seat;
+    item.x = Math.max(8,Math.min(92,host.x+9));
+    item.y = Math.min(96,host.y+9);
+  }
+  function clearDropTarget() {
+    objects.querySelector('.room-drop-target')?.classList.remove('room-drop-target');
+  }
 
   stage.addEventListener('click', event => {
-    if (suppressClick) {
+    if (suppressClick && event.detail > 0) {
       suppressClick = false;
       return;
     }
     const node = event.target.closest('.room-object');
     if (node) {
+      const target = layouts[room].find(item => item.id === node.dataset.id);
+      const doll = currentItem();
+      if (!pending && doll?.type === 'doll' && supportFor(target)) {
+        useFurniture(doll,target);
+        focusSelected();
+        return;
+      }
       if (pending) pending = null;
       selected = node.dataset.id;
       const item = currentItem();
       if (item.type === 'doll') showDialogue(item,`你好，我是${itemName(item)}！`);
+      else if (item.type === 'lamp') {
+        item.lit = !item.lit;
+        dialogue = null;
+        remember();
+        status.textContent = item.lit ? '床头灯亮了。' : '床头灯关掉了。';
+      }
       else {
         dialogue = null;
         status.textContent = `已选中${itemName(item)}。拖动，或点地板上的新位置。`;
@@ -255,7 +393,10 @@
         layouts[room].push(item);
         selected = item.id;
         pending = null;
-      } else if (currentItem()) Object.assign(currentItem(),position);
+      } else if (currentItem()) {
+        detachDoll(currentItem());
+        Object.assign(currentItem(),position);
+      }
       else return;
       remember();
       status.textContent = `${itemName(currentItem())}已摆好。`;
@@ -289,24 +430,57 @@
     dragging = { id:event.pointerId, x:event.clientX, y:event.clientY, item,node, moved:false,
       offsetX:event.clientX-box.left-item.x*box.width/100,
       offsetY:event.clientY-box.top-item.y*box.height/100 };
+    if (hostOf(item)) {
+      dragging.offsetX = 0;
+      dragging.offsetY = -stage.clientHeight*.1;
+    }
     node.setPointerCapture(event.pointerId);
   });
   stage.addEventListener('pointermove', event => {
     if (dragging?.id !== event.pointerId) return;
     if (!dragging.moved && Math.hypot(event.clientX-dragging.x,event.clientY-dragging.y)<5) return;
+    const host = hostOf(dragging.item);
+    if (host) {
+      detachDoll(dragging.item);
+      delete dragging.node.dataset.support;
+      delete dragging.node.dataset.projected;
+      dragging.node.style.removeProperty('width');
+      dragging.node.style.removeProperty('height');
+      addModelCanvas(dragging.item,dragging.node);
+      const hostNode = itemNode(host.id);
+      if (!occupantsOf(host).length) delete hostNode.dataset.occupied;
+      drawTurn(host,hostNode);
+    }
     dragging.moved = true;
     dragging.node.classList.add('moving');
     Object.assign(dragging.item,positions(event.clientX-dragging.offsetX,event.clientY-dragging.offsetY));
     updatePosition(dragging.item,dragging.node);
     updateDialogue();
+    if (dragging.item.type === 'doll') {
+      const target = furnitureAt(event.clientX,event.clientY,dragging.item);
+      clearDropTarget();
+      if (target?.seat != null) itemNode(target.host.id)?.classList.add('room-drop-target');
+    }
   });
   function endDrag(event) {
     if (dragging?.id !== event.pointerId) return;
     if (dragging.moved) {
       suppressClick = event.type === 'pointerup';
-      dragging.node.classList.remove('moving');
-      status.textContent = `${itemName(dragging.item)}已摆好。`;
+      if (suppressClick) setTimeout(() => { suppressClick = false; },0);
+      const {item,node} = dragging;
+      dragging = null;
+      node.classList.remove('moving');
+      const drop = event.type === 'pointerup' && item.type === 'doll' && furnitureAt(event.clientX,event.clientY,item);
+      clearDropTarget();
+      if (drop && useFurniture(item,drop.host,drop.seat)) {
+        focusSelected();
+        return;
+      }
+      selected = item.id;
+      if (!drop) status.textContent = `${itemName(item)}已摆好。`;
       remember();
+      render();
+      return;
     }
     dragging = null;
   }
@@ -320,9 +494,14 @@
     if (!step) return;
     event.preventDefault();
     const item = layouts[room].find(candidate => candidate.id === node.dataset.id);
+    const wasAttached = Boolean(hostOf(item));
+    detachDoll(item);
     item.x = Math.max(8,Math.min(92,item.x+step[0]));
     item.y = Math.max(floorStart(),Math.min(96,item.y+step[1]));
-    updatePosition(item,node);
+    if (wasAttached) {
+      render();
+      focusSelected();
+    } else updatePosition(item,node);
     updateDialogue();
     remember();
   });
@@ -484,18 +663,39 @@
   dialog.querySelectorAll('button[data-room]').forEach(button => button.addEventListener('click', () => {
     activateRoom(button.dataset.room);
   }));
-  addDoll.addEventListener('click', () => {
-    const dollId = dollChooser.value;
-    if (!dollId) return;
-    const existing = layouts[room].find(item => item.type === 'doll' && item.dollId === dollId);
-    const item = existing || { id:itemId(),type:'doll',dollId,x:55,y:91,view:0 };
-    if (!existing) layouts[room].push(item);
+  function placeDoll(dollId) {
+    const positions = [55,66,44,77,33,87,23,14];
+    const free = positions.find(x => layouts[room].every(item => item.type !== 'doll' ||
+      item.supportId || Math.abs(item.x-x)>7 || Math.abs(item.y-91)>7));
+    const item = {id:itemId(),type:'doll',dollId,x:free ?? 55,y:free === undefined ? 82 : 91,view:0};
+    layouts[room].push(item);
     selected = item.id;
     pending = null;
     remember();
     render();
     focusSelected();
-    status.textContent = `${itemName(item)}到房间里了，可以拖动或让它转身。`;
+    status.textContent = `${itemName(item)}到房间里了。拖到家具上，或先选娃娃再点家具。`;
+  }
+  addDoll.addEventListener('click', () => {
+    if (dollChooser.value) placeDoll(dollChooser.value);
+  });
+  get('room-import-doll').addEventListener('click',() => {
+    openDollCapture(profile => {
+      refreshDolls();
+      dollChooser.value = profile.id;
+      placeDoll(profile.id);
+    });
+  });
+  leaveFurniture.addEventListener('click',() => {
+    const doll = currentItem();
+    if (!doll || !hostOf(doll)) return;
+    detachDoll(doll);
+    doll.pose = 'stand';
+    doll.tilt = 0;
+    remember();
+    render();
+    showDialogue(doll,'我回到地板上啦！');
+    focusSelected();
   });
   turnButton.addEventListener('click', () => {
     const item = currentItem();
@@ -511,6 +711,15 @@
     const line = conversationSteps.get(item) ?? 0;
     conversationSteps.set(item,(line+1)%lines.length);
     showDialogue(item,lines[line]);
+  });
+  typeKey.addEventListener('click',() => {
+    const doll = currentItem();
+    if (!doll || hostOf(doll)?.type !== 'desk') return;
+    const hand = typingHands.get(doll) === -1 ? 1 : -1;
+    typingHands.set(doll,hand);
+    const node = itemNode(doll.id);
+    if (node) drawTurn(doll,node);
+    showDialogue(doll,hand === -1 ? '哒哒，打开小游戏啦！' : '又过了一关！');
   });
   for (const button of poseButtons) {
     button.addEventListener('click',() => {
@@ -528,6 +737,9 @@
   }
   removeButton.addEventListener('click', () => {
     if (!selected) return;
+    for (const doll of layouts[room]) {
+      if (doll.supportId === selected) detachDoll(doll);
+    }
     layouts[room] = layouts[room].filter(item => item.id !== selected);
     selected = null;
     remember();
@@ -561,6 +773,13 @@
   });
   get('rooms-close').addEventListener('click',() => dialog.close());
   stage.addEventListener('room-model-drawn',updateDialogue);
+  stage.addEventListener('room-furniture-drawn',event => {
+    const node = event.target.closest('.room-object');
+    const host = layouts[room].find(item => item.id === node?.dataset.id);
+    if (!host) return;
+    drawnFurniture.set(node,event.detail);
+    positionOccupants(host,node);
+  });
   dialog.addEventListener('close',() => { dialogue = null; });
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => {

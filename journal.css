@@ -1274,6 +1274,7 @@ body { font-family: var(--journal-reading); }
   background: #fcf2e1; border: 1px solid #b99a79; border-radius: 5px;
 }
 .packaging-caption button + button { margin-left: 5px; }
+.packaging-caption button[aria-pressed="true"] { background: #ebd5b3; }
 .packaging-parcel {
   position: absolute; z-index: 2; left: 50%; bottom: 10%; width: min(60vw,280px,49svh); height: 64%;
   transform: translate(calc(-50% + var(--parcel-x,0px)),var(--parcel-y,0px));
@@ -1900,7 +1901,7 @@ body { font-family: var(--journal-reading); }
   font-size: clamp(.82rem,1.6vw,1.06rem); overflow-wrap: anywhere;
 }
 .room-doll-speech::after {
-  content: ""; position: absolute; bottom: -5px; left: calc(50% - 4px);
+  content: ""; position: absolute; bottom: -5px; left: calc(var(--speech-tip,50%) - 4px);
   width: 8px; height: 8px; rotate: 45deg; background: inherit;
   border-right: 1px solid #b9a282; border-bottom: 1px solid #b9a282;
 }
@@ -1930,6 +1931,21 @@ body { font-family: var(--journal-reading); }
   transform: translate(-50%,-100%) scale(calc(var(--near,1) * var(--object-scale,1)));
 }
 .room-model { display: block; width: 100%; height: 100%; min-height: 0; pointer-events: none; }
+.room-dialog .room-object[data-support] {
+  transform: translate(-50%,-100%); aspect-ratio: auto; transition: none;
+  min-width: 18px; min-height: 18px; visibility: hidden;
+}
+.room-dialog .room-object[data-support][data-projected] { visibility: visible; }
+.room-dialog .room-object[data-support][aria-pressed="true"] { filter: none; }
+.room-dialog .room-object[data-occupied] { transition: none; }
+.room-dialog .room-object.room-drop-target {
+  filter: drop-shadow(0 0 4px #fff3a3) drop-shadow(0 0 8px #ebbd52);
+}
+.room-object[data-type="lamp"][data-lit]::after {
+  content: ""; position: absolute; inset: 0 -12% 4%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 30%,#fff8cce6 0, #ffdc8170 24%,transparent 58%);
+  mix-blend-mode: screen;
+}
 .room-dialog .room-object[data-type="rug"] { aspect-ratio: 1.75; }
 .room-dialog .room-object[data-type="custom"] { aspect-ratio: .89; }
 #room-angle-value { min-width: 91px; }
