@@ -7,7 +7,6 @@
   const object = scene.querySelector('.angle-object');
   const label = scene.querySelector('.angle-label');
   const book = scene.querySelector('.angle-book');
-  scene.style.setProperty('--rag-paper', `url("${paperArt.src}")`);
   const music = document.querySelector('#journal-music');
   const flip = document.querySelector('#journal-flip');
   const levels = [30, 15, 45];

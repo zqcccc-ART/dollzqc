@@ -182,8 +182,6 @@ function showLeaf(side) {
   leafButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.leaf === side)));
 }
 const openBook = document.querySelector('#openBook');
-const paperArt = document.querySelector('#paper-art').content.firstElementChild;
-journal.style.setProperty('--rag-paper', `url("${paperArt.src}")`);
 const collageArt = document.querySelector('#collage-art').content.firstElementChild;
 const envelopeTemplate = document.querySelector('#album-envelope').content.firstElementChild;
 const coverArt = openBook.querySelector('img');
@@ -381,7 +379,6 @@ function placeImage(source, parent, className) {
 
 placeImage(coverArt, document.querySelector('.leather-shell'), 'leather-grain');
 placeImage(coverArt, document.querySelector('.strap'), 'leather-grain');
-placeImage(paperArt, document.querySelector('.paper-turn'), 'paper-surface');
 const closeBook = document.querySelector('#closeBook');
 const previous = document.querySelector('#previous');
 const next = document.querySelector('#next');
