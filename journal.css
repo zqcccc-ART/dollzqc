@@ -1703,9 +1703,11 @@ body { font-family: var(--journal-reading); }
 .doll-studio-header {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px 13px;
 }
+.doll-studio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+.doll-studio-actions p { margin: 0; }
 .doll-studio h2 { margin: 0; font: 700 clamp(23px,3vw,32px)/1.16 var(--journal-hand); }
 .doll-studio label { display: inline-flex; gap: 5px; align-items: center; font-family: var(--journal-hand); }
-.doll-studio select,.studio-controls button {
+.doll-studio select,.studio-controls button,.doll-studio-actions button {
   padding: 3px 7px; color: #5e422d; background: #fff4de;
   border: 1px solid #b89b76; border-radius: 4px; font: inherit;
 }
@@ -1882,13 +1884,26 @@ body { font-family: var(--journal-reading); }
 .room-dialog .room-object {
   transform: translate(-50%,-100%) rotate(var(--object-angle,0deg)) scale(calc(var(--near,1) * var(--object-scale,1)));
 }
-.room-placement,.room-floor-control,.studio-layers {
+.room-placement,.room-floor-control,.room-doll-actions,.studio-layers {
   display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; margin: 8px 0;
   color: #62442d;
 }
 .room-placement label,.room-floor-control { display: inline-flex; align-items: center; gap: 4px; }
 .room-placement input,.room-floor-control input { width: clamp(65px,14vw,128px); accent-color: #94694a; }
 .room-placement output { min-width: 36px; }
+.room-doll-actions button[aria-pressed="true"] { background: #ecd0a2; }
+.room-doll-speech {
+  position: absolute; z-index: 101; left: var(--speech-x,50%); top: var(--speech-y,40%);
+  transform: translate(-50%,-100%); pointer-events: none; width: max-content; max-width: min(37%,220px);
+  margin: 0; padding: 5px 12px; color: #5c422f; background: #fffaed;
+  border: 1px solid #b9a282; border-radius: 13px; box-shadow: 0 2px 6px #5e412930;
+  font-size: clamp(.82rem,1.6vw,1.06rem); overflow-wrap: anywhere;
+}
+.room-doll-speech::after {
+  content: ""; position: absolute; bottom: -5px; left: calc(50% - 4px);
+  width: 8px; height: 8px; rotate: 45deg; background: inherit;
+  border-right: 1px solid #b9a282; border-bottom: 1px solid #b9a282;
+}
 .room-custom-background { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; pointer-events: none; }
 #room-preset-background { object-fit: fill; }
 .room-switch label { display: inline-flex; align-items: center; gap: 4px; }

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=drawstring-only">
+  <link rel="stylesheet" href="journal.css?v=room-poses">
   <script defer src="journal.js?v=soft-paper"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=drawstring-only"></script>
+  <script defer src="doll3d.js?v=room-poses"></script>
   <script defer src="workbench.js?v=clear-workbench"></script>
-  <script defer src="rooms.js?v=clear-workbench"></script>
+  <script defer src="rooms.js?v=room-poses"></script>
   <script defer src="personal.js?v=linen-nameplate"></script>
   <script defer src="atmosphere.js?v=paper-grain"></script>
 </head>
@@ -182,7 +182,10 @@
           <div class="doll-studio-panel">
           <div class="doll-studio-header">
             <h2 id="doll-studio-title" tabindex="-1">3D 娃娃试穿</h2>
-            <p id="studio-doll"></p>
+            <div class="doll-studio-actions">
+              <p id="studio-doll"></p>
+              <button type="button" id="studio-exit">退出试穿</button>
+            </div>
           </div>
           <canvas id="studio-canvas" aria-label="拖动画布旋转娃娃"></canvas>
           <div class="studio-controls">
@@ -290,6 +293,19 @@
       <img class="room-custom-background" id="room-preset-background" alt="" hidden>
       <img id="room-custom-background" class="room-custom-background" alt="" hidden>
       <div id="room-objects" class="room-objects"></div>
+      <p id="room-doll-speech" class="room-doll-speech" aria-hidden="true" hidden></p>
+    </div>
+    <div id="room-doll-actions" class="room-doll-actions" aria-label="和娃娃互动" hidden>
+      <button type="button" id="room-talk">聊一句</button>
+      <button type="button" data-doll-pose="stand" aria-pressed="false">站起来</button>
+      <button type="button" data-doll-pose="sit" aria-pressed="false">坐下</button>
+      <button type="button" data-doll-pose="lie" aria-pressed="false">躺下</button>
+    </div>
+    <div id="room-placement" class="room-placement" hidden>
+      <span id="room-placement-name"></span>
+      <label>大小 <input id="room-size" type="range" min="45" max="185" value="100"><output id="room-size-value">100%</output></label>
+      <label>左右旋转 <input id="room-angle" type="range" min="0" max="360" value="0"><output id="room-angle-value">0° · 正面</output></label>
+      <label>上下旋转 <input id="room-tilt" type="range" min="-90" max="90" value="0"><output id="room-tilt-value">0°</output></label>
     </div>
     <template id="room-new-scenes">
       <img data-scene="playroom" src="journal-room-playroom.jpg" alt="">
@@ -307,11 +323,6 @@
       <button type="button" id="room-remove" disabled>移走选中物件</button>
     </div>
     <label id="room-floor-control" class="room-floor-control" hidden>地面起点 <input type="range" id="room-floor" min="43" max="80" value="61"></label>
-    <div id="room-placement" class="room-placement" hidden>
-      <span id="room-placement-name"></span>
-      <label>大小 <input id="room-size" type="range" min="45" max="185" value="100"><output id="room-size-value">100%</output></label>
-      <label>转向 <input id="room-angle" type="range" min="0" max="360" value="0"><output id="room-angle-value">0° · 正面</output></label>
-    </div>
     <p id="room-status" role="status"></p>
   </dialog>
   <dialog id="garment-design" class="doll-capture design-dialog" aria-labelledby="design-title">

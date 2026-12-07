@@ -25,7 +25,9 @@
     linen: { name: '亚麻', gloss: .035, grain: .37, weave: 2 },
     velvet: { name: '绒布', gloss: .32, grain: .18, weave: 0 },
     plush: { gloss: .035, grain: .16, weave: 0 },
-    detail: { gloss: .16, grain: 0, weave: 0 }
+    detail: { gloss: .16, grain: 0, weave: 0 },
+    wood: { gloss: .11, grain: .15, wood: true },
+    wicker: { gloss: .08, grain: .35, fiber: true }
   };
   const MathPI = Math.PI;
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
@@ -228,7 +230,7 @@
     }
   }
 
-  function buildDoll(doll, clothes, garmentOnly = false, savedBody) {
+  function buildDoll(doll, clothes, garmentOnly = false, savedBody, seated = false) {
     const s = samples.get(doll.id) || { tone: [139,102,72], width: 1, depth: 1 };
     const adjust = savedBody || settings.get(doll.id) || { shape: 'photo', width: 1, depth: 1 };
     const w = s.width * adjust.width;
@@ -247,32 +249,40 @@
     const limb = (x,y,z,rx,ry,rz,color=tone,material='plush',tilt=0,detail=20) =>
       ellipsoid(faces,[x*w,y,z*d],[rx*w,ry,rz*d],color,material,tilt,detail);
     if (!garmentOnly) {
-      limb(0,1.03,0,.65,.77,.45,tone,'plush',0,32);
-      limb(0,1.12,.35,.38,.38,.13,pale,'plush',0,22);
+      const bodyDrop = seated ? .28 : 0;
+      limb(0,1.03-bodyDrop,0,.65,.77,.45,tone,'plush',0,32);
+      limb(0,1.12-bodyDrop,.35,.38,.38,.13,pale,'plush',0,22);
       for (const side of [-1,1]) {
-        limb(side*.31,.35,.08,.24,.35,.28,tone,'plush',side*-.1);
-        limb(side*.67,1.16,.13,.22,.44,.23,tone,'plush',side*.25);
+        if (seated) limb(side*.37,.25,.35,.25,.25,.46,tone,'plush',side*.16);
+        else limb(side*.31,.35,.08,.24,.35,.28,tone,'plush',side*-.1);
+        limb(side*.67,1.16-bodyDrop,.13,.22,.44,.23,tone,'plush',side*.25);
         if (adjust.shape !== 'doll') {
-          limb(side*.67,2.65,-.04,.30,.29,.23);
-          limb(side*.69,2.68,.14,.18,.17,.065,pale);
+          limb(side*.67,2.65-bodyDrop,-.04,.30,.29,.23);
+          limb(side*.69,2.68-bodyDrop,.14,.18,.17,.065,pale);
         }
       }
-      limb(0,2.08,0,.885,.64,.62,tone,'plush',0,38);
+      limb(0,2.08-bodyDrop,0,.885,.64,.62,tone,'plush',0,38);
       if (adjust.shape !== 'doll') {
-        limb(0,1.94,.54,.275,.19,.13,[244,229,205],'plush',0,16);
-        limb(0,2.01,.658,.091,.064,.055,dark,'detail',0,12);
-        limb(-.035,1.94,.661,.026,.044,.022,dark,'detail',-.48,8);
-        limb(.035,1.94,.661,.026,.044,.022,dark,'detail',.48,8);
-        limb(0,.75,-.39,.19,.18,.16);
+        limb(0,1.94-bodyDrop,.54,.275,.19,.13,[244,229,205],'plush',0,16);
+        limb(0,2.01-bodyDrop,.658,.091,.064,.055,dark,'detail',0,12);
+        limb(-.035,1.94-bodyDrop,.661,.026,.044,.022,dark,'detail',-.48,8);
+        limb(.035,1.94-bodyDrop,.661,.026,.044,.022,dark,'detail',.48,8);
+        limb(0,.75-bodyDrop,-.39,.19,.18,.16);
       } else {
-        limb(0,1.99,.606,.075,.075,.045,pale);
+        limb(0,1.99-bodyDrop,.606,.075,.075,.045,pale);
       }
       for (const side of [-1,1]) {
-        limb(side*.36,2.13,.552,.074,.088,.040,dark,'detail',0,12);
-        limb(side*.475,2.01,.501,.071,.027,.022,[131,168,168],'detail',0,9);
+        limb(side*.36,2.13-bodyDrop,.552,.074,.088,.040,dark,'detail',0,12);
+        limb(side*.475,2.01-bodyDrop,.501,.071,.027,.022,[131,168,168],'detail',0,9);
       }
     }
-    garments.forEach((garment,index) => buildGarment(faces,garment,w,d,null,index));
+    if (!seated) garments.forEach((garment,index) => buildGarment(faces,garment,w,d,null,index));
+    else {
+      const sewn = [];
+      garments.forEach((garment,index) => buildGarment(sewn,garment,w,d,null,index));
+      const lower = ([x,y,z]) => [x,y-.28,z+Math.max(0,1-y)*.25];
+      for (const face of sewn) faces.push({...face,a:lower(face.a),b:lower(face.b),c:lower(face.c)});
+    }
     return warpBody(faces,adjust.fit);
   }
 
@@ -369,9 +379,18 @@
           const noise=mat.grain ? (((Math.imul(pixel+749,0x45d9f3b) >>> 16)%21)-10)*mat.grain : 0;
           const weave=mat.weave && (x%(mat.weave+2)===0 || y%(mat.weave+2)===0) ? -mat.weave*2 : 0;
           const i=pixel*4;
-          pixels[i]=red*tone+spec+noise+weave;
-          pixels[i+1]=green*tone+spec+noise+weave;
-          pixels[i+2]=blue*tone+spec+noise+weave;
+          let grain = 0;
+          if (mat.wood || mat.fiber) {
+            const localX = face.a[0]+u*(face.b[0]-face.a[0])+v*(face.c[0]-face.a[0]);
+            const localY = face.a[1]+u*(face.b[1]-face.a[1])+v*(face.c[1]-face.a[1]);
+            const localZ = face.a[2]+u*(face.b[2]-face.a[2])+v*(face.c[2]-face.a[2]);
+            grain = mat.wood
+              ? 2.8*Math.sin((localY+localZ)*210 + Math.sin(localX*7)*2)
+              : 2*Math.sin((localX+localZ)*160)*Math.sin(localY*225);
+          }
+          pixels[i]=red*tone+spec+noise+weave+grain;
+          pixels[i+1]=green*tone+spec+noise+weave+grain;
+          pixels[i+2]=blue*tone+spec+noise+weave+grain;
           pixels[i+3]=255;
         }
       }
@@ -408,22 +427,13 @@
       return [width/2+x*scale*factor,centerY-y*scale*factor,z];
     }
     if (!faces.length) return;
-    if (!fitToCanvas) {
-      const ground = centerY + cy*scale*.95;
-      context.save();
-      context.translate(width/2,ground);
-      context.scale(1,.29);
-      const shadow = context.createRadialGradient(0,0,0,0,0,scale);
-      shadow.addColorStop(0,'#48332669'); shadow.addColorStop(1,'#48332600');
-      context.fillStyle = shadow;
-      context.fillRect(-scale,-scale,scale*2,scale*2);
-      context.restore();
-    }
+    const grounded = roomView?.grounded;
+    const solid = !faces.some(face => face.texture);
     const drawn = [];
     const bounds = { left:Infinity, right:-Infinity, top:Infinity, bottom:-Infinity };
     for (const face of faces) {
       const n = turnPoint(face.n);
-      if (n[2] < -.14) continue;
+      if ((!solid || !grounded) && n[2] < -.14) continue;
       const a = project(face.a), b = project(face.b), c = project(face.c);
       for (const [x,y] of [a,b,c]) {
         bounds.left=Math.min(bounds.left,x); bounds.right=Math.max(bounds.right,x);
@@ -433,15 +443,32 @@
     }
     if (!drawn.length) return;
     const framing = { scale:1,x:0,y:0 };
-    if (fitToCanvas) {
+    if (fitToCanvas || grounded) {
       const inset = Math.min(20, Math.min(width,height)*.07);
       const fit = Math.min(1,(width-2*inset)/Math.max(1,bounds.right-bounds.left),
         (height-2*inset)/Math.max(1,bounds.bottom-bounds.top));
       const midpointX = (bounds.left+bounds.right)/2;
       const midpointY = (bounds.top+bounds.bottom)/2;
-      Object.assign(framing,{scale:fit,x:width/2-midpointX*fit,y:height/2-midpointY*fit});
+      Object.assign(framing,{scale:fit,x:width/2-midpointX*fit,
+        y:grounded ? height-inset-bounds.bottom*fit : height/2-midpointY*fit});
+    }
+    if (!fitToCanvas) {
+      const ground = grounded ? bounds.bottom*framing.scale+framing.y : centerY + cy*scale*.95;
+      const radius = grounded ? Math.min(width*.47,(bounds.right-bounds.left)*framing.scale*.56) : scale;
+      if (radius > 0) {
+        context.save();
+        context.translate(width/2,ground);
+        context.scale(1,grounded ? .23 : .29);
+        const shadow = context.createRadialGradient(0,0,0,0,0,radius);
+        shadow.addColorStop(0,grounded ? '#48332650' : '#48332669');
+        shadow.addColorStop(1,'#48332600');
+        context.fillStyle = shadow;
+        context.fillRect(-radius,-radius,radius*2,radius*2);
+        context.restore();
+      }
     }
     const litNormals = new WeakMap();
+    const result = {project,bounds,top:bounds.top*framing.scale+framing.y};
     function vertexLight(normal) {
       const cached = litNormals.get(normal);
       if (cached !== undefined) return cached;
@@ -452,9 +479,9 @@
       litNormals.set(normal,light);
       return light;
     }
-    if (!roomView && !faces.some(face => face.texture)) {
+    if (solid) {
       paintSolidDoll(context,drawn,width,height,density,framing,vertexLight);
-      return {project,bounds};
+      return result;
     }
     context.save();
     context.translate(framing.x,framing.y);
@@ -489,7 +516,7 @@
       }
     }
     context.restore();
-    return { project,bounds };
+    return result;
   }
 
   function draw() {
@@ -574,6 +601,12 @@
       rebuild();
     }
   }
+  get('studio-exit').addEventListener('click', () => {
+    if (packing) closePackaging();
+    delete workbench.dataset.activeDoll;
+    workbench.dispatchEvent(new Event('dolls-updated'));
+    get('workbench-title').focus();
+  });
   for (const input of [shapeControl,widthControl,depthControl]) {
     input.addEventListener('input', () => {
       if (!active) return;
@@ -1170,7 +1203,7 @@
     const saved = await writeStudioState('put',state);
     saveOutfit.disabled = false;
     if (stateDialog.open) renderStates();
-    if (dollForRecord(state)) showPackaging(state,saved,event.detail === 0);
+    if (active?.id === state.dollId && dollForRecord(state)) showPackaging(state,saved,event.detail === 0);
   });
   if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(canvas);
   else window.addEventListener('resize',redraw);
@@ -1194,6 +1227,35 @@
       triangle(points[a],points[c],points[d],color,material,faces,center);
     }
   }
+  function roundedBox(faces,x,y,z,width,height,depth,color,material,radius) {
+    const center = [x,y,z];
+    const half = [width/2,height/2,depth/2];
+    const bevel = Math.min(radius,...half);
+    const core = half.map(value => value-bevel);
+    function offset(point) {
+      return point.map((value,axis) => value-clamp(value,-core[axis],core[axis]));
+    }
+    for (const axis of [0,1,2]) for (const side of [-1,1]) {
+      const across = (axis+1)%3, down = (axis+2)%3;
+      function positions(dimension) {
+        return [-half[dimension],-half[dimension]+bevel*.3,-core[dimension],
+          core[dimension],half[dimension]-bevel*.3,half[dimension]];
+      }
+      const columns = positions(across), rows = positions(down);
+      mesh(5,5,(u,v) => {
+        const probe = [];
+        probe[axis] = side*half[axis];
+        probe[across] = columns[Math.round(u*5)];
+        probe[down] = rows[Math.round(v*5)];
+        const edge = offset(probe), length = Math.hypot(...edge);
+        return probe.map((value,index) => center[index]+value-edge[index]+bevel*edge[index]/length);
+      },color,material,faces,center,point => {
+        const edge = offset(point.map((value,index) => value-center[index]));
+        const length = Math.hypot(...edge);
+        return edge.map(value => value/length);
+      });
+    }
+  }
   const roomFurniture = new Map();
   const roomPhotos = new Map();
   const roomFrames = new WeakMap();
@@ -1209,11 +1271,11 @@
       const frame = crib ? [134,161,168] : [165,115,65];
       const quilt = crib ? [207,153,158] : [164,171,186];
       for (const x of [-.88,.88]) for (const z of [-.43,.43]) {
-        box(faces,x,.43,z,.095,.86,.095,frame);
+        roundedBox(faces,x,.47,z,.10,.94,.10,frame,'wood',.014);
       }
-      box(faces,0,.38,0,1.93,.16,1.01,frame);
-      box(faces,0,.52,0,1.76,.19,.9,cream,'cotton');
-      box(faces,-.21,.64,0,1.29,.1,.91,quilt,'linen');
+      roundedBox(faces,0,.38,0,1.93,.16,1.01,frame,'wood',.025);
+      roundedBox(faces,0,.52,0,1.76,.19,.9,cream,'cotton',.044);
+      roundedBox(faces,-.21,.64,0,1.29,.1,.91,quilt,'linen',.027);
       for (let x=-.72;x<.36;x+=.15) box(faces,x,.698,0,.027,.012,.89,quilt.map(v=>v*.87),'cotton');
       for (const z of [-.22,.22]) ellipsoid(faces,[.59,.675,z],[.27,.12,.2],cream,'linen',0,14);
       for (const x of [-.92,.92]) {
@@ -1221,19 +1283,19 @@
         if (crib) {
           for (let z=-.39;z<=.42;z+=.13) box(faces,x,(top+.45)/2,z,.07,top-.45,.055,frame);
         } else {
-          box(faces,x,(top+.42)/2,0,.1,top-.42,.95,frame,'linen');
-          for (let y=.46;y<top;y+=.055) box(faces,x+.006,y,0,.113,.021,.94,[188,140,82],'linen');
+          roundedBox(faces,x,(top+.42)/2,0,.10,top-.42,.95,frame,'wicker',.033);
+          for (let y=.46;y<top;y+=.048) box(faces,x,y,0,.117,.019,.94,[188,140,82],'wicker');
         }
-        box(faces,x,top,0,.115,.08,1.02,frame);
+        roundedBox(faces,x,top,0,.115,.08,1.02,frame,'wood',.022);
       }
       if (crib) for (const z of [-.48,.48]) {
         for (let x=-.78;x<.9;x+=.145) box(faces,x,.69,z,.063,.49,.065,frame);
-        box(faces,0,.955,z,1.89,.075,.095,frame);
+        roundedBox(faces,0,.955,z,1.89,.075,.095,frame,'wood',.019);
       }
       view = { width:2.73,height:1.92 };
     } else if (type === 'lamp') {
       for (const x of [-.33,.33]) for (const z of [-.3,.3]) box(faces,x,.34,z,.065,.68,.07,oak);
-      box(faces,0,.71,0,.86,.10,.77,oak,'linen');
+      roundedBox(faces,0,.71,0,.86,.10,.77,oak,'wood',.021);
       ellipsoid(faces,[0,.807,0],[.21,.045,.19],[146,107,73]);
       box(faces,0,1.04,0,.045,.46,.045,[118,89,58]);
       mesh(3,22,(u,v) => {
@@ -1242,26 +1304,26 @@
       },cream,'linen',faces,[0,1.33,0]);
       view = { width:1.7,height:1.9 };
     } else if (type === 'rug') {
-      box(faces,0,.045,0,2.02,.075,1.37,[202,165,139],'linen');
+      roundedBox(faces,0,.025,0,2.02,.045,1.37,[166,127,103],'linen',.013);
       for (let x=0;x<5;x++) for (let z=0;z<3;z++) {
         const tones = [[216,173,154],[170,186,158],[225,194,139],[200,184,196]];
-        box(faces,(x-2)*.382,.086,(z-1)*.41,.372,.01,.393,tones[(x+z*2)%4],'linen');
+        box(faces,(x-2)*.382,.051,(z-1)*.41,.379,.011,.405,tones[(x+z*2)%4],'linen');
       }
       view = { width:2.8,height:1.02 };
     } else if (type === 'sofa') {
       const honey = [194,132,81];
       for (const x of [-.81,.81]) for (const z of [-.34,.34]) box(faces,x,.09,z,.12,.18,.12,oak);
-      box(faces,0,.33,0,1.91,.39,.93,honey,'velvet');
+      roundedBox(faces,0,.33,0,1.91,.39,.93,honey,'velvet',.095);
       ellipsoid(faces,[0,.83,-.36],[1.02,.49,.2],honey,'velvet');
       for (const x of [-.91,.91]) ellipsoid(faces,[x,.56,.04],[.22,.31,.55],honey,'velvet');
-      for (const x of [-.42,.42]) ellipsoid(faces,[x,.53,.13],[.43,.12,.38],[217,159,105],'velvet');
+      for (const x of [-.42,.42]) roundedBox(faces,x,.53,.13,.84,.17,.76,[217,159,105],'velvet',.072);
       ellipsoid(faces,[-.47,.71,-.12],[.26,.25,.13],[143,183,186],'cotton',.25);
       ellipsoid(faces,[.49,.67,-.06],[.25,.23,.14],[216,151,157],'cotton',-.28);
     } else if (type === 'hutch') {
       const blue = [125,151,171];
       box(faces,0,.77,-.23,1.18,1.54,.11,blue);
       for (const x of [-.56,0,.56]) box(faces,x,.84,0,.075,1.45,.46,blue);
-      for (const y of [.29,.70,1.12,1.56]) box(faces,0,y,0,1.25,.065,.49,blue);
+      for (const y of [.29,.70,1.12,1.56]) roundedBox(faces,0,y,0,1.25,.065,.49,blue,'wood',.018);
       box(faces,0,.15,0,1.14,.28,.46,[112,135,156]);
       for (const x of [-.3,.3]) ellipsoid(faces,[x,.15,.26],[.038,.032,.023],[208,180,119],'detail',0,8);
       for (const [x,y,color] of [[-.38,.43,cream],[.25,.85,[207,169,129]],[.43,1.25,cream],[-.27,1.26,[170,106,87]]]) {
@@ -1274,7 +1336,7 @@
       const top = desk ? 1.02 : .71;
       const finish = desk ? [149,113,89] : [224,199,165];
       for (const x of [-.67,.67]) for (const z of [-.3,.3]) box(faces,x,top/2,z,.095,top,.085,finish);
-      box(faces,0,top,0,1.59,.12,.78,finish,'linen');
+      roundedBox(faces,0,top,0,1.59,.12,.78,finish,'wood',.025);
       if (desk) {
         box(faces,.53,.44,0,.42,.84,.59,cream);
         for (const y of [.21,.47,.73]) {
@@ -1299,18 +1361,28 @@
       const sage = [136,157,145];
       for (const x of [-.26,.26]) for (const z of [-.23,.23]) box(faces,x,.34,z,.065,.68,.064,oak);
       for (const x of [-.26,.26]) box(faces,x,.92,-.23,.064,.62,.064,oak);
-      box(faces,0,.65,0,.65,.10,.58,sage,'linen');
-      box(faces,0,1.11,-.23,.59,.25,.07,sage,'linen');
+      roundedBox(faces,0,.65,0,.65,.10,.58,sage,'linen',.037);
+      roundedBox(faces,0,1.11,-.23,.59,.25,.07,sage,'wood',.026);
       view = { width:1.2,height:1.76 };
     } else if (type === 'basket') {
       const wicker = [176,136,81];
-      box(faces,0,.055,0,.65,.10,.47,wicker);
-      for (let i=0;i<8;i++) {
-        const radius = .32+i*.010, y = .10+i*.047;
-        mesh(4,24,(u,v) => {
+      ellipsoid(faces,[0,.038,0],[.32,.044,.245],[159,114,65],'wicker',0,48);
+      const circumference = (a,y,r) => [r*Math.cos(a),y,.77*r*Math.sin(a)];
+      const basketRadius = y => .30+y*.19;
+      for (const wall of [0,.016]) {
+        mesh(12,64,(u,v) => {
+          const y = .045+v*.435;
+          return circumference(u*2*MathPI,y,basketRadius(y)-wall);
+        },wall ? [148,109,69] : wicker,'wicker',faces,[0,.25,0]);
+      }
+      for (let i=0;i<12;i++) {
+        const y = .061+i*.038, rim = i === 11;
+        mesh(8,96,(u,v) => {
           const a = u*2*MathPI, b = v*2*MathPI;
-          return [(radius+.028*Math.cos(b))*Math.cos(a),y+.025*Math.sin(b),.77*(radius+.028*Math.cos(b))*Math.sin(a)];
-        },i%2 ? [195,153,96] : wicker,'linen',faces,[0,y,0]);
+          const reed = rim ? .026 : .015;
+          const braid = rim ? 0 : .006*Math.sin(a*24+i*MathPI);
+          return circumference(a,y+reed*Math.sin(b),basketRadius(y)+braid+reed*Math.cos(b));
+        },rim || i%2 ? [199,158,101] : [181,136,82],'wicker',faces,[0,y,0]);
       }
       view = { width:1.12,height:.85 };
     } else if (type === 'playmat') {
@@ -1346,21 +1418,44 @@
       box(faces,-.05,.73,-.504,.29,.24,.02,[155,170,163]);
       view = { width:2.35,height:2.04 };
     }
-    const model = { faces,view };
+    const model = { faces,view:{...view,grounded:true} };
     roomFurniture.set(type,model);
     return model;
   }
 
-  function roomDollModel(doll) {
-    if (!cutouts.has(doll.id)) {
+  async function roomDollModel(doll,pose) {
+    const body = settings.get(doll.id) || {shape:doll.id === importedBear.id ? 'bear' : 'photo',width:1,depth:1};
+    if (body.shape === 'photo' && !cutouts.has(doll.id)) {
       if (!roomPhotos.has(doll.id)) {
         roomPhotos.set(doll.id,window.photoMesh.prepare(doll).then(pictures => {
           cutouts.set(doll.id,pictures);
-        }));
+        }).catch(() => roomPhotos.delete(doll.id)));
       }
-      return roomPhotos.get(doll.id).then(() => roomDollModel(doll));
+      await roomPhotos.get(doll.id);
     }
-    return Promise.resolve({ faces:buildDoll(doll,layersFor(doll.id)), view:{width:2.72,height:3.06} });
+    let faces = buildDoll(doll,layersFor(doll.id),false,body,pose === 'sit');
+    if (pose === 'sit' && body.shape === 'photo' && cutouts.has(doll.id)) {
+      const seated = ([x,y,z]) => {
+        const knee = Math.max(0,.85-y);
+        return [x,y-.27+knee*.77,z+knee*.93];
+      };
+      faces = faces.map(face => ({...face,a:seated(face.a),b:seated(face.b),c:seated(face.c)}));
+    }
+    return { faces,view:{width:2.72,height:3.06,grounded:true} };
+  }
+
+  function tiltRoomModel(faces,degrees) {
+    if (!degrees) return faces;
+    const radians = degrees*MathPI/180, cos = Math.cos(radians), sin = Math.sin(radians);
+    const rotate = ([x,y,z]) => [x,y*cos-z*sin,y*sin+z*cos];
+    let floor = Infinity;
+    const turning = faces.map(face => {
+      const a = rotate(face.a), b = rotate(face.b), c = rotate(face.c);
+      floor = Math.min(floor,a[1],b[1],c[1]);
+      return {...face,a,b,c,n:rotate(face.n),smooth:face.smooth?.map(rotate)};
+    });
+    for (const face of turning) for (const vertex of [face.a,face.b,face.c]) vertex[1] -= floor;
+    return turning;
   }
 
   function photoReliefModel(asset) {
@@ -1430,18 +1525,26 @@
   }
 
   function placeRoomModel(element, subject, angle, elevation) {
-    const latest = {};
-    roomFrames.set(element,latest);
-    const context = element.getContext('2d');
-    if (!context) return;
-    const model = subject.bedroom ? bedroomDisplay(subject.bedroom)
-      : subject.doll ? roomDollModel(subject.doll)
+    const old = roomFrames.get(element);
+    const key = subject.bedroom || subject.doll?.id || subject.asset?.id || subject.type;
+    const model = old?.key === key && old.pose === subject.pose ? old.model
+      : subject.bedroom ? bedroomDisplay(subject.bedroom)
+      : subject.doll ? roomDollModel(subject.doll,subject.pose)
       : subject.asset ? photoReliefModel(subject.asset) : Promise.resolve(buildRoomFurniture(subject.type));
+    const latest = {key,pose:subject.pose,model};
+    roomFrames.set(element,latest);
     model.then(result => {
       if (!result || latest !== roomFrames.get(element)) return;
       requestAnimationFrame(() => {
         if (element.isConnected && latest === roomFrames.get(element)) {
-          paint(element,context,result.faces,angle*MathPI/180,elevation ?? result.elevation ?? .22,false,result.view,Boolean(subject.bedroom));
+          const faces = tiltRoomModel(result.faces,subject.tilt);
+          const view = subject.bedroom ? result.view : {...result.view,grounded:true};
+          const camera = elevation ?? result.elevation ?? (subject.doll ? .26+Math.abs(subject.tilt || 0)*.003 : .26);
+          const drawing = paint(element,element.getContext('2d'),faces,angle*MathPI/180,camera,false,view,Boolean(subject.bedroom));
+          if (subject.doll && drawing) {
+            element.dataset.modelTop = drawing.top/element.getBoundingClientRect().height;
+            element.dispatchEvent(new Event('room-model-drawn',{bubbles:true}));
+          }
         }
       });
     }).catch(() => {});
