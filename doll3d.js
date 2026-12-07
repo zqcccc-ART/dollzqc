@@ -228,9 +228,9 @@
     }
   }
 
-  function buildDoll(doll, clothes, garmentOnly = false) {
+  function buildDoll(doll, clothes, garmentOnly = false, savedBody) {
     const s = samples.get(doll.id) || { tone: [139,102,72], width: 1, depth: 1 };
-    const adjust = settings.get(doll.id) || { shape: 'photo', width: 1, depth: 1 };
+    const adjust = savedBody || settings.get(doll.id) || { shape: 'photo', width: 1, depth: 1 };
     const w = s.width * adjust.width;
     const d = s.depth * adjust.depth;
     const tone = s.tone;
@@ -322,6 +322,64 @@
     return shade;
   }
 
+  const depthCanvas = document.createElement('canvas');
+  const depthContext = depthCanvas.getContext('2d');
+  let depthBuffer, depthImage;
+
+  function paintSolidDoll(context, drawn, width, height, density, framing, vertexLight) {
+    const resolution = Math.min(density*1.25,850/Math.max(width,height));
+    const w = Math.max(1,Math.ceil(width*resolution)), h = Math.max(1,Math.ceil(height*resolution));
+    if (!depthImage || depthCanvas.width !== w || depthCanvas.height !== h) {
+      depthCanvas.width = w;
+      depthCanvas.height = h;
+      depthBuffer = new Float32Array(w*h);
+      depthImage = depthContext.createImageData(w,h);
+    }
+    depthBuffer.fill(0);
+    const pixels = depthImage.data;
+    pixels.fill(0);
+    const scale = framing.scale*resolution;
+    const ox = framing.x*resolution, oy = framing.y*resolution;
+    for (const { face,n,a,b,c } of drawn) {
+      const ax=a[0]*scale+ox, ay=a[1]*scale+oy, bx=b[0]*scale+ox, by=b[1]*scale+oy;
+      const cx=c[0]*scale+ox, cy=c[1]*scale+oy;
+      const dx=bx-ax, dy=by-ay, ex=cx-ax, ey=cy-ay;
+      const area=dx*ey-dy*ex;
+      if (Math.abs(area)<.001) continue;
+      const minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))), maxX=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));
+      const minY=Math.max(0,Math.floor(Math.min(ay,by,cy))), maxY=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+      const az=1/(5.5-a[2]), bz=1/(5.5-b[2])-az, cz=1/(5.5-c[2])-az;
+      const flat=clamp(-n[0]*.34+n[1]*.59+n[2]*.68,0,1);
+      const [l0,l1,l2]=face.smooth ? face.smooth.map(vertexLight) : [flat,flat,flat];
+      const mat=materials[face.material] || materials.cotton;
+      const [red,green,blue]=face.color;
+      for (let y=minY;y<=maxY;y++) {
+        const py=y+.5-ay;
+        for (let x=minX;x<=maxX;x++) {
+          const px=x+.5-ax;
+          const u=(px*ey-py*ex)/area, v=(dx*py-dy*px)/area;
+          if (u<-.00001 || v<-.00001 || u+v>1.00001) continue;
+          const pixel=y*w+x;
+          const z=az+u*bz+v*cz;
+          if (z<=depthBuffer[pixel]) continue;
+          depthBuffer[pixel]=z;
+          const light=l0+u*(l1-l0)+v*(l2-l0);
+          const tone=(face.smooth ? .63+light*.47 : .54+light*.52);
+          const spec=light**7*mat.gloss*150;
+          const noise=mat.grain ? (((Math.imul(pixel+749,0x45d9f3b) >>> 16)%21)-10)*mat.grain : 0;
+          const weave=mat.weave && (x%(mat.weave+2)===0 || y%(mat.weave+2)===0) ? -mat.weave*2 : 0;
+          const i=pixel*4;
+          pixels[i]=red*tone+spec+noise+weave;
+          pixels[i+1]=green*tone+spec+noise+weave;
+          pixels[i+2]=blue*tone+spec+noise+weave;
+          pixels[i+3]=255;
+        }
+      }
+    }
+    depthContext.putImageData(depthImage,0,0);
+    context.drawImage(depthCanvas,0,0,width,height);
+  }
+
   function paint(element, context, faces, turn, elevation, itemOnly = false, roomView = null, fitToCanvas = false) {
     const box = element.getBoundingClientRect();
     if (!box.width || !box.height) return;
@@ -374,17 +432,15 @@
       drawn.push({ face,n,a,b,c,z:(a[2]+b[2]+c[2])/3 });
     }
     if (!drawn.length) return;
-    context.save();
+    const framing = { scale:1,x:0,y:0 };
     if (fitToCanvas) {
       const inset = Math.min(20, Math.min(width,height)*.07);
       const fit = Math.min(1,(width-2*inset)/Math.max(1,bounds.right-bounds.left),
         (height-2*inset)/Math.max(1,bounds.bottom-bounds.top));
       const midpointX = (bounds.left+bounds.right)/2;
       const midpointY = (bounds.top+bounds.bottom)/2;
-      context.translate(width/2-midpointX*fit,height/2-midpointY*fit);
-      context.scale(fit,fit);
+      Object.assign(framing,{scale:fit,x:width/2-midpointX*fit,y:height/2-midpointY*fit});
     }
-    drawn.sort((a,b) => a.z-b.z);
     const litNormals = new WeakMap();
     function vertexLight(normal) {
       const cached = litNormals.get(normal);
@@ -396,6 +452,14 @@
       litNormals.set(normal,light);
       return light;
     }
+    if (!roomView && !faces.some(face => face.texture)) {
+      paintSolidDoll(context,drawn,width,height,density,framing,vertexLight);
+      return {project,bounds};
+    }
+    context.save();
+    context.translate(framing.x,framing.y);
+    context.scale(framing.scale,framing.scale);
+    drawn.sort((a,b) => a.z-b.z);
     for (const { face,n,a,b,c } of drawn) {
       if (face.texture) {
         window.photoMesh.paintTexture(context,face,[a,b,c]);
@@ -665,6 +729,99 @@
     }).catch(() => false);
   }
 
+  const packaging = get('studio-packaging');
+  const cabinet = get('studio-cabinet');
+  const cabinetPreview = get('cabinet-preview-panel');
+  let displayedRecord = '';
+  const outfitsOf = record => record.layers?.length ? record.layers.map(item => item.name).join(' ＋ ') : '娃娃外形';
+  const dollForRecord = record => dollProfiles.find(doll => doll.id === record.dollId);
+  const statePhotoRequests = new Map();
+  const previewTokens = new WeakMap();
+
+  function renderSavedDoll(target,record) {
+    const doll = dollForRecord(record);
+    if (!doll) return;
+    const token = {};
+    previewTokens.set(target,token);
+    function drawPreview() {
+      if (previewTokens.get(target) !== token || !target.clientWidth) return;
+      paint(target,target.getContext('2d'),buildDoll(doll,record.layers,false,record.body),
+        record.yaw ?? -.2,record.pitch ?? .1,false,null,true);
+    }
+    requestAnimationFrame(drawPreview);
+    if (record.body?.shape !== 'photo' || cutouts.has(doll.id)) return;
+    if (!statePhotoRequests.has(doll.id)) {
+      statePhotoRequests.set(doll.id,window.photoMesh.prepare(doll).then(result => {
+        cutouts.set(doll.id,result);
+      }).catch(() => {}).finally(() => statePhotoRequests.delete(doll.id)));
+    }
+    void statePhotoRequests.get(doll.id).then(() => requestAnimationFrame(drawPreview));
+  }
+
+  function loadSavedState(record,from) {
+    if (!dollForRecord(record)) return;
+    settings.set(record.dollId,structuredClone(record.body));
+    outfits.set(record.dollId,structuredClone(record.layers));
+    yaw = record.yaw;
+    pitch = record.pitch;
+    editMode.value = 'orbit';
+    workbench.dataset.activeDoll = record.dollId;
+    workbench.dispatchEvent(new Event('dolls-updated'));
+    from.close();
+    note.textContent = `已加载「${record.name}」。`;
+    studio.scrollIntoView({block:'nearest'});
+  }
+
+  function selectCabinetRecord(record) {
+    displayedRecord = record.id;
+    cabinetPreview.hidden = false;
+    get('cabinet-outfit-name').textContent = record.name;
+    get('cabinet-outfit-layers').textContent = outfitsOf(record);
+    for (const button of get('cabinet-items').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed',String(button.dataset.stateId === record.id));
+    }
+    renderSavedDoll(get('cabinet-preview'),record);
+  }
+  async function openCabinet() {
+    await Promise.all([savedStatesReady,profilesReady]);
+    const records = [...stateRecords.values()].filter(dollForRecord).reverse();
+    const shelf = get('cabinet-items');
+    shelf.replaceChildren();
+    cabinetPreview.hidden = true;
+    if (!cabinet.open) cabinet.showModal();
+    if (!records.length) {
+      shelf.textContent = '还没有搭配档案。保存一次试穿状态后，它就会出现在这里。';
+      return;
+    }
+    for (const record of records) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.stateId = record.id;
+      card.textContent = `${record.name} · ${dollForRecord(record).name}`;
+      card.addEventListener('click',() => selectCabinetRecord(record));
+      shelf.append(card);
+    }
+    selectCabinetRecord(records.find(record => record.id === displayedRecord) || records[0]);
+  }
+  get('workbench-cabinet').addEventListener('click',openCabinet);
+  get('cabinet-close').addEventListener('click',() => cabinet.close());
+  get('cabinet-load').addEventListener('click',() => {
+    const record = stateRecords.get(displayedRecord);
+    if (record) loadSavedState(record,cabinet);
+  });
+  get('packaging-close').addEventListener('click',() => packaging.close());
+  get('packaging-view-cabinet').addEventListener('click',() => {
+    packaging.close();
+    void openCabinet();
+  });
+
+  function showPackaging(record,saved) {
+    displayedRecord = record.id;
+    get('packaging-status').textContent = saved ? `「${record.name}」已收进展示柜。` : '这套搭配已放入本次展示柜，刷新后不会保留。';
+    packaging.showModal();
+    renderSavedDoll(get('packaging-preview'),record);
+  }
+
   function renderStates() {
     const list = get('studio-state-list');
     list.replaceChildren();
@@ -682,21 +839,12 @@
       title.textContent = record.name;
       title.title = '双击编辑名字';
       const details = document.createElement('small');
-      details.textContent = record.layers.length ? record.layers.map(garment => garment.name).join(' ＋ ') : '娃娃外形';
+      details.textContent = outfitsOf(record);
       label.append(title,details);
       const load = document.createElement('button');
       load.type = 'button';
       load.textContent = '加载状态';
-      load.addEventListener('click', () => {
-        settings.set(record.dollId,structuredClone(record.body));
-        outfits.set(record.dollId,structuredClone(record.layers));
-        yaw = record.yaw;
-        pitch = record.pitch;
-        editMode.value = 'orbit';
-        select(record.dollId);
-        stateDialog.close();
-        note.textContent = `已加载「${record.name}」。`;
-      });
+      load.addEventListener('click', () => loadSavedState(record,stateDialog));
       const actions = document.createElement('div');
       actions.className = 'studio-history-actions';
       const rename = document.createElement('button');
@@ -779,7 +927,10 @@
     const saved = await writeStudioState('put',state);
     save.disabled = false;
     renderStates();
-    status.textContent = saved ? '状态已保存。' : '状态已在本次使用中保存，刷新后会消失。';
+    if (stateDialog.open) {
+      stateDialog.close();
+      showPackaging(state,saved);
+    }
   });
   if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(canvas);
   else window.addEventListener('resize',redraw);

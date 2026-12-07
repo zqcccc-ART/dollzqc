@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="stylesheet" href="journal.css?v=soft-paper">
+  <link rel="stylesheet" href="journal.css?v=outfit-cabinet">
   <script defer src="journal.js?v=soft-paper"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=soft-plush"></script>
+  <script defer src="doll3d.js?v=outfit-cabinet"></script>
   <script defer src="workbench.js?v=clear-workbench"></script>
   <script defer src="rooms.js?v=clear-workbench"></script>
   <script defer src="personal.js?v=linen-nameplate"></script>
@@ -175,6 +175,9 @@
         <button type="button" class="wardrobe-sticker" id="workbench-wardrobe" aria-label="打开娃衣柜">
           <img src="journal-wardrobe-hanger.png" alt=""><span aria-hidden="true">打开娃衣柜</span>
         </button>
+        <button type="button" class="wardrobe-sticker cabinet-sticker" id="workbench-cabinet" aria-label="打开搭配展示柜">
+          <img src="journal-outfit-cabinet.png" alt=""><span aria-hidden="true">搭配展示柜</span>
+        </button>
         <section class="doll-studio" id="doll-studio" aria-labelledby="doll-studio-title" hidden>
           <div class="doll-studio-header">
             <h2 id="doll-studio-title" tabindex="-1">3D 娃娃试穿</h2>
@@ -223,6 +226,25 @@
     </form>
     <div id="studio-state-list" class="studio-state-list"></div>
     <p id="studio-state-status" role="status"></p>
+  </dialog>
+  <dialog id="studio-packaging" class="doll-capture studio-packaging" aria-labelledby="packaging-title">
+    <header><h2 id="packaging-title">收藏这套搭配</h2><button type="button" id="packaging-close">返回工作台</button></header>
+    <div class="claw-machine" aria-hidden="true">
+      <div class="claw-machine-top"></div><span class="machine-claw"></span>
+      <div class="machine-parcel"><div class="outfit-bag"><canvas id="packaging-preview"></canvas><span></span></div></div>
+      <div class="machine-tray"></div>
+    </div>
+    <p id="packaging-status" role="status"></p>
+    <button type="button" id="packaging-view-cabinet">打开搭配展示柜</button>
+  </dialog>
+  <dialog id="studio-cabinet" class="doll-capture studio-cabinet" aria-labelledby="cabinet-title">
+    <header><h2 id="cabinet-title">搭配展示柜</h2><button type="button" id="cabinet-close">返回工作台</button></header>
+    <div id="cabinet-items" class="cabinet-items"></div>
+    <section id="cabinet-preview-panel" class="cabinet-preview-panel" hidden>
+      <div class="outfit-bag"><canvas id="cabinet-preview" aria-label="已保存的娃娃搭配"></canvas><span aria-hidden="true"></span></div>
+      <div><h3 id="cabinet-outfit-name"></h3><p id="cabinet-outfit-layers"></p>
+      <button type="button" id="cabinet-load">加载到工作台</button></div>
+    </section>
   </dialog>
   <dialog id="garment-finish" class="doll-capture wardrobe-dialog" aria-labelledby="finish-title">
     <header><h2 id="finish-title">完成娃衣</h2><button type="button" id="finish-close">返回</button></header>
