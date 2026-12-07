@@ -809,17 +809,15 @@
     const record = stateRecords.get(displayedRecord);
     if (record) loadSavedState(record,cabinet);
   });
-  get('packaging-close').addEventListener('click',() => packaging.close());
-  get('packaging-view-cabinet').addEventListener('click',() => {
-    packaging.close();
-    void openCabinet();
-  });
-
   function showPackaging(record,saved) {
     displayedRecord = record.id;
+    packaging.hidden = false;
     get('packaging-status').textContent = saved ? `「${record.name}」已收进展示柜。` : '这套搭配已放入本次展示柜，刷新后不会保留。';
-    packaging.showModal();
+    packaging.classList.remove('is-packing');
+    void packaging.offsetWidth;
+    packaging.classList.add('is-packing');
     renderSavedDoll(get('packaging-preview'),record);
+    packaging.scrollIntoView({block:'nearest'});
   }
 
   function renderStates() {
@@ -901,36 +899,35 @@
   }
   get('open-studio-states').addEventListener('click', () => {
     if (!active) return;
-    get('studio-state-name').value = `${active.name} · 试穿状态`;
     get('studio-state-status').textContent = '';
     renderStates();
     stateDialog.showModal();
   });
   get('studio-states-close').addEventListener('click', () => stateDialog.close());
-  get('studio-state-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    const name = get('studio-state-name').value.trim();
-    const status = get('studio-state-status');
-    if (!active || !name) {
-      status.textContent = '请填写状态名称。';
-      return;
-    }
+  const saveOutfit = get('save-studio-outfit');
+  saveOutfit.addEventListener('click', async () => {
+    if (!active || saveOutfit.disabled) return;
+    const namePrefix = active.name.slice(0,26) + ' · 试穿搭配 ';
     const state = {
       id:crypto.randomUUID?.() || 'studio-' + Date.now() + '-' + Math.random(),
-      name,dollId:active.id,body:structuredClone(settings.get(active.id)),
+      dollId:active.id,body:structuredClone(settings.get(active.id)),
       layers:structuredClone(layersFor(active.id)),yaw,pitch
     };
-    const save = event.currentTarget.querySelector('button[type="submit"]');
-    save.disabled = true;
+    saveOutfit.disabled = true;
     await savedStatesReady;
+    if (!dollForRecord(state)) {
+      saveOutfit.disabled = false;
+      return;
+    }
+    const names = new Set([...stateRecords.values()].filter(record => record.dollId === state.dollId).map(record => record.name));
+    let number = names.size + 1;
+    while (names.has(namePrefix + number)) number++;
+    state.name = namePrefix + number;
     stateRecords.set(state.id,state);
     const saved = await writeStudioState('put',state);
-    save.disabled = false;
-    renderStates();
-    if (stateDialog.open) {
-      stateDialog.close();
-      showPackaging(state,saved);
-    }
+    saveOutfit.disabled = false;
+    if (stateDialog.open) renderStates();
+    if (dollForRecord(state)) showPackaging(state,saved);
   });
   if ('ResizeObserver' in window) new ResizeObserver(redraw).observe(canvas);
   else window.addEventListener('resize',redraw);
