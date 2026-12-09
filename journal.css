@@ -2815,3 +2815,30 @@ body.intro-running { overflow: hidden; }
 }@media(max-width:650px) {
   .open .leaf { padding-top: 24px; }
 }
+/* Small handmade differences keep the chapter slips from looking typeset. */
+.main-bookmarks button:nth-child(1) {
+  height: 73px; --paper-angle: -2.5deg;
+  border-radius: 4px 2px 3px 1px;
+  clip-path: polygon(1% 1%,98% 0,100% 97%,97% 100%,2% 99%,0 96%);
+}
+.main-bookmarks button:nth-child(2) {
+  height: 86px; flex-basis: clamp(57px,5.7vw,72px);
+  --paper-angle: 1.4deg; border-radius: 2px 5px 2px 3px;
+  clip-path: polygon(0 1%,98% 0,100% 3%,99% 99%,62% 100%,1% 98%);
+}
+.main-bookmarks button:nth-child(3) {
+  height: 77px; flex-basis: clamp(51px,5.1vw,65px);
+  --paper-angle: -1.1deg; border-radius: 3px 1px 4px 2px;
+  clip-path: polygon(2% 0,100% 1%,98% 99%,42% 100%,0 98%,1% 35%);
+}
+.main-bookmarks button.workshop-link {
+  height: 82px; --paper-angle: 2.2deg;
+  border-radius: 2px 4px 1px 3px;
+  clip-path: polygon(0 2%,97% 0,100% 3%,99% 98%,96% 100%,1% 99%);
+}
+@media(max-width:650px) {
+  .main-bookmarks button:nth-child(1) { height: 58px; }
+  .main-bookmarks button:nth-child(2) { height: 66px; flex-basis: 46px; }
+  .main-bookmarks button:nth-child(3) { height: 60px; flex-basis: 42px; }
+  .main-bookmarks button.workshop-link { height: 63px; }
+}
