@@ -6,16 +6,22 @@
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-leather-linen.webp" fetchpriority="high">
-  <link rel="stylesheet" href="journal.css?v=paper-labels">
+  <link rel="stylesheet" href="journal.css?v=yarn-intro">
   <script defer src="journal.js?v=fast-images"></script>
   <script defer src="photo-mesh.js"></script>
   <script defer src="doll3d.js?v=fast-images"></script>
   <script defer src="workbench.js?v=fast-images"></script>
   <script defer src="rooms.js?v=fast-images"></script>
   <script defer src="personal.js?v=fast-images"></script>
-  <script defer src="atmosphere.js?v=fast-images"></script>
+  <script defer src="atmosphere.js?v=yarn-intro"></script>
 </head>
 <body>
+  <section id="yarn-intro" class="yarn-intro" aria-label="The doll's notebook 毛线开场" tabindex="-1" hidden>
+    <div class="yarn-intro-wash" aria-hidden="true"></div>
+    <img id="yarn-intro-title" data-src="journal-yarn-title.webp" alt="The doll's notebook" draggable="false">
+    <canvas id="yarn-intro-thread" aria-hidden="true"></canvas>
+    <button type="button" id="yarn-intro-skip">跳过开场</button>
+  </section>
   <main class="desk">
     <header class="masthead">doll的手账</header>
     <button class="desk-record" id="record-player" type="button" aria-label="背景音乐" aria-pressed="false" title="播放背景音乐">
@@ -52,6 +58,7 @@
         <div class="cover">
           <button class="cover-face" id="openBook" type="button" aria-label="翻开手账">
             <img class="cover-photo" src="journal-leather-linen.webp" fetchpriority="high" decoding="async" alt="">
+            <span class="cover-yarn-anchor" aria-hidden="true"></span>
           </button>
           <button class="cover-nameplate" id="cover-nameplate" type="button" aria-label="编辑封面姓名" title="点击编辑封面姓名">写上名字</button>
         </div>

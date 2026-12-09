@@ -507,6 +507,7 @@ body { font-family: var(--journal-reading); }
 :root {
   --journal-hand: "ChillZhuo", KaiTi, "楷体", cursive;
   --journal-reading: "ChillZhuo", KaiTi, "楷体", serif;
+  font-synthesis: none;
 }
 .masthead { letter-spacing: .07em; }
 
@@ -852,7 +853,10 @@ body { font-family: var(--journal-reading); }
 
 
 /* A heavier pen for headings and a translucent swipe of yellow marker. */
-.open .leaf h1,.open .leaf h2,.open .leaf h3,.chapter-list button { font-weight: 700; }
+.open .leaf h1,.open .leaf h2,.open .leaf h3,.chapter-list button {
+  font-weight: 400;
+  text-shadow: .35px 0 currentColor,-.35px 0 currentColor,0 .35px currentColor,0 -.35px currentColor;
+}
 .open .leaf h1,.open .leaf h2 { color: #543626; }
 .ink-marker,.chapter-list .workshop-link .section-label {
   padding-inline: .12em;
@@ -2551,3 +2555,28 @@ body { font-family: var(--journal-reading); }
   .angle-book-body { transform: none; transition: none; }
   .desk-record[aria-pressed="true"] { outline: 2px solid #ae7645; outline-offset: 3px; }
 }
+
+/* The opening yarn connects the embroidered title to the real cover knot. */
+.yarn-intro {
+  position: fixed; inset: 0; z-index: 1100; isolation: isolate;
+  display: grid; place-items: center; overflow: hidden; touch-action: none;
+}
+.yarn-intro-wash {
+  position: absolute; inset: 0; background: #f1ebdff5;
+  opacity: var(--intro-wash,1); pointer-events: none;
+}
+#yarn-intro-title {
+  position: relative; z-index: 1; display: block;
+  width: min(88vw,1040px); height: auto;
+  opacity: 0; transform-origin: right center; pointer-events: none;
+  filter: drop-shadow(0 4px 3px #8f744728);
+}
+#yarn-intro-thread { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#yarn-intro-skip {
+  position: absolute; z-index: 3; right: max(18px,env(safe-area-inset-right)); bottom: max(22px,env(safe-area-inset-bottom));
+  padding: 8px 13px; border: 1px solid #a9916c70; border-radius: 4px;
+  background: #fff8e9d9; color: #725739; font: 1rem var(--journal-hand);
+}
+body.intro-running { overflow: hidden; }
+.cover-yarn-anchor { position: absolute; left: 78%; top: 10.5%; width: 1px; height: 1px; pointer-events: none; }
+.yarn-intro-wash { background: radial-gradient(ellipse at 50% 48%,#d8c1a0,#e9ddc9 58%,#f1ebdf 100%); }

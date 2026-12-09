@@ -267,3 +267,171 @@
     }
   };
 })();
+
+(() => {
+  const intro = document.getElementById('yarn-intro');
+  const title = document.getElementById('yarn-intro-title');
+  const canvas = document.getElementById('yarn-intro-thread');
+  const skip = document.getElementById('yarn-intro-skip');
+  const desk = document.querySelector('.desk');
+  const anchor = document.querySelector('.cover-yarn-anchor');
+  const cover = document.querySelector('.cover-photo');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const seenKey = 'doll-journal-yarn-intro-v1';
+  let seen = false;
+  try { seen = sessionStorage.getItem(seenKey) === 'done'; } catch {}
+  if (seen || motion.matches || location.hash || !anchor) return;
+  let running = false;
+  let frame = 0;
+  let start = 0;
+  let previousFocus;
+  const ease = value => {
+    const t = Math.max(0,Math.min(1,value));
+    return t*t*(3-2*t);
+  };
+  const mix = (a,b,t) => a+(b-a)*t;
+  function markSeen() {
+    try { sessionStorage.setItem(seenKey,'done'); } catch {}
+  }
+  function finish(restoreFocus = false) {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(frame);
+    intro.hidden = true;
+    desk.inert = false;
+    document.body.classList.remove('intro-running');
+    markSeen();
+    if (restoreFocus) {
+      const target = previousFocus && previousFocus !== document.body ? previousFocus : document.getElementById('openBook');
+      target?.focus({preventScroll:true});
+    }
+  }
+  skip.addEventListener('click',() => finish(true));
+  intro.addEventListener('keydown',event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      finish(true);
+    }
+  });
+  window.addEventListener('hashchange',() => { if (location.hash) finish(); });
+  window.addEventListener('pagehide',() => finish());
+  motion.addEventListener('change',() => { if (motion.matches) finish(); });
+
+  function thread(context,points,opacity = 1) {
+    if (points.length < 2 || opacity <= 0) return;
+    context.save();
+    context.globalAlpha = opacity;
+    context.lineCap = context.lineJoin = 'round';
+    const path = new Path2D();
+    path.moveTo(...points[0]);
+    for (const point of points.slice(1)) path.lineTo(...point);
+    context.shadowColor = '#5f43264d';
+    context.shadowBlur = 3;
+    context.shadowOffsetY = 2;
+    context.strokeStyle = '#b79a69';
+    context.lineWidth = 6;
+    context.stroke(path);
+    context.shadowColor = 'transparent';
+    context.strokeStyle = '#e8d3a8';
+    context.lineWidth = 4.5;
+    context.stroke(path);
+    context.strokeStyle = '#fff4d5';
+    context.lineWidth = 2;
+    context.setLineDash([1.2,3.1]);
+    context.lineDashOffset = -performance.now()/130;
+    context.stroke(path);
+    context.restore();
+  }
+  function curve(a,b,c,d,t) {
+    const inv = 1-t;
+    return [0,1].map(axis => inv**3*a[axis]+3*inv*inv*t*b[axis]+3*inv*t*t*c[axis]+t**3*d[axis]);
+  }
+  function animate(now) {
+    if (!running) return;
+    const time = now-start;
+    if (time >= 5200) { finish(true); return; }
+    const width = innerWidth, height = innerHeight;
+    const density = Math.min(devicePixelRatio || 1,2);
+    if (canvas.width !== Math.round(width*density) || canvas.height !== Math.round(height*density)) {
+      canvas.width = Math.round(width*density);
+      canvas.height = Math.round(height*density);
+    }
+    const context = canvas.getContext('2d');
+    if (!context) { finish(true); return; }
+    context.setTransform(density,0,0,density,0,0);
+    context.clearRect(0,0,width,height);
+    const reveal = ease(time/1800);
+    const unwind = ease((time-2200)/900);
+    const travel = ease((time-3000)/1450);
+    title.style.opacity = String(ease(time/350)*(1-unwind));
+    title.style.clipPath = 'inset(0 '+((1-reveal)*100)+'% 0 0)';
+    title.style.transform = 'translateY('+(-unwind*12)+'px) scale('+(1-unwind*.1)+')';
+    const wash = 1-ease((time-2600)/1800);
+    intro.style.setProperty('--intro-wash',wash);
+    const box = title.getBoundingClientRect();
+    const knot = anchor.getBoundingClientRect();
+    const book = cover.getBoundingClientRect();
+    const target = [knot.left,knot.top];
+    if (time < 3000) {
+      intro.dataset.phase = time < 2200 ? 'lettering' : 'unwinding';
+      const startX = mix(box.left,box.right,unwind);
+      const endX = mix(box.left,box.right,reveal);
+      const y = box.top+box.height*.80;
+      const points = Array.from({length:95},(_,i) => {
+        const p = i/94;
+        return [mix(startX,endX,p),y+Math.sin(p*Math.PI*3)*7*(1-p)+Math.sin(p*Math.PI*11)*2];
+      });
+      thread(context,points,ease(time/450));
+    } else {
+      intro.dataset.phase = travel < .95 ? 'travelling' : 'tying';
+      const source = [box.right-12,box.top+box.height*.8];
+      const controlA = [Math.min(width-20,source[0]+35),Math.min(height*.83,source[1]+height*.24)];
+      const controlB = [Math.max(20,book.left+book.width*.25),Math.min(height*.82,book.top+book.height*.64)];
+      const head = Math.min(1,travel*1.25);
+      const tail = Math.max(0,head-.48*(1-ease((time-4000)/700)));
+      const rope = Array.from({length:100},(_,i)=>curve(source,controlA,controlB,target,mix(tail,head,i/99)));
+      thread(context,rope,1-ease((time-4480)/500));
+    }
+    if (time > 4200) {
+      intro.dataset.phase = 'tying';
+      const tying = ease((time-4200)/650);
+      const size = Math.min(70,book.width*.15);
+      const loopHeight = Math.min(35,book.height*.045);
+      const loops = [];
+      for (let i=0;i<=Math.round(160*tying);i++) {
+        const a=i/160*Math.PI*2;
+        loops.push([target[0]+Math.sin(a)*size,target[1]-Math.sin(a*2)*loopHeight]);
+      }
+      const fade = 1-ease((time-4900)/300);
+      thread(context,loops,fade);
+      if (tying > .7) {
+        for (const side of [-1,1]) {
+          const points = Array.from({length:30},(_,i)=>{
+            const p=i/29;
+            return [target[0]+side*size*.43*p+Math.sin(p*4)*size*.12,target[1]+loopHeight*2.3*p];
+          });
+          thread(context,points,ease((tying-.7)/.3)*fade);
+        }
+      }
+    }
+    frame = requestAnimationFrame(animate);
+  }
+
+  async function begin() {
+    title.src = title.dataset.src;
+    try {
+      await Promise.race([Promise.all([title.decode(),cover.decode()]),
+        new Promise((_,reject)=>setTimeout(()=>reject(Error('Intro image unavailable')),4500))]);
+    } catch { return; }
+    if (motion.matches || location.hash || journal.classList.contains('open')) return;
+    previousFocus = document.activeElement;
+    running = true;
+    start = performance.now();
+    intro.hidden = false;
+    desk.inert = true;
+    document.body.classList.add('intro-running');
+    skip.focus({preventScroll:true});
+    frame = requestAnimationFrame(animate);
+  }
+  void begin();
+})();
