@@ -2003,7 +2003,7 @@ body { font-family: var(--journal-reading); }
 /* The permanent page-edge indexes have room for larger handwritten labels. */
 .open .tabs {
   --edge-tab-width: clamp(79px,8.6vw,121px);
-  inset: clamp(66px,21%,143px) min(-24px, calc(var(--side) - var(--edge-tab-width) - 7px)) auto auto;
+  inset: clamp(66px,21%,143px) min(-42px, calc(var(--side) - var(--edge-tab-width) - 31px)) auto auto;
   gap: 13px;
 }
 .open .tabs button {
@@ -2017,14 +2017,14 @@ body { font-family: var(--journal-reading); }
 @media(min-width:651px) {
   .open .leaf.right { padding-right: clamp(44px,5.4vw,76px); }
   .desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) {
-    width: min(calc(100vw - 108px),178svh,1520px);
+    width: min(calc(100vw - 150px),178svh,1520px);
   }
 }
 @media(max-width:650px) {
   .open .tabs { --edge-tab-width: 58px; top: 25%; gap: 11px; }
   .open .tabs button { min-height: 43px; padding: 5px 3px; font-size: 1.27rem; }
   .desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) {
-    width: min(calc(100vw - 76px),570px); margin-inline-end: 42px;
+    width: min(calc(100vw - 100px),570px); margin-inline-end: 54px;
   }
   .journal.open:has(.tabs:not([hidden])) .leaf { padding-right: 25px; }
 }
