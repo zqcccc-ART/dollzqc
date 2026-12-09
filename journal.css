@@ -2717,3 +2717,38 @@ body.intro-running { overflow: hidden; }
   .sewing-tools button[data-tool] { transform: none; }
   .sewing-tools .tool-label { font-size: 14px; }
 }
+/* Keep paper indexes seated on the book and reveal tool captions on demand. */
+.main-bookmarks { top: -23px; }
+.sewing-tools button[data-tool] {
+  transition: transform .22s ease,filter .22s ease;
+}
+.sewing-tools .tool-label {
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .18s ease,transform .18s ease;
+}
+.sewing-tools button[data-tool]:is(:hover,:focus-visible) {
+  transform: translateY(-6px) rotate(0deg) scale(1.04);
+}
+.sewing-tools button[data-tool]:is(:hover,:focus-visible) .tool-label {
+  opacity: 1; transform: translateY(0);
+}
+.sewing-tools button[data-tool]:is(:hover,:focus-visible) .tool-art {
+  filter: drop-shadow(2px 7px 4px #5f432e55);
+}
+.workbench-storage .wardrobe-sticker span,.doll-file-add .doll-pouch-label {
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .18s ease,transform .18s ease;
+}
+.workbench-storage .wardrobe-sticker:is(:hover,:focus-visible) span,
+.doll-file-add:is(:hover,:focus-visible) .doll-pouch-label {
+  opacity: 1; transform: translateY(0);
+}
+@media(max-width:650px) {
+  .main-bookmarks { top: -16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sewing-tools button[data-tool],.sewing-tools .tool-label,
+  .workbench-storage .wardrobe-sticker span,.doll-file-add .doll-pouch-label { transition: none; }
+}@media(max-width:650px) {
+  .open .leaf { padding-top: 38px; }
+}

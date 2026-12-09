@@ -453,7 +453,8 @@
     if (!drawn.length) return;
     const framing = { scale:1,x:0,y:0 };
     if (fitToCanvas || grounded) {
-      const inset = Math.min(20, Math.min(width,height)*.07);
+      const inset = grounded ? Math.min(8,Math.min(width,height)*.025)
+        : Math.min(20,Math.min(width,height)*.07);
       const fit = Math.min(1,(width-2*inset)/Math.max(1,bounds.right-bounds.left),
         (height-2*inset)/Math.max(1,bounds.bottom-bounds.top));
       const midpointX = (bounds.left+bounds.right)/2;

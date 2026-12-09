@@ -289,7 +289,7 @@
     const box = stage.getBoundingClientRect();
     return {
       x: Math.max(8,Math.min(92,(x-box.left)/box.width*100)),
-      y: Math.max(floorStart(),Math.min(96,(y-box.top)/box.height*100))
+      y: Math.max(floorStart(),Math.min(99,(y-box.top)/box.height*100))
     };
   }
   function focusSelected() {
@@ -350,7 +350,7 @@
     delete item.supportId;
     delete item.seat;
     item.x = Math.max(8,Math.min(92,host.x+9));
-    item.y = Math.min(96,host.y+9);
+    item.y = Math.min(99,host.y+9);
   }
   function clearDropTarget() {
     objects.querySelector('.room-drop-target')?.classList.remove('room-drop-target');
@@ -497,7 +497,7 @@
     const wasAttached = Boolean(hostOf(item));
     detachDoll(item);
     item.x = Math.max(8,Math.min(92,item.x+step[0]));
-    item.y = Math.max(floorStart(),Math.min(96,item.y+step[1]));
+    item.y = Math.max(floorStart(),Math.min(99,item.y+step[1]));
     if (wasAttached) {
       render();
       focusSelected();
