@@ -2787,7 +2787,7 @@ body.intro-running { overflow: hidden; }
 }
 /* Slim chapter bookmarks begin at the left edge of the paper. */
 .main-bookmarks {
-  inset-inline: calc(var(--side) + 8px) auto;
+  inset-inline: auto calc(var(--side) + 12px);
   top: -62px; width: max-content; gap: 12px;
   justify-content: flex-start; align-items: end;
 }
@@ -2804,7 +2804,7 @@ body.intro-running { overflow: hidden; }
 .main-bookmarks button.workshop-link { --paper-angle: 1deg; }
 @media(max-width:650px) {
   .main-bookmarks:not(.contents-bookmark) {
-    inset-inline: calc(var(--side) + 4px) auto;
+    inset-inline: auto calc(var(--side) + 7px);
     top: -49px; width: max-content; gap: 5px;
   }
   .main-bookmarks button,.main-bookmarks button.workshop-link {
