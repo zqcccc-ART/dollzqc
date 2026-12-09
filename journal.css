@@ -1224,18 +1224,22 @@ body { font-family: var(--journal-reading); }
 #spread[data-collection-editor="true"] > .page-zipper { display: none; }
 #spread[data-collection-editor="true"] > .leaf.left {
   display: grid; grid-template-rows: auto auto minmax(0,1fr) auto;
-  gap: clamp(5px,1.3svh,12px); align-items: start;
+  gap: clamp(7px,1.6svh,15px); align-items: start;
+  padding-left: clamp(26px,3vw,43px);
 }
 #spread[data-collection-editor="true"] > .leaf h1,
 #spread[data-collection-editor="true"] > .leaf h2 {
   margin: 0; font-size: clamp(23px,min(3vw,4.7svh),38px);
 }
 #spread[data-collection-editor="true"] .record-photo {
-  height: 100%; min-height: 0; max-width: 100%; width: min(90%,330px);
-  margin: 0; aspect-ratio: auto; transform: none; overflow: hidden;
-  padding: 7px 7px 13px;
+  height: calc(100% - 14px); min-height: 0; max-width: min(calc(100% - 18px),330px); width: auto;
+  margin: 7px 0 7px 3px; aspect-ratio: .86; justify-self: start; transform: rotate(-3deg); overflow: hidden;
+  padding: 6px 6px 16px;
 }
-#spread[data-collection-editor="true"] .record-photo img { object-fit: contain; }
+#spread[data-collection-editor="true"] .record-photo img { object-fit: cover; }
+#spread[data-collection-editor="true"] > .leaf.left > .record-button {
+  justify-self: start; width: auto;
+}
 #spread[data-collection-editor="true"] > .leaf.right {
   display: grid; grid-template-rows: auto minmax(0,1fr);
   align-content: start; gap: 9px;
