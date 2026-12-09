@@ -277,7 +277,7 @@
   const anchor = document.querySelector('.cover-yarn-anchor');
   const cover = document.querySelector('.cover-photo');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const seenKey = 'doll-journal-yarn-intro-v1';
+  const seenKey = 'doll-journal-yarn-intro-v2';
   let seen = false;
   try { seen = sessionStorage.getItem(seenKey) === 'done'; } catch {}
   if (seen || motion.matches || location.hash || !anchor) return;
@@ -285,6 +285,7 @@
   let frame = 0;
   let start = 0;
   let previousFocus;
+  let deadline = 0;
   const ease = value => {
     const t = Math.max(0,Math.min(1,value));
     return t*t*(3-2*t);
@@ -297,6 +298,7 @@
     if (!running) return;
     running = false;
     cancelAnimationFrame(frame);
+    clearTimeout(deadline);
     intro.hidden = true;
     desk.inert = false;
     document.body.classList.remove('intro-running');
@@ -325,21 +327,46 @@
     const path = new Path2D();
     path.moveTo(...points[0]);
     for (const point of points.slice(1)) path.lineTo(...point);
-    context.shadowColor = '#5f43264d';
-    context.shadowBlur = 3;
-    context.shadowOffsetY = 2;
-    context.strokeStyle = '#b79a69';
-    context.lineWidth = 6;
+    context.shadowColor = '#483c2d33';
+    context.shadowBlur = 1.5;
+    context.shadowOffsetY = 1;
+    context.strokeStyle = '#a49272';
+    context.lineWidth = 4.3;
     context.stroke(path);
     context.shadowColor = 'transparent';
-    context.strokeStyle = '#e8d3a8';
-    context.lineWidth = 4.5;
-    context.stroke(path);
-    context.strokeStyle = '#fff4d5';
-    context.lineWidth = 2;
-    context.setLineDash([1.2,3.1]);
-    context.lineDashOffset = -performance.now()/130;
-    context.stroke(path);
+    let distance = 0;
+    const samples = points.map(([x,y],index) => {
+      const previous = points[Math.max(0,index-1)];
+      const next = points[Math.min(points.length-1,index+1)];
+      const dx = next[0]-previous[0],dy = next[1]-previous[1];
+      const length = Math.max(.01,Math.hypot(dx,dy));
+      if (index) distance += Math.hypot(x-previous[0],y-previous[1]);
+      return {x,y,nx:-dy/length,ny:dx/length,distance};
+    });
+    for (let strand=0;strand<3;strand++) {
+      const plait = new Path2D();
+      samples.forEach((point,index) => {
+        const offset = Math.sin(point.distance*.58+strand*Math.PI*2/3)*1.25;
+        const x = point.x+point.nx*offset,y = point.y+point.ny*offset;
+        if (!index) plait.moveTo(x,y);
+        else plait.lineTo(x,y);
+      });
+      context.strokeStyle = ['#c5b48f','#dbc9a3','#b19d79'][strand];
+      context.lineWidth = 1.5;
+      context.stroke(plait);
+    }
+    const fibers = new Path2D();
+    samples.forEach((point,index) => {
+      if (index%3) return;
+      const direction = index%2 ? -1 : 1;
+      const reach = 2.2+Math.sin(index*4.7)*1.3;
+      fibers.moveTo(point.x+point.nx*direction,point.y+point.ny*direction);
+      fibers.quadraticCurveTo(point.x+point.nx*direction*reach-1,point.y+point.ny*direction*reach,
+        point.x+point.nx*direction*(reach+1.6)-1.5,point.y+point.ny*direction*(reach+1.6)-1);
+    });
+    context.strokeStyle = '#d8cbb08c';
+    context.lineWidth = .45;
+    context.stroke(fibers);
     context.restore();
   }
   function curve(a,b,c,d,t) {
@@ -363,9 +390,8 @@
     const reveal = ease(time/1800);
     const unwind = ease((time-2200)/900);
     const travel = ease((time-3000)/1450);
-    title.style.opacity = String(ease(time/350)*(1-unwind));
-    title.style.clipPath = 'inset(0 '+((1-reveal)*100)+'% 0 0)';
-    title.style.transform = 'translateY('+(-unwind*12)+'px) scale('+(1-unwind*.1)+')';
+    title.style.opacity = String(ease(time/350)*(1-ease((time-2780)/250)));
+    title.style.clipPath = 'inset(0 '+((1-reveal)*100)+'% 0 '+unwind*100+'%)';
     const wash = 1-ease((time-2600)/1800);
     intro.style.setProperty('--intro-wash',wash);
     const box = title.getBoundingClientRect();
@@ -374,17 +400,18 @@
     const target = [knot.left,knot.top];
     if (time < 3000) {
       intro.dataset.phase = time < 2200 ? 'lettering' : 'unwinding';
-      const startX = mix(box.left,box.right,unwind);
-      const endX = mix(box.left,box.right,reveal);
-      const y = box.top+box.height*.80;
-      const points = Array.from({length:95},(_,i) => {
-        const p = i/94;
-        return [mix(startX,endX,p),y+Math.sin(p*Math.PI*3)*7*(1-p)+Math.sin(p*Math.PI*11)*2];
-      });
-      thread(context,points,ease(time/450));
+      if (time > 2200) {
+        const tail = [box.right-box.width*.015,box.top+box.height*.70];
+        const length = 25*ease((time-2200)/700);
+        const points = Array.from({length:45},(_,i) => {
+          const p = i/44;
+          return [tail[0]+Math.sin(p*Math.PI*.8)*length*.55,tail[1]+length*p];
+        });
+        thread(context,points,ease((time-2200)/650));
+      }
     } else {
       intro.dataset.phase = travel < .95 ? 'travelling' : 'tying';
-      const source = [box.right-12,box.top+box.height*.8];
+      const source = [box.right-box.width*.015,box.top+box.height*.70+25];
       const controlA = [Math.min(width-20,source[0]+35),Math.min(height*.83,source[1]+height*.24)];
       const controlB = [Math.max(20,book.left+book.width*.25),Math.min(height*.82,book.top+book.height*.64)];
       const head = Math.min(1,travel*1.25);
@@ -395,12 +422,16 @@
     if (time > 4200) {
       intro.dataset.phase = 'tying';
       const tying = ease((time-4200)/650);
-      const size = Math.min(70,book.width*.15);
-      const loopHeight = Math.min(35,book.height*.045);
+      const size = book.width*.15;
+      const loopHeight = book.height*.085;
       const loops = [];
+      const bow = [
+        [target,[target[0]-size*1.8,target[1]-loopHeight*1.9],[target[0]-size*2,target[1]+loopHeight*.35],target],
+        [target,[target[0]+size*1.65,target[1]-loopHeight*1.5],[target[0]+size*1.8,target[1]+loopHeight*.65],target]
+      ];
       for (let i=0;i<=Math.round(160*tying);i++) {
-        const a=i/160*Math.PI*2;
-        loops.push([target[0]+Math.sin(a)*size,target[1]-Math.sin(a*2)*loopHeight]);
+        const half = Math.min(1,Math.floor(i/80));
+        loops.push(curve(...bow[half],Math.min(1,(i-half*80)/80)));
       }
       const fade = 1-ease((time-4900)/300);
       thread(context,loops,fade);
@@ -431,6 +462,7 @@
     desk.inert = true;
     document.body.classList.add('intro-running');
     skip.focus({preventScroll:true});
+    deadline = setTimeout(() => finish(true),6000);
     frame = requestAnimationFrame(animate);
   }
   void begin();

@@ -49,8 +49,9 @@
   }
 
   function refreshDolls() {
-    const selected = dollProfiles.find(doll => doll.id === workbench.dataset.activeDoll);
-    selection.replaceChildren(...(selected ? [new Option(selected.name, selected.id)] : []));
+    const selectedId = workbench.dataset.activeDoll || selection.value;
+    selection.replaceChildren(...dollProfiles.map(doll => new Option(doll.name, doll.id)));
+    if (dollProfiles.some(doll => doll.id === selectedId)) selection.value = selectedId;
   }
 
   function openDesign(fresh = false) {
@@ -67,9 +68,13 @@
       get('design-drawing').hidden = true;
       get('design-words').hidden = false;
     }
-    const texture = paperArt.cloneNode();
-    texture.className = 'design-paper-texture';
-    if (!dialog.querySelector('.design-paper-texture')) dialog.prepend(texture);
+    if (!dialog.querySelector('.design-paper-texture')) {
+      const texture = document.createElement('img');
+      texture.src = document.querySelector('.spread-paper-grain').src;
+      texture.alt = '';
+      texture.className = 'design-paper-texture';
+      dialog.prepend(texture);
+    }
     get('design-status').textContent = '';
     dialog.showModal();
   }
