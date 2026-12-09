@@ -118,14 +118,17 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
   const range = () => Math.max(0,leaf.scrollHeight-leaf.clientHeight);
   function sync() {
     const max = range();
+    const nativeScroll = spread.dataset.collectionEditor === 'true';
+    leaf.classList.toggle('zipper-page',!nativeScroll);
     // Rotated stickers and rounding can extend past the page by a few pixels.
-    zipper.hidden = !leaf.clientHeight || max < 24;
+    zipper.hidden = nativeScroll || !leaf.clientHeight || max < 24;
     const position = inset + (max ? leaf.scrollTop/max : 0) * Math.max(0,zipper.clientHeight-2*inset);
     zipper.style.setProperty('--zip-position',`${position}px`);
     pull.setAttribute('aria-valuemax',String(max));
     pull.setAttribute('aria-valuenow',String(Math.round(Math.max(0,Math.min(max,leaf.scrollTop)))));
   }
   leaf.addEventListener('scroll',sync,{passive:true});
+  spread.addEventListener('journal-page-rendered',sync);
   leaf.addEventListener('load',sync,true);
   leaf.addEventListener('toggle',sync,true);
   void document.fonts?.ready.then(sync);
@@ -679,6 +682,7 @@ function updateIndexes() {
 
 function render() {
   const chapter = chapters[current];
+  spread.dataset.collectionEditor = String(chapter.tab === '收藏' && editingEntry !== null);
   updateEditorPhoto = null;
   if (editingEntry !== null) {
     renderRecordEditor(chapter, editingEntry);
@@ -718,6 +722,7 @@ function render() {
   pageNumber.textContent = editingEntry === null ? `${current + 1} / ${chapters.length}` : `${chapter.tab}编辑`;
   previous.disabled = current === 0;
   next.disabled = current === chapters.length - 1;
+  spread.dispatchEvent(new Event('journal-page-rendered'));
 }
 
 function setPocket(open) {

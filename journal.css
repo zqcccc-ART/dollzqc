@@ -1221,6 +1221,7 @@ body { font-family: var(--journal-reading); }
 .zipper-pull:active { background: #c47683; }
 .zipper-pull:focus-visible { outline: 2px solid #67452d; outline-offset: 2px; }
 [hidden].page-zipper { display: none; }
+#spread[data-collection-editor="true"] > .page-zipper { display: none; }
 .workshop-stickers { margin-inline-start: 0; }
 /* Both die-cut stickers use the same hover label and treatment. */
 .workshop-stickers .workbench-sticker span {
