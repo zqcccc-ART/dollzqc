@@ -1242,9 +1242,13 @@ body { font-family: var(--journal-reading); }
 }
 #spread[data-collection-editor="true"] .record-form {
   min-height: 0; grid-template-rows: auto minmax(72px,1fr) auto auto;
+  width: 100%; justify-self: stretch; align-self: stretch;
   align-content: start; gap: 7px;
 }
-#spread[data-collection-editor="true"] .record-form label { min-height: 0; }
+#spread[data-collection-editor="true"] .record-form label { min-height: 0; align-content: start; }
+#spread[data-collection-editor="true"] .record-form label:nth-child(2) {
+  grid-template-rows: auto minmax(0,1fr); align-content: stretch;
+}
 #spread[data-collection-editor="true"] .record-form textarea { min-height: 0; resize: none; }
 @media(max-width:650px) {
   #spread[data-collection-editor="true"][data-mobile-leaf="right"] > .leaf.left,
