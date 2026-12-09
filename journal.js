@@ -120,7 +120,7 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
     const nativeScroll = spread.dataset.collectionEditor === 'true';
     leaf.classList.toggle('ribbon-page',!nativeScroll);
     // Rotated stickers and rounding can extend past the page by a few pixels.
-    ribbon.hidden = nativeScroll || !leaf.clientHeight || max < 24;
+    ribbon.hidden = spread.dataset.frontPage === 'true' || nativeScroll || !leaf.clientHeight || max < 24;
     const position = inset + (max ? leaf.scrollTop/max : 0) * Math.max(0,ribbon.clientHeight-2*inset);
     ribbon.style.setProperty('--ribbon-position',`${position}px`);
     pull.setAttribute('aria-valuemax',String(max));
@@ -681,6 +681,7 @@ function updateIndexes() {
 
 function render() {
   const chapter = chapters[current];
+  spread.dataset.frontPage = String(chapter.tab === '目录');
   spread.dataset.collectionEditor = String(chapter.tab === '收藏' && editingEntry !== null);
   updateEditorPhoto = null;
   if (editingEntry !== null) {

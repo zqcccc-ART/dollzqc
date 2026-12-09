@@ -2752,3 +2752,36 @@ body.intro-running { overflow: hidden; }
 }@media(max-width:650px) {
   .open .leaf { padding-top: 38px; }
 }
+/* Seat all chapter tabs along the page edge instead of lowering them onto the page. */
+.main-bookmarks {
+  top: -45px; right: calc(var(--side) + 12px); left: auto;
+}
+.main-bookmarks button.workshop-link { margin-inline-end: 0; --bookmark-rise: 0px; }
+#spread[data-front-page="true"] > .page-ribbon { display: none; }
+
+/* A punched, torn-edge grid-paper slip, with the desk visible through the holes. */
+.workbench-making-note {
+  position: relative; isolation: isolate; border: 0; border-radius: 0;
+  padding: 27px 26px 27px 55px; background: transparent; box-shadow: none;
+  filter: drop-shadow(2px 5px 3px #543c3038); transform: rotate(-1deg);
+}
+.workbench-making-note::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg,#fffdf426 0 12%,transparent 12%),
+    repeating-linear-gradient(0deg,transparent 0 42px,#c5b48824 42px 43px),
+    repeating-linear-gradient(90deg,transparent 0 64px,#c5b48824 64px 65px),
+    linear-gradient(#f2ecd0e8,#f0e8cce8),var(--rag-paper) center / 320px auto;
+  clip-path: polygon(0 1%,8% .3%,16% 1%,24% .2%,33% .8%,43% 0,54% .8%,65% .2%,76% .7%,88% 0,99% .6%,100% 8%,99.3% 25%,100% 43%,99.4% 63%,100% 82%,99.2% 99%,90% 99.5%,78% 99%,65% 100%,53% 99.3%,40% 100%,28% 99.2%,17% 100%,7% 99.3%,0 100%,.6% 86%,0 67%,.6% 48%,0 30%,.7% 13%);
+  -webkit-mask-image: radial-gradient(circle 9px at 22px 25%,transparent 98%,#000 100%),radial-gradient(circle 9px at 22px 75%,transparent 98%,#000 100%);
+  mask-image: radial-gradient(circle 9px at 22px 25%,transparent 98%,#000 100%),radial-gradient(circle 9px at 22px 75%,transparent 98%,#000 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+@media(max-width:650px) {
+  .main-bookmarks {
+    top: -34px; right: calc(var(--side) + 7px);
+    width: min(calc(100% - 55px),335px);
+  }
+  .open .leaf { padding-top: 14px; }
+  .workbench-making-note { padding: 23px 18px 23px 46px; }
+}
