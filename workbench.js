@@ -109,6 +109,7 @@
     marks = 0;
   });
   get('design-close').addEventListener('click', () => dialog.close());
+  get('workbench-start-design').addEventListener('click', () => openDesign());
   form.addEventListener('change', () => {
     const drawingMode = new FormData(form).get('design-mode') === 'draw';
     get('design-drawing').hidden = !drawingMode;

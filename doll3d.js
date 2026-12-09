@@ -337,7 +337,7 @@
   const depthContext = depthCanvas.getContext('2d');
   let depthBuffer, depthImage;
 
-  function paintSolidDoll(context, drawn, width, height, density, framing, vertexLight) {
+  function paintSolidDoll(context, drawn, width, height, density, framing, vertexLight, softRoom = false) {
     const resolution = Math.min(density*1.25,850/Math.max(width,height));
     const w = Math.max(1,Math.ceil(width*resolution)), h = Math.max(1,Math.ceil(height*resolution));
     if (!depthImage || depthCanvas.width !== w || depthCanvas.height !== h) {
@@ -375,10 +375,10 @@
           if (z<=depthBuffer[pixel]) continue;
           depthBuffer[pixel]=z;
           const light=l0+u*(l1-l0)+v*(l2-l0);
-          const tone=(face.smooth ? .63+light*.47 : .54+light*.52);
-          const spec=light**7*mat.gloss*150;
-          const noise=mat.grain ? (((Math.imul(pixel+749,0x45d9f3b) >>> 16)%21)-10)*mat.grain : 0;
-          const weave=mat.weave && (x%(mat.weave+2)===0 || y%(mat.weave+2)===0) ? -mat.weave*2 : 0;
+          const tone=softRoom ? .69+light*.36 : (face.smooth ? .63+light*.47 : .54+light*.52);
+          const spec=light**7*mat.gloss*(softRoom ? 90 : 150);
+          const noise=mat.grain ? (((Math.imul(pixel+749,0x45d9f3b) >>> 16)%21)-10)*mat.grain*(softRoom ? .55 : 1) : 0;
+          const weave=mat.weave && (x%(mat.weave+2)===0 || y%(mat.weave+2)===0) ? -mat.weave*(softRoom ? 1 : 2) : 0;
           const i=pixel*4;
           let grain = 0;
           if (mat.wood || mat.fiber) {
@@ -500,7 +500,7 @@
       return light;
     }
     if (solid) {
-      paintSolidDoll(context,drawn,width,height,density,framing,vertexLight);
+      paintSolidDoll(context,drawn,width,height,density,framing,vertexLight,Boolean(roomView));
       return result;
     }
     context.save();
@@ -1332,7 +1332,7 @@
       for (const x of [-.92,.92]) {
         const top = x > 0 ? 1.24 : .96;
         if (crib) {
-          for (let z=-.39;z<=.42;z+=.13) box(faces,x,(top+.45)/2,z,.07,top-.45,.055,frame);
+          for (let z=-.39;z<=.42;z+=.13) roundedBox(faces,x,(top+.45)/2,z,.07,top-.45,.055,frame,'wood',.012);
         } else {
           roundedBox(faces,x,(top+.42)/2,0,.10,top-.42,.95,frame,'wicker',.033);
           for (let y=.46;y<top;y+=.048) box(faces,x,y,0,.117,.019,.94,[188,140,82],'wicker');
@@ -1340,19 +1340,25 @@
         roundedBox(faces,x,top,0,.115,.08,1.02,frame,'wood',.022);
       }
       if (crib) for (const z of [-.48,.48]) {
-        for (let x=-.78;x<.9;x+=.145) box(faces,x,.69,z,.063,.49,.065,frame);
+        for (let x=-.78;x<.9;x+=.145) roundedBox(faces,x,.69,z,.063,.49,.065,frame,'wood',.012);
         roundedBox(faces,0,.955,z,1.89,.075,.095,frame,'wood',.019);
       }
       view = { width:2.73,height:1.92 };
     } else if (type === 'lamp') {
-      for (const x of [-.33,.33]) for (const z of [-.3,.3]) box(faces,x,.34,z,.065,.68,.07,oak);
+      for (const x of [-.33,.33]) for (const z of [-.3,.3]) roundedBox(faces,x,.34,z,.065,.68,.07,oak,'wood',.012);
       roundedBox(faces,0,.71,0,.86,.10,.77,oak,'wood',.021);
       ellipsoid(faces,[0,.807,0],[.21,.045,.19],[146,107,73]);
       box(faces,0,1.04,0,.045,.46,.045,[118,89,58]);
-      mesh(3,22,(u,v) => {
+      mesh(8,48,(u,v) => {
         const a = u*2*MathPI, radius = .31-v*.13;
         return [Math.cos(a)*radius,1.15+v*.34,Math.sin(a)*radius];
       },cream,'linen',faces,[0,1.33,0]);
+      for (const [y,r] of [[1.15,.31],[1.49,.18]]) {
+        mesh(6,48,(u,v) => {
+          const a=u*2*MathPI,b=v*2*MathPI,edge=r+.008*Math.cos(b);
+          return [Math.cos(a)*edge,y+.008*Math.sin(b),Math.sin(a)*edge];
+        },[219,193,151],'cotton',faces,[0,y,0]);
+      }
       view = { width:1.7,height:1.9 };
     } else if (type === 'rug') {
       roundedBox(faces,0,.025,0,2.02,.045,1.37,[166,127,103],'linen',.013);
@@ -1365,17 +1371,17 @@
       const honey = [194,132,81];
       for (const x of [-.81,.81]) for (const z of [-.34,.34]) box(faces,x,.09,z,.12,.18,.12,oak);
       roundedBox(faces,0,.33,0,1.91,.39,.93,honey,'velvet',.095);
-      ellipsoid(faces,[0,.83,-.36],[1.02,.49,.2],honey,'velvet');
-      for (const x of [-.91,.91]) ellipsoid(faces,[x,.56,.04],[.22,.31,.55],honey,'velvet');
+      ellipsoid(faces,[0,.83,-.36],[1.02,.49,.2],honey,'velvet',0,24);
+      for (const x of [-.91,.91]) ellipsoid(faces,[x,.56,.04],[.22,.31,.55],honey,'velvet',0,24);
       for (const x of [-.42,.42]) roundedBox(faces,x,.53,.13,.84,.17,.76,[217,159,105],'velvet',.072);
       ellipsoid(faces,[-.47,.71,-.12],[.26,.25,.13],[143,183,186],'cotton',.25);
       ellipsoid(faces,[.49,.67,-.06],[.25,.23,.14],[216,151,157],'cotton',-.28);
     } else if (type === 'hutch') {
       const blue = [125,151,171];
-      box(faces,0,.77,-.23,1.18,1.54,.11,blue);
-      for (const x of [-.56,0,.56]) box(faces,x,.84,0,.075,1.45,.46,blue);
+      roundedBox(faces,0,.77,-.23,1.18,1.54,.11,blue,'wood',.018);
+      for (const x of [-.56,0,.56]) roundedBox(faces,x,.84,0,.075,1.45,.46,blue,'wood',.016);
       for (const y of [.29,.70,1.12,1.56]) roundedBox(faces,0,y,0,1.25,.065,.49,blue,'wood',.018);
-      box(faces,0,.15,0,1.14,.28,.46,[112,135,156]);
+      roundedBox(faces,0,.15,0,1.14,.28,.46,[112,135,156],'wood',.025);
       for (const x of [-.3,.3]) ellipsoid(faces,[x,.15,.26],[.038,.032,.023],[208,180,119],'detail',0,8);
       for (const [x,y,color] of [[-.38,.43,cream],[.25,.85,[207,169,129]],[.43,1.25,cream],[-.27,1.26,[170,106,87]]]) {
         ellipsoid(faces,[x,y,.02],[.098,.13,.085],color,'detail',0,9);
@@ -1386,7 +1392,7 @@
       const desk = type === 'desk';
       const top = desk ? 1.02 : .71;
       const finish = desk ? [149,113,89] : [224,199,165];
-      for (const x of [-.67,.67]) for (const z of [-.3,.3]) box(faces,x,top/2,z,.095,top,.085,finish);
+      for (const x of [-.67,.67]) for (const z of [-.3,.3]) roundedBox(faces,x,top/2,z,.095,top,.085,finish,'wood',.016);
       roundedBox(faces,0,top,0,1.59,.12,.78,finish,'wood',.025);
       if (desk) {
         box(faces,.53,.44,0,.42,.84,.59,cream);
@@ -1410,8 +1416,8 @@
       }
     } else if (type === 'chair') {
       const sage = [136,157,145];
-      for (const x of [-.26,.26]) for (const z of [-.23,.23]) box(faces,x,.34,z,.065,.68,.064,oak);
-      for (const x of [-.26,.26]) box(faces,x,.92,-.23,.064,.62,.064,oak);
+      for (const x of [-.26,.26]) for (const z of [-.23,.23]) roundedBox(faces,x,.34,z,.065,.68,.064,oak,'wood',.012);
+      for (const x of [-.26,.26]) roundedBox(faces,x,.92,-.23,.064,.62,.064,oak,'wood',.012);
       roundedBox(faces,0,.65,0,.65,.10,.58,sage,'linen',.037);
       roundedBox(faces,0,1.11,-.23,.59,.25,.07,sage,'wood',.026);
       view = { width:1.2,height:1.76 };

@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-cover-plain.webp" fetchpriority="high">
-  <link rel="stylesheet" href="journal.css?v=outer-index">
+  <link rel="stylesheet" href="journal.css?v=craft-layout">
   <script defer src="journal.js?v=community-side-index"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=fast-images"></script>
-  <script defer src="workbench.js?v=pencil-repair"></script>
+  <script defer src="doll3d.js?v=soft-furniture"></script>
+  <script defer src="workbench.js?v=craft-layout"></script>
   <script defer src="rooms.js?v=fast-images"></script>
   <script defer src="personal.js?v=community-sharing"></script>
   <script defer src="atmosphere.js?v=jute-transition"></script>
@@ -179,13 +179,21 @@
           <button type="button" data-tool="scissors" aria-label="剪刀，裁剪布料"><span class="tool-art"></span><span class="tool-label" aria-hidden="true">剪刀</span></button>
           <button type="button" data-tool="thread" aria-label="针线，缝制娃衣"><span class="tool-art"></span><span class="tool-label" aria-hidden="true">针线</span></button>
         </div>
+        <section class="workbench-making-note" aria-label="娃衣制作">
+          <span class="eyeline">今天，做一件小衣服</span>
+          <h2>从一张草图开始</h2>
+          <p>画款式、选布料，再裁剪缝好。</p>
+          <button type="button" id="workbench-start-design">开始设计娃衣</button>
+        </section>
         <div class="workbench-prints" id="workbench-prints"></div>
+        <nav class="workbench-storage" aria-label="衣柜与搭配收纳">
         <button type="button" class="wardrobe-sticker" id="workbench-wardrobe" aria-label="打开娃衣柜">
           <img loading="lazy" decoding="async" src="journal-wardrobe-hanger.webp" alt=""><span aria-hidden="true">打开娃衣柜</span>
         </button>
         <button type="button" class="wardrobe-sticker cabinet-sticker" id="workbench-cabinet" aria-label="打开搭配展示柜">
           <img loading="lazy" decoding="async" src="journal-outfit-cabinet.webp" alt=""><span aria-hidden="true">搭配展示柜</span>
         </button>
+        </nav>
         <section class="doll-studio" id="doll-studio" aria-labelledby="doll-studio-title" hidden>
           <div class="doll-studio-panel">
           <div class="doll-studio-header">
