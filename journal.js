@@ -89,12 +89,11 @@ const mainSections = [
   { name: '收藏', mark: 'M10 18Q1 12 3 7Q5 3 9 8Q13 2 17 5Q21 10 10 18z M5 9l1 2' },
   { name: '出游', mark: 'M14 7Q20 13 13 16Q7 18 6 12Q6 7 11 6z M11 2l1 2 M18 4l-2 2 M20 10l2 1 M18 17l1 3 M10 19l-1 2 M5 16l-3 1 M3 10l-2-1 M5 5L3 3' },
   { name: '想收', mark: 'M10 2l3 6 7-1-4 5 2 7-7-3-6 4 1-8L1 8l7 1z M9 11l3 1' },
-  { name: '社区', mark: 'M3 7l15-2 2 11-16 2z M4 8l7 5 6-7 M4 19l9-1' },
   { name: '萌工坊', mark: 'M5 8Q1 7 3 4Q6 2 8 6Q9 9 5 8z M5 16Q1 17 3 20Q6 22 8 18Q8 15 5 16z M7 8l13 10 M7 16L20 4 M11 11l1 1' }
 ];
 const workshopSections = ['娃衣', '小屋'];
-const sideSections = ['目录'];
-const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '我的']
+const sideSections = ['目录', '社区'];
+const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '我的', '社区']
   .map(name => chapterPages.find(page => page.tab === name));
 
 const journal = document.querySelector('#journal');

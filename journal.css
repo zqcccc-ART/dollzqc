@@ -749,7 +749,7 @@ body { font-family: var(--journal-reading); }
 .main-bookmarks button:nth-child(2) { --tint: #bbc995; }
 .main-bookmarks button:nth-child(3) { --tint: #eccb80; }
 .main-bookmarks button:nth-child(4) { --tint: #a2c7d4; }
-.main-bookmarks button:nth-child(5) { --tint: #c9add8; }
+.main-bookmarks button.workshop-link { --tint: #c9add8; }
 .main-bookmarks .bookmark-cap {
   box-sizing: border-box;
   padding: 4px;
@@ -798,7 +798,7 @@ body { font-family: var(--journal-reading); }
 .main-bookmarks button:nth-child(2) { --bookmark-width: 1.02; --bookmark-rise: 4px; }
 .main-bookmarks button:nth-child(3) { --bookmark-width: .87; --bookmark-rise: -2px; }
 .main-bookmarks button:nth-child(4) { --bookmark-width: 1.04; --bookmark-rise: 2px; }
-.main-bookmarks button:nth-child(5) { --bookmark-width: 1.23; --bookmark-rise: 6px; }
+.main-bookmarks button.workshop-link { --bookmark-width: 1.23; --bookmark-rise: 6px; }
 .main-bookmarks button[aria-current] {
   box-shadow: inset 0 1px 2px #fff9,1px 3px 4px #4230253b,0 0 0 1px #dbae58aa;
 }
@@ -812,16 +812,16 @@ body { font-family: var(--journal-reading); }
 }
 
 
-.main-bookmarks button:nth-child(5) {
+.main-bookmarks button.workshop-link {
   --bookmark-width: 1.04;
   --bookmark-rise: 1px;
   margin-inline-end: 4px;
   padding-inline: 3px;
 }
-.main-bookmarks button:nth-child(5)[aria-current] { --reach: -4px; }
-.main-bookmarks button:nth-child(5):is(:hover,:focus-visible) { --reach: -7px; }
+.main-bookmarks button.workshop-link[aria-current] { --reach: -4px; }
+.main-bookmarks button.workshop-link:is(:hover,:focus-visible) { --reach: -7px; }
 @media(max-width:650px) {
-  .main-bookmarks button:nth-child(5) { font-size: .85rem; }
+  .main-bookmarks button.workshop-link { font-size: .85rem; }
 }
 
 
@@ -2051,7 +2051,7 @@ body { font-family: var(--journal-reading); }
 .main-bookmarks button:nth-child(2) { --paper-tone: #dce1c5; --mark-tone: #8a9c76; --paper-angle: 1.5deg; }
 .main-bookmarks button:nth-child(3) { --paper-tone: #f0e0ad; --mark-tone: #b89a5f; --paper-angle: -1deg; }
 .main-bookmarks button:nth-child(4) { --paper-tone: #d4e0dc; --mark-tone: #819b9d; --paper-angle: 2deg; }
-.main-bookmarks button:nth-child(5) { --paper-tone: #dfd4df; --mark-tone: #a08b9f; --paper-angle: -1.5deg; }
+.main-bookmarks button.workshop-link { --paper-tone: #dfd4df; --mark-tone: #a08b9f; --paper-angle: -1.5deg; }
 .main-bookmarks button::after,.open .tabs button::after {
   content: ""; position: absolute; inset: auto 6px 3px;
   height: 1px; background: #896f4824; transform: rotate(-.6deg);
@@ -2068,7 +2068,7 @@ body { font-family: var(--journal-reading); }
   box-shadow: inset 0 -3px #a98b586b,inset 0 1px #fff9eb,0 3px 3px #70503632;
 }
 .main-bookmarks button:is(:hover,:focus-visible),
-.main-bookmarks button:nth-child(5):is(:hover,:focus-visible) {
+.main-bookmarks button.workshop-link:is(:hover,:focus-visible) {
   --reach: -7px;
   box-shadow: inset 0 -2px #a98b5859,inset 0 1px #fff9eb,0 4px 4px #70503638;
 }
