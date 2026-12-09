@@ -81,7 +81,7 @@ const chapterPages = [
       ['请教 · 毛绒玩偶怎么整理浮毛？', '想了解大家平时用什么方法打理长绒玩偶。'],
       ['购买经验 · 收到货先检查接缝', '记录一次开箱经验。收到玩偶后，先看看耳朵、尾巴和手脚的接缝，再留存开箱照片。']
     ],
-    links: ['分享']
+    links: ['收藏','出游','想收']
   }
 ];
 
@@ -89,12 +89,12 @@ const mainSections = [
   { name: '收藏', mark: 'M10 18Q1 12 3 7Q5 3 9 8Q13 2 17 5Q21 10 10 18z M5 9l1 2' },
   { name: '出游', mark: 'M14 7Q20 13 13 16Q7 18 6 12Q6 7 11 6z M11 2l1 2 M18 4l-2 2 M20 10l2 1 M18 17l1 3 M10 19l-1 2 M5 16l-3 1 M3 10l-2-1 M5 5L3 3' },
   { name: '想收', mark: 'M10 2l3 6 7-1-4 5 2 7-7-3-6 4 1-8L1 8l7 1z M9 11l3 1' },
-  { name: '分享', mark: 'M3 7l15-2 2 11-16 2z M4 8l7 5 6-7 M4 19l9-1' },
+  { name: '社区', mark: 'M3 7l15-2 2 11-16 2z M4 8l7 5 6-7 M4 19l9-1' },
   { name: '萌工坊', mark: 'M5 8Q1 7 3 4Q6 2 8 6Q9 9 5 8z M5 16Q1 17 3 20Q6 22 8 18Q8 15 5 16z M7 8l13 10 M7 16L20 4 M11 11l1 1' }
 ];
 const workshopSections = ['娃衣', '小屋'];
-const sideSections = ['目录', '社区'];
-const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '我的', '社区']
+const sideSections = ['目录'];
+const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '我的']
   .map(name => chapterPages.find(page => page.tab === name));
 
 const journal = document.querySelector('#journal');
@@ -104,26 +104,26 @@ const right = document.querySelector('#rightPage');
 document.querySelector('.paper-turn').append(spread.querySelector('.spread-paper-grain').cloneNode());
 
 for (const [leaf, side] of [[left,'left'],[right,'right']]) {
-  const zipper = document.createElement('div');
-  zipper.className = `page-zipper page-zipper-${side}`;
-  zipper.hidden = true;
-  zipper.innerHTML = '<div class="zipper-open" aria-hidden="true"></div><div class="zipper-closed" aria-hidden="true"></div><div class="zipper-pull" role="scrollbar" tabindex="0" aria-orientation="vertical" aria-valuemin="0"></div>';
-  const pull = zipper.querySelector('.zipper-pull');
+  const ribbon = document.createElement('div');
+  ribbon.className = `page-ribbon page-ribbon-${side}`;
+  ribbon.hidden = true;
+  ribbon.innerHTML = '<div class="ribbon-band" aria-hidden="true"></div><div class="ribbon-pull" role="scrollbar" tabindex="0" aria-orientation="vertical" aria-valuemin="0"></div>';
+  const pull = ribbon.querySelector('.ribbon-pull');
   pull.setAttribute('aria-controls',leaf.id);
-  pull.setAttribute('aria-label',side === 'left' ? '左页拉链滚动条' : '右页拉链滚动条');
-  spread.append(zipper);
-  leaf.classList.add('zipper-page');
+  pull.setAttribute('aria-label',side === 'left' ? '左页布艺书签，拖动浏览' : '右页布艺书签，拖动浏览');
+  spread.append(ribbon);
+  leaf.classList.add('ribbon-page');
   let drag = null;
   const inset = 19;
   const range = () => Math.max(0,leaf.scrollHeight-leaf.clientHeight);
   function sync() {
     const max = range();
     const nativeScroll = spread.dataset.collectionEditor === 'true';
-    leaf.classList.toggle('zipper-page',!nativeScroll);
+    leaf.classList.toggle('ribbon-page',!nativeScroll);
     // Rotated stickers and rounding can extend past the page by a few pixels.
-    zipper.hidden = nativeScroll || !leaf.clientHeight || max < 24;
-    const position = inset + (max ? leaf.scrollTop/max : 0) * Math.max(0,zipper.clientHeight-2*inset);
-    zipper.style.setProperty('--zip-position',`${position}px`);
+    ribbon.hidden = nativeScroll || !leaf.clientHeight || max < 24;
+    const position = inset + (max ? leaf.scrollTop/max : 0) * Math.max(0,ribbon.clientHeight-2*inset);
+    ribbon.style.setProperty('--ribbon-position',`${position}px`);
     pull.setAttribute('aria-valuemax',String(max));
     pull.setAttribute('aria-valuenow',String(Math.round(Math.max(0,Math.min(max,leaf.scrollTop)))));
   }
@@ -135,29 +135,29 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
   new ResizeObserver(sync).observe(leaf);
   new MutationObserver(sync).observe(leaf,{subtree:true,childList:true,characterData:true});
   function move(event) {
-    const bounds = zipper.getBoundingClientRect();
-    const position = (event.clientY-bounds.top)/bounds.height*zipper.clientHeight-drag.offset;
-    const fraction = (position-inset)/Math.max(1,zipper.clientHeight-2*inset);
+    const bounds = ribbon.getBoundingClientRect();
+    const position = (event.clientY-bounds.top)/bounds.height*ribbon.clientHeight-drag.offset;
+    const fraction = (position-inset)/Math.max(1,ribbon.clientHeight-2*inset);
     leaf.scrollTop = Math.max(0,Math.min(1,fraction))*range();
     sync();
   }
-  zipper.addEventListener('pointerdown',event => {
+  ribbon.addEventListener('pointerdown',event => {
     if (!event.isPrimary || event.button !== 0) return;
-    const bounds = zipper.getBoundingClientRect();
-    const position = (event.clientY-bounds.top)/bounds.height*zipper.clientHeight;
+    const bounds = ribbon.getBoundingClientRect();
+    const position = (event.clientY-bounds.top)/bounds.height*ribbon.clientHeight;
     const fromPull = pull.contains(event.target);
-    drag = { id:event.pointerId,offset:fromPull ? position-parseFloat(zipper.style.getPropertyValue('--zip-position')) : 0 };
+    drag = { id:event.pointerId,offset:fromPull ? position-parseFloat(ribbon.style.getPropertyValue('--ribbon-position')) : 0 };
     pull.focus({preventScroll:true});
-    zipper.setPointerCapture(event.pointerId);
+    ribbon.setPointerCapture(event.pointerId);
     if (!fromPull) move(event);
   });
-  zipper.addEventListener('pointermove',event => {
+  ribbon.addEventListener('pointermove',event => {
     if (drag?.id === event.pointerId) move(event);
   });
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-    zipper.addEventListener(type,event => { if (drag?.id === event.pointerId) drag = null; });
+    ribbon.addEventListener(type,event => { if (drag?.id === event.pointerId) drag = null; });
   }
-  zipper.addEventListener('wheel',event => {
+  ribbon.addEventListener('wheel',event => {
     if (event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     event.stopPropagation();
@@ -399,7 +399,7 @@ function clearHover() {
 }
 
 stage.addEventListener('pointermove', (event) => {
-  if (event.target.closest?.('.page-zipper')) {
+  if (event.target.closest?.('.page-ribbon')) {
     clearHover();
     return;
   }
@@ -442,7 +442,7 @@ function resetJournalView() {
 stage.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0) return;
   suppressPanClick = false;
-  if (event.target.closest('.page-zipper')) return;
+  if (event.target.closest('.page-ribbon')) return;
   if (zoom <= 1 || event.pointerType !== 'mouse' || moving) return;
   const control = event.target.closest('button, input, textarea, label');
   if (control && control !== openBook) return;

@@ -490,7 +490,7 @@
       </div>
       <div class="community-filters"><label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div>
       <h3 class="community-results-title" tabindex="-1"></h3><div class="community-posts"></div>`;
-    right.querySelector('.community-toolbar').append(button('发布帖子',() => openComposer(),'record-button'));
+    right.querySelector('.community-toolbar').append(button('写一篇分享',() => openComposer(),'record-button'));
     right.querySelector('.community-theme').append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
     const results = right.querySelector('.community-posts');
     const heading = right.querySelector('.community-results-title');

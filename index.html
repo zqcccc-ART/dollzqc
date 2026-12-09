@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
-  <link rel="preload" as="image" href="journal-leather-linen.webp" fetchpriority="high">
-  <link rel="stylesheet" href="journal.css?v=jute-transition">
-  <script defer src="journal.js?v=fast-images"></script>
+  <link rel="preload" as="image" href="journal-cover-plain.webp" fetchpriority="high">
+  <link rel="stylesheet" href="journal.css?v=linen-bookmark">
+  <script defer src="journal.js?v=community-bookmark"></script>
   <script defer src="photo-mesh.js"></script>
   <script defer src="doll3d.js?v=fast-images"></script>
   <script defer src="workbench.js?v=pencil-repair"></script>
   <script defer src="rooms.js?v=fast-images"></script>
-  <script defer src="personal.js?v=fast-images"></script>
+  <script defer src="personal.js?v=community-sharing"></script>
   <script defer src="atmosphere.js?v=jute-transition"></script>
 </head>
 <body>
@@ -35,7 +35,7 @@
         <div class="leather-shell" aria-hidden="true"></div>
         <div class="paper-block" aria-hidden="true"></div>
         <div class="spread" id="spread" inert>
-          <img class="spread-paper-grain" src="journal-rag-paper.webp" alt="" aria-hidden="true" draggable="false">
+          <img class="spread-paper-grain" src="journal-warm-paper.webp" alt="" aria-hidden="true" draggable="false">
           <section class="leaf left" id="leftPage"></section>
           <section class="leaf right" id="rightPage"></section>
         </div>
@@ -45,7 +45,7 @@
         </div>
         <div class="strap" aria-hidden="true"></div>
         <nav class="main-bookmarks" id="bookmarks" aria-label="五个主要章节" hidden inert></nav>
-        <nav class="tabs" id="tabs" aria-label="目录与社区索引贴" hidden inert></nav>
+        <nav class="tabs" id="tabs" aria-label="目录索引贴" hidden inert></nav>
         <button class="cover-pocket-tab" id="cover-pocket-tab" type="button" title="打开封皮夹层" aria-label="封皮夹层" aria-controls="cover-pocket" aria-expanded="false" hidden><span aria-hidden="true"></span></button>
         <section class="cover-pocket" id="cover-pocket" aria-label="封皮夹层" hidden>
           <button class="cover-pocket-close" type="button" data-close-pocket>合上夹层</button>
@@ -57,7 +57,7 @@
         </section>
         <div class="cover">
           <button class="cover-face" id="openBook" type="button" aria-label="翻开手账">
-            <img class="cover-photo" src="journal-leather-linen.webp" fetchpriority="high" decoding="async" alt="">
+            <img class="cover-photo" src="journal-cover-plain.webp" fetchpriority="high" decoding="async" alt="">
             <span class="cover-yarn-anchor" aria-hidden="true"></span>
           </button>
           <button class="cover-nameplate" id="cover-nameplate" type="button" aria-label="编辑封面姓名" title="点击编辑封面姓名">写上名字</button>
