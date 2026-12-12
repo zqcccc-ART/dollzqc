@@ -2842,3 +2842,8 @@ body.intro-running { overflow: hidden; }
   .main-bookmarks button:nth-child(3) { height: 60px; flex-basis: 42px; }
   .main-bookmarks button.workshop-link { height: 63px; }
 }
+/* Attach the paper tabs to the leather rim, above the page's photo area. */
+.main-bookmarks { top: -82px; }
+@media(max-width:650px) {
+  .main-bookmarks:not(.contents-bookmark) { top: -64px; }
+}
