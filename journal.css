@@ -2894,3 +2894,21 @@ body.intro-running { overflow: hidden; }
 .room-scene-area .room-stage { width: min(100cqw,172cqh); height: auto; aspect-ratio: 1.72; }@media(max-width:650px) {
   .room-dialog[open] { height: min(94svh,calc((100vw - 48px) / 1.72 + 345px)); }
 }
+/* Room shelves use the same warm woven finish as the journal's fabric bookmarks. */
+.room-dialog :is(.room-switch,.room-props,.room-control-dock) {
+  scrollbar-width: thin;
+  scrollbar-color: #b49c7a #e9dec7;
+}
+.room-dialog :is(.room-switch,.room-props,.room-control-dock)::-webkit-scrollbar {
+  width: 7px; height: 7px; background: transparent;
+}
+.room-dialog :is(.room-switch,.room-props,.room-control-dock)::-webkit-scrollbar-track {
+  background: #e9dec780; border-radius: 8px;
+}
+.room-dialog :is(.room-switch,.room-props,.room-control-dock)::-webkit-scrollbar-thumb {
+  border: 1px solid #b19a7780; border-radius: 8px;
+  background: repeating-linear-gradient(90deg,#fff5de38 0 1px,transparent 1px 3px),#bca585;
+}
+.room-dialog :is(.room-switch,.room-props,.room-control-dock)::-webkit-scrollbar-thumb:hover { background-color: #a88c69; }
+.room-dialog :is(.room-switch,.room-props,.room-control-dock)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.room-dialog :is(.room-switch,.room-props,.room-control-dock)::-webkit-scrollbar-corner { background: transparent; }
