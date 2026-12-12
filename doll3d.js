@@ -375,8 +375,8 @@
           if (z<=depthBuffer[pixel]) continue;
           depthBuffer[pixel]=z;
           const light=l0+u*(l1-l0)+v*(l2-l0);
-          const tone=softRoom ? .69+light*.36 : (face.smooth ? .63+light*.47 : .54+light*.52);
-          const spec=light**7*mat.gloss*(softRoom ? 90 : 150);
+          const tone=softRoom ? .72+light*.32 : (face.smooth ? .63+light*.47 : .54+light*.52);
+          const spec=light**7*mat.gloss*(softRoom ? 65 : 150);
           const noise=mat.grain ? (((Math.imul(pixel+749,0x45d9f3b) >>> 16)%21)-10)*mat.grain*(softRoom ? .55 : 1) : 0;
           const weave=mat.weave && (x%(mat.weave+2)===0 || y%(mat.weave+2)===0) ? -mat.weave*(softRoom ? 1 : 2) : 0;
           const i=pixel*4;
@@ -386,7 +386,7 @@
             const localY = face.a[1]+u*(face.b[1]-face.a[1])+v*(face.c[1]-face.a[1]);
             const localZ = face.a[2]+u*(face.b[2]-face.a[2])+v*(face.c[2]-face.a[2]);
             grain = mat.wood
-              ? 2.8*Math.sin((localY+localZ)*210 + Math.sin(localX*7)*2)
+              ? 1.9*Math.sin((localY+localZ)*125 + Math.sin(localX*7)*2)+.5*Math.sin(localY*310)
               : 2*Math.sin((localX+localZ)*160)*Math.sin(localY*225);
           }
           pixels[i]=red*tone+spec+noise+weave+grain;
@@ -470,7 +470,7 @@
         context.translate(width/2,ground);
         context.scale(1,grounded ? .23 : .29);
         const shadow = context.createRadialGradient(0,0,0,0,0,radius);
-        shadow.addColorStop(0,grounded ? '#48332650' : '#48332669');
+        shadow.addColorStop(0,grounded ? '#624b373c' : '#48332669');
         shadow.addColorStop(1,'#48332600');
         context.fillStyle = shadow;
         context.fillRect(-radius,-radius,radius*2,radius*2);
