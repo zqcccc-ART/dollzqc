@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-cover-plain.webp" fetchpriority="high">
-  <link rel="stylesheet" href="journal.css?v=clear-photo-tabs">
+  <link rel="stylesheet" href="journal.css?v=room-dock">
   <script defer src="journal.js?v=front-page-clean"></script>
   <script defer src="photo-mesh.js"></script>
   <script defer src="doll3d.js?v=floor-edge"></script>
@@ -305,14 +305,14 @@
       <button type="button" id="room-upload-scene">上传房间照片</button>
       <input type="file" id="room-scene-file" accept="image/*" hidden>
     </nav>
-    <div id="room-stage" class="room-stage" data-room="1" aria-label="小屋布置区">
+    <div class="room-scene-area"><div id="room-stage" class="room-stage" data-room="1" aria-label="小屋布置区">
       <img src="journal-room-backgrounds.webp" alt="" class="room-background">
       <img loading="lazy" decoding="async" class="room-custom-background" id="room-preset-background" alt="" hidden>
       <img loading="lazy" decoding="async" id="room-custom-background" class="room-custom-background" alt="" hidden>
       <div id="room-objects" class="room-objects"></div>
       <p id="room-doll-speech" class="room-doll-speech" aria-hidden="true" hidden></p>
     </div>
-    <div id="room-doll-actions" class="room-doll-actions" aria-label="和娃娃互动" hidden>
+    </div><section class="room-control-dock" aria-label="家具与娃娃操作"><div id="room-doll-actions" class="room-doll-actions" aria-label="和娃娃互动" hidden>
       <button type="button" id="room-talk">聊一句</button>
       <button type="button" data-doll-pose="stand" aria-pressed="false">站起来</button>
       <button type="button" data-doll-pose="sit" aria-pressed="false">坐下</button>
@@ -343,7 +343,7 @@
       <button type="button" id="room-remove" disabled>移走选中物件</button>
     </div>
     <label id="room-floor-control" class="room-floor-control" hidden>地面起点 <input type="range" id="room-floor" min="43" max="80" value="61"></label>
-    <p id="room-status" role="status"></p>
+    <p id="room-status" role="status"></p></section>
   </dialog>
   <dialog id="garment-design" class="doll-capture design-dialog" aria-labelledby="design-title">
     <header><h2 id="design-title">画一件娃衣</h2><button type="button" id="design-close">收起设计纸</button></header>

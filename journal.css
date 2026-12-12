@@ -2847,3 +2847,50 @@ body.intro-running { overflow: hidden; }
 @media(max-width:650px) {
   .main-bookmarks:not(.contents-bookmark) { top: -64px; }
 }
+/* Chapter slips tuck into the leather rim while leaving the paper unobstructed. */
+.main-bookmarks { top: -78px; }
+.main-bookmarks button::after {
+  inset: auto 0 0; height: 3px; transform: none;
+  background: linear-gradient(transparent,#54402b55);
+}
+
+/* Keep the room and its controls in one bounded workspace. */
+.room-dialog[open] {
+  display: grid; grid-template-rows: auto auto minmax(120px,1fr) auto;
+  height: min(94svh,870px); max-height: 94svh; overflow: hidden;
+  gap: 10px; padding: 20px 24px;
+}
+.room-dialog > header { margin: 0; }
+.room-dialog > .room-switch {
+  flex-wrap: nowrap; overflow-x: auto; min-width: 0;
+  margin: 0; padding: 0 0 5px; gap: 8px;
+}
+.room-dialog > .room-switch button { white-space: nowrap; flex: 0 0 auto; }
+.room-dialog > .room-stage { height: 100%; min-height: 0; aspect-ratio: auto; }
+.room-control-dock {
+  min-height: 0; max-height: min(36svh,270px); overflow: auto;
+  padding: 10px 2px 2px; border-top: 1px solid #c6ae8e;
+  background: #f8f1e3; scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.room-control-dock .room-tools { margin: 0; gap: 8px; }
+.room-control-dock .room-props {
+  display: flex; flex-wrap: nowrap; width: 100%; overflow-x: auto;
+  padding: 0 0 8px; gap: 7px; scrollbar-width: thin;
+}
+.room-control-dock .room-props button { flex: 0 0 auto; white-space: nowrap; }
+.room-control-dock #room-status { margin: 5px 0 0; min-height: 0; font-size: 14px; }
+.room-control-dock #room-status:empty { display: none; }
+.room-control-dock .room-placement,.room-control-dock .room-doll-actions { margin: 0 0 9px; }
+@media(max-width:650px) {
+  .main-bookmarks:not(.contents-bookmark) { top: -62px; }
+  .room-dialog[open] {
+    width: calc(100vw - 16px); height: 94svh;
+    padding: 14px; gap: 9px; grid-template-rows: auto auto minmax(140px,1fr) auto;
+  }
+  .room-control-dock { max-height: 35svh; }
+  .room-control-dock .room-tools > button { font-size: 14px; padding: 6px 9px; }
+}.room-scene-area { min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
+.room-scene-area .room-stage { width: min(100cqw,172cqh); height: auto; aspect-ratio: 1.72; }@media(max-width:650px) {
+  .room-dialog[open] { height: min(94svh,calc((100vw - 48px) / 1.72 + 345px)); }
+}
