@@ -2950,3 +2950,33 @@ body.intro-running { overflow: hidden; }
   .open .leaf .collection-entry-link { font-size: 20px; }
   .open .leaf .eyeline { font-size: 13px; }
 }
+/* Physical tool cutouts share a muted matte finish, cream edge and soft light. */
+:root {
+  --sticker-tone: saturate(.84) sepia(.08) contrast(.94) brightness(.99);
+  --sticker-edge: drop-shadow(0 1px 0 #f3e8cf) drop-shadow(1px 0 0 #f3e8cf) drop-shadow(-1px 0 0 #f3e8cf);
+  --sticker-shadow: drop-shadow(1px 3px 2px #58432f35);
+}
+.sewing-tools .tool-art,
+.camera-sticker img,.workbench-sticker img,.room-sticker img {
+  filter: var(--sticker-tone) var(--sticker-edge) var(--sticker-shadow);
+  transition: filter .22s ease;
+}
+.workbench-storage .wardrobe-sticker img {
+  --sticker-tone: saturate(.56) sepia(.16) contrast(.85) brightness(.99);
+  filter: var(--sticker-tone) var(--sticker-edge) var(--sticker-shadow);
+  transition: filter .22s ease;
+}
+.sewing-tools button[data-tool]:is(:hover,:focus-visible) .tool-art,
+.workbench-storage .wardrobe-sticker:is(:hover,:focus-visible) img,
+.camera-sticker:is(:hover,:focus-visible) img,
+.workbench-sticker:is(:hover,:focus-visible) img,
+.room-sticker:is(:hover,:focus-visible) img {
+  filter: var(--sticker-tone) var(--sticker-edge) drop-shadow(1px 6px 3px #58432f40);
+}
+.journal-vignette,.journal-vignette img {
+  filter: none; box-shadow: none; border: 0;
+}
+@media(prefers-reduced-motion:reduce) {
+  .sewing-tools .tool-art,.workbench-storage .wardrobe-sticker img,
+  .camera-sticker img,.workbench-sticker img,.room-sticker img { transition: none; }
+}
