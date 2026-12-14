@@ -3014,3 +3014,37 @@ body.intro-running { overflow: hidden; }
 .camera-sticker:is(:hover,:focus-visible) img,
 .workbench-sticker:is(:hover,:focus-visible) img,
 .room-sticker:is(:hover,:focus-visible) img { filter: drop-shadow(1px 6px 3px #62482c36); }
+/* Bring the craft tools forward and make the introduction a small desk note. */
+.wood-table {
+  grid-template-columns: minmax(210px,270px) minmax(0,1fr) 144px;
+  column-gap: clamp(20px,2.6vw,34px);
+}
+.sewing-tools { grid-template-rows: repeat(2,146px); gap: 12px 10px; }
+.sewing-tools button[data-tool],.fabric-station { width: min(100%,118px); }
+.workbench-storage { gap: 14px; padding-block: 3px; }
+.workbench-storage .wardrobe-sticker { max-width: 138px; }
+.workbench-making-note { width: min(100%,295px); padding: 20px 20px 20px 43px; }
+.workbench-making-note .eyeline { display: none; }
+.workbench-making-note h2 { font-size: 25px; margin: 0 0 8px; }
+.workbench-making-note p { font-size: 15px; margin: 0 0 12px; }
+.workbench-making-note #workbench-start-design { min-height: 38px; padding: 6px 10px; }
+@media(max-width:900px) and (min-width:651px) {
+  .wood-table { grid-template-columns: 210px minmax(0,1fr) 118px; gap: 16px; padding: 22px; }
+  .sewing-tools button[data-tool],.fabric-station { width: min(100%,90px); }
+  .workbench-making-note { padding: 18px 16px 18px 38px; }
+  .workbench-making-note h2 { font-size: 22px; }
+}
+@media(max-width:650px) {
+  .wood-table { grid-template-columns: minmax(0,1fr) 94px; column-gap: 16px; padding: 18px 14px; }
+  .sewing-tools { grid-template-rows: repeat(2,126px); gap: 12px 8px; }
+  .sewing-tools button[data-tool],.fabric-station { width: min(100%,96px); }
+  .workbench-storage { gap: 14px; }
+  .workbench-storage .wardrobe-sticker { max-width: 94px; }
+  .workbench-making-note { width: min(100%,285px); justify-self: center; padding: 17px 18px 17px 43px; }
+  .workbench-making-note h2 { font-size: 24px; }
+}
+@media(max-width:360px) {
+  .wood-table { grid-template-columns: minmax(0,1fr) 80px; gap: 16px 12px; padding-inline: 12px; }
+  .sewing-tools { grid-template-rows: repeat(2,110px); }
+  .sewing-tools button[data-tool],.fabric-station { width: min(100%,78px); }
+}
