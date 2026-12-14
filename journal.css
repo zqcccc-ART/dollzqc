@@ -2980,3 +2980,15 @@ body.intro-running { overflow: hidden; }
   .sewing-tools .tool-art,.workbench-storage .wardrobe-sticker img,
   .camera-sticker img,.workbench-sticker img,.room-sticker img { transition: none; }
 }
+/* A coherent set of flat crayon cutouts, using their original cream paper borders. */
+.sewing-tools .tool-art img {
+  position: static; inset: auto; width: 100%; height: 100%; max-width: 100%;
+  object-fit: contain;
+}
+.sewing-tools .tool-art,.workbench-storage .wardrobe-sticker img {
+  filter: drop-shadow(1px 3px 2px #62482c26);
+}
+.sewing-tools button[data-tool]:is(:hover,:focus-visible) .tool-art,
+.workbench-storage .wardrobe-sticker:is(:hover,:focus-visible) img {
+  filter: drop-shadow(1px 6px 3px #62482c36);
+}
