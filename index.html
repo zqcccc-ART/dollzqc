@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-cover-plain.webp" fetchpriority="high">
-  <link rel="stylesheet" href="journal.css?v=paper-lift">
-  <script defer src="journal.js?v=front-page-clean"></script>
+  <link rel="stylesheet" href="journal.css?v=wardrobe-more">
+  <script defer src="journal.js?v=gentle-close"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=room-material-polish"></script>
-  <script defer src="workbench.js?v=craft-layout"></script>
+  <script defer src="doll3d.js?v=wardrobe-more"></script>
+  <script defer src="workbench.js?v=wardrobe-more"></script>
   <script defer src="rooms.js?v=floor-edge"></script>
-  <script defer src="personal.js?v=community-sharing"></script>
+  <script defer src="personal.js?v=community-mine"></script>
   <script defer src="atmosphere.js?v=jute-transition"></script>
 </head>
 <body>
@@ -359,12 +359,12 @@
         <canvas id="design-canvas" width="600" height="330" aria-label="娃衣草图画布"></canvas>
         <button type="button" id="design-clear">擦掉草图</button>
       </div>
-      <label>基础款式 <select id="design-type"><option value="auto">按描述或草图判断</option><option value="vest">前开背心</option><option value="skirt">松紧裙</option></select></label>
+      <label>基础款式 <select id="design-type"><option value="auto">按描述或草图判断</option><optgroup label="上衣"><option value="vest">前开背心</option><option value="shirt">短袖上衣</option><option value="cape">小披风</option></optgroup><optgroup label="裙装与裤装"><option value="skirt">松紧裙</option><option value="pleated">百褶裙</option><option value="dress">无袖连衣裙</option><option value="pinafore">背带裙</option><option value="shorts">松紧短裤</option><option value="pants">休闲长裤</option></optgroup><optgroup label="帽子与鞋子"><option value="beret">软呢贝雷帽</option><option value="bucket">小渔夫帽</option><option value="shoes">圆头布鞋</option><option value="boots">软布短靴</option></optgroup><optgroup label="其他配饰"><option value="apron">口袋围裙</option><option value="scarf">软布围巾</option></optgroup></select></label>
       <fieldset class="design-measures">
         <legend>实量尺寸（厘米）</legend>
-        <label>胸围或腰围<input id="design-girth" type="number" min="5" max="90" step=".1" required></label>
-        <label>成衣长度<input id="design-length" type="number" min="2" max="50" step=".1" required></label>
-        <label>肩宽（背心填写）<input id="design-shoulder" type="number" min="2" max="38" step=".1"></label>
+        <label><span id="design-girth-label">胸围 / 腰围（围巾填颈围）</span><input id="design-girth" type="number" min="1" max="90" step=".1" required></label>
+        <label><span id="design-length-label">成衣长度</span><input id="design-length" type="number" min=".5" max="50" step=".1" required></label>
+        <label><span id="design-shoulder-label">肩宽（上衣、连衣裙填写）</span><input id="design-shoulder" type="number" min="2" max="38" step=".1"></label>
       </fieldset>
       <button type="submit">生成娃衣裁片</button>
       <p id="design-status" role="status"></p>

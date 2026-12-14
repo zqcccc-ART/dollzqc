@@ -773,11 +773,56 @@ function turnTo(index, indexTab = null) {
   }, lead + duration);
 }
 
-function setOpen(open) {
-  if (moving) return;
+async function closeJournalNaturally() {
   moving = true;
   resetJournalView();
   window.journalAtmosphere?.pageSound();
+  const box = journal.getBoundingClientRect();
+  const narrow = matchMedia('(max-width:650px)').matches;
+  const cover = document.createElement('div');
+  cover.className = 'closing-cover';
+  cover.innerHTML = journal.querySelector('.cover').innerHTML;
+  cover.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+  cover.setAttribute('aria-hidden','true');
+  Object.assign(cover.style,{
+    left:(box.left+(narrow?0:box.width/2))+'px',top:box.top+'px',
+    width:(box.width/(narrow?1:2))+'px',height:box.height+'px'
+  });
+  document.body.append(cover);
+  journal.classList.add('closing');
+  try {
+    await cover.animate([
+      {transform:'perspective(1400px) rotateY(-100deg)',opacity:.08},
+      {transform:'perspective(1400px) rotateY(-45deg)',opacity:1,offset:.55},
+      {transform:'perspective(1400px) rotateY(0deg)',opacity:1}
+    ],{duration:520,easing:'cubic-bezier(.3,.05,.2,1)',fill:'forwards'}).finished;
+    const from=cover.getBoundingClientRect();
+    moving=false;
+    journal.style.transition='none';
+    setOpen(false,true);
+    journal.style.visibility='hidden';
+    const target=journal.querySelector('.cover').getBoundingClientRect();
+    await cover.animate([
+      {left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',transform:'rotate(0deg)'},
+      {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px',transform:'rotate(-4deg)'}
+    ],{duration:320,easing:'cubic-bezier(.22,.68,.28,1)',fill:'forwards'}).finished;
+  } finally {
+    cover.remove();
+    journal.classList.remove('closing');
+    journal.style.removeProperty('visibility');
+    journal.style.removeProperty('transition');
+    moving=false;
+  }
+}
+function setOpen(open, closingCommit = false) {
+  if (moving) return;
+  if (!open && journal.classList.contains('open') && !closingCommit && !reduceMotion.matches) {
+    void closeJournalNaturally();
+    return;
+  }
+  moving = true;
+  resetJournalView();
+  if (!closingCommit) window.journalAtmosphere?.pageSound();
   window.journalAtmosphere?.bookOpened(open);
   journal.classList.toggle('open', open);
   spread.inert = !open;
@@ -796,7 +841,7 @@ function setOpen(open) {
     window.scrollTo(0, 0);
     openBook.focus({ preventScroll: true });
   }
-  setTimeout(() => {
+  if (!closingCommit) setTimeout(() => {
     moving = false;
   }, reduceMotion.matches ? 0 : 800);
 }

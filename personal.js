@@ -429,6 +429,7 @@
     shortcuts.append(button('编辑资料',openEditor,'record-button'));
     for (const name of ['收藏','出游','想收']) shortcuts.append(makeSectionButton(name));
     shortcuts.append(button('相册库',() => openAlbumView()));
+    shortcuts.append(button('返回社区',() => turnTo(chapters.findIndex(item => item.tab === '社区')),'record-button'));
     right.innerHTML = '<section class="profile-paper" aria-label="我的帖子"><h2><span class="ink-marker">我的记录</span></h2><div class="profile-post-tabs"></div><div class="profile-post-list"></div></section>';
     renderMyRecords(right.querySelector('.profile-paper'));
   }
@@ -490,7 +491,12 @@
       </div>
       <div class="community-filters"><label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div>
       <h3 class="community-results-title" tabindex="-1"></h3><div class="community-posts"></div>`;
-    right.querySelector('.community-toolbar').append(button('写一篇分享',() => openComposer(),'record-button'));
+    const mineButton=button('我的手账',() => turnTo(chapters.findIndex(item => item.tab === '我的')),'record-button');
+    mineButton.dataset.communityMine='';
+    right.querySelector('.community-toolbar').append(mineButton,button('写一篇分享',() => openComposer(),'record-button'));
+    const mobileMine=button('我的手账 · 资料与记录',() => turnTo(chapters.findIndex(item => item.tab === '我的')),'record-button');
+    mobileMine.dataset.communityMine='';
+    left.querySelector('h1').after(mobileMine);
     right.querySelector('.community-theme').append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
     const results = right.querySelector('.community-posts');
     const heading = right.querySelector('.community-results-title');

@@ -180,7 +180,8 @@
 
   function buildGarment(faces, garment, w, d, sizeAt = null, layer = 0) {
     const color = hexColor(garment.color);
-    const skirt = garment.type === 'skirt';
+    const skirt = ['skirt','pleated'].includes(garment.type);
+    const dress = garment.type === 'dress';
     const proportion = garment.proportion || .5;
     const bottom = skirt ? clamp(1.15-proportion*1.52,.25,.82) : clamp(1.58-proportion*1.93,.42,.94);
     const center = [0,.96,0];
@@ -190,34 +191,165 @@
     function bodyAt(y) {
       if (sizeAt) {
         const rows = [sizeAt(y-.08),sizeAt(y),sizeAt(y+.08)];
+        if(!['vest','skirt'].includes(garment.type)) return [Math.max(...rows.map(r=>r.w)),Math.max(...rows.map(r=>r.d))];
         return [(rows[0].w+2*rows[1].w+rows[2].w)/4,(rows[0].d+2*rows[1].d+rows[2].d)/4];
       }
       const radius = Math.sqrt(Math.max(.22,1-((y-1.03)/.77)**2));
       return [.65*radius*w,.45*radius*d];
     }
     const waist = bodyAt(1.09);
+    const fitPoint = point => localFit(point,'garment',garment.fit);
+    const cloth = (rows,columns,point,tone=color) => mesh(rows,columns,point,tone,garment.material,faces,center,p=>{
+      const n=[p[0]/(w*w),.10,p[2]/(d*d)],length=Math.hypot(...n)||1;
+      return n.map(v=>v/length);
+    });
+    if (['beret','bucket'].includes(garment.type)) {
+      const beret=garment.type==='beret',head=sizeAt?sizeAt(2.56):{w:.81*w,d:.55*d};
+      const rx=Math.max(.81*w,head.w)+.07,rz=Math.max(.55*d,head.d)+.07;
+      const base=2.58,hatCenter=[0,base,0];
+      mesh(18,64,(u,v)=>{
+        const a=u*2*MathPI,t=v*MathPI/2,r=beret?Math.cos(t)*(1+.18*Math.sin(t*2)):1-v*.25;
+        return fitPoint([Math.sin(a)*rx*r+(beret?v*.12:0),base+(beret?.32:.38)*Math.sin(t),Math.cos(a)*rz*r]);
+      },color,garment.material,faces,hatCenter);
+      // The bucket crown has a flat closed top; the beret tapers to its center.
+      if(!beret)mesh(8,64,(u,v)=>{const a=u*2*MathPI;return fitPoint([Math.sin(a)*rx*.75*v,base+.38,Math.cos(a)*rz*.75*v]);},color,garment.material,faces,[0,base+.38,0]);
+      mesh(5,64,(u,v)=>{
+        const a=u*2*MathPI,r=1+(beret?.01:.24)*v;
+        return fitPoint([Math.sin(a)*rx*r,base-.035-(beret?.05:.09)*v,Math.cos(a)*rz*r]);
+      },binding,garment.material,faces,hatCenter);
+      if(beret)ellipsoid(faces,fitPoint([.12,base+.34,0]),[.035,.06,.035],binding,garment.material,0,12);
+      return;
+    }
+    if(['shoes','boots'].includes(garment.type)) {
+      for(const side of [-1,1]) {
+        const x=side*.31*w,rx=.28*w,rz=.34*d,cy=.25;
+        ellipsoid(faces,fitPoint([x,.09,.16*d]),[rx,.065,rz],binding,garment.material,0,24);
+        mesh(16,40,(u,v)=>{
+          const a=u*2*MathPI,t=v*MathPI/2;
+          return fitPoint([x+Math.sin(a)*rx*Math.cos(t),.13+.23*Math.sin(t),.16*d+Math.cos(a)*rz*Math.cos(t)]);
+        },color,garment.material,faces,[x,cy,.16*d]);
+        if(garment.type==='boots')mesh(12,40,(u,v)=>{
+          const a=u*2*MathPI,r=1+v*.04;
+          return fitPoint([x+Math.sin(a)*rx*.87*r,.23+v*.29,.08*d+Math.cos(a)*rz*.74*r]);
+        },color,garment.material,faces,[x,.35,.08*d]);
+        else mesh(2,32,(u,v)=>{
+          const a=u*2*MathPI;
+          return fitPoint([x+Math.sin(a)*rx*.65,.33+v*.025,.08*d+Math.cos(a)*rz*.65]);
+        },binding,garment.material,faces,[x,.33,.08*d]);
+      }
+      return;
+    }
+    if(['shorts','pants'].includes(garment.type)) {
+      const hem=garment.type==='pants'?.16:.59;
+      cloth(12,56,(u,v)=>{const a=u*2*MathPI,y=.77+v*.39,r=bodyAt(y);return fitPoint([Math.sin(a)*(r[0]+.06+clearance),y,Math.cos(a)*(r[1]+.09+clearance)]);});
+      for(const side of [-1,1])mesh(18,40,(u,v)=>{
+        const a=u*2*MathPI,y=hem+v*(.86-hem),rx=(.27+.06*v)*w,rz=(.32+.025*v)*d;
+        return fitPoint([side*.31*w+Math.sin(a)*rx,y,.08*d+Math.cos(a)*rz+clearance]);
+      },color,garment.material,faces,[side*.31*w,.54,.08*d]);
+      mesh(3,56,(u,v)=>{const a=u*2*MathPI,y=1.12+v*.055,r=bodyAt(y);return fitPoint([Math.sin(a)*(r[0]+.07+clearance),y,Math.cos(a)*(r[1]+.10+clearance)]);},binding,garment.material,faces,center);
+      return;
+    }
+    if(garment.type==='shirt') {
+      cloth(24,60,(u,v)=>{const a=u*2*MathPI,y=bottom+v*(1.61-bottom),r=bodyAt(y);return fitPoint([Math.sin(a)*(r[0]+.08+clearance),y,Math.cos(a)*(r[1]+.1+clearance)]);});
+      for(const side of [-1,1])mesh(14,36,(u,v)=>{
+        const a=u*2*MathPI,y=1.17+v*.36,x=side*(.72-.12*v)*w;
+        return fitPoint([x+Math.sin(a)*.245*w,y,.13*d+Math.cos(a)*.28*d]);
+      },color,garment.material,faces,[side*.66*w,1.35,.13*d]);
+      mesh(3,56,(u,v)=>{const a=u*2*MathPI,r=bodyAt(1.61);return fitPoint([Math.sin(a)*(r[0]+.08+clearance),1.58+v*.045,Math.cos(a)*(r[1]+.105+clearance)]);},binding,garment.material,faces,center);
+      return;
+    }
+    if (garment.type === 'scarf') {
+      const neck=bodyAt(1.64),rx=neck[0]*.70+.06+clearance,rz=neck[1]+.10+clearance;
+      cloth(12,56,(u,v) => {
+        const a=u*2*MathPI,b=v*2*MathPI;
+        return fitPoint([Math.sin(a)*(rx+.045*Math.cos(b)),1.64+.065*Math.sin(b),Math.cos(a)*(rz+.045*Math.cos(b))]);
+      });
+      const tail=clamp(proportion*1.5,.3,.72);
+      for(const side of [-1,1]) mesh(16,6,(u,v) => {
+        const y=1.62-v*tail,body=bodyAt(y);
+        return fitPoint([side*(.08+v*.09)+(u-.5)*.14,y,body[1]+.17+clearance+Math.sin(v*MathPI)*.025]);
+      },color,garment.material,faces,center);
+      return;
+    }
+    if(garment.type === 'cape') {
+      const hem=clamp(1.65-proportion*1.8,.48,1.15);
+      const capeSurface=(u,v,offset=0) => {
+        const a=.14+u*(2*MathPI-.28),y=hem+v*(1.66-hem);
+        const fall=1-v,body=bodyAt(y),r=Math.max(.30+fall*.83*w,body[0]+.12*fall);
+        const wave=Math.sin(a*8)*.025*fall;
+        const depth=Math.max(body[1]+.10,.28+fall*.44*d);
+        return fitPoint([Math.sin(a)*(r+wave+offset+clearance),y,Math.sign(Math.cos(a))*Math.abs(Math.cos(a))**.55*(depth+wave+offset+clearance)]);
+      };
+      cloth(22,60,capeSurface);
+      mesh(2,60,(u,v)=>capeSurface(u,v*.025,.012),binding,garment.material,faces,center);
+      mesh(2,60,(u,v)=>capeSurface(u,1-v*.05,.013),binding,garment.material,faces,center);
+      ellipsoid(faces,fitPoint([0,1.56,.33+clearance]),[.045,.04,.02],[226,196,151],'detail',0,12);
+      return;
+    }
+    if(['pinafore','apron'].includes(garment.type)) {
+      const pinafore=garment.type==='pinafore';
+      if(pinafore) buildGarment(faces,{...garment,type:'skirt',proportion:proportion*.72},w,d,sizeAt,layer);
+      const base=pinafore?1.10:clamp(1.54-proportion*1.7,.43,.84);
+      const bibSurface=(u,v,offset=0) => {
+        const y=base+v*(1.48-base),body=bodyAt(y);
+        const width=y>1.18?.42:1.05;
+        const a=(u-.5)*2*width;
+        return fitPoint([Math.sin(a)*(body[0]+.07+clearance),y,(.88+.12*Math.cos(a))*(body[1]+.18+clearance)+offset]);
+      };
+      cloth(24,32,bibSurface);
+      mesh(2,32,(u,v)=>bibSurface(u,v*.03,.012),binding,garment.material,faces,center);
+      for(const side of [-1,1]) {
+        mesh(24,3,(u,v)=>{
+          const a=v*MathPI;
+          const y=1.31+Math.sin(a)*.38,r=bodyAt(y);
+          return fitPoint([side*.24*w+(u-.5)*.075,y,Math.cos(a)*(r[1]+.18+clearance)]);
+        },binding,garment.material,faces,center);
+        ellipsoid(faces,fitPoint([side*.15*w,1.40,.46*d+.10+clearance]),[.027,.028,.015],[226,196,151],'detail',0,10);
+      }
+      if(!pinafore) {
+        mesh(3,52,(u,v)=>{
+          const a=u*2*MathPI,y=1.12+(v-.5)*.065,r=bodyAt(y);
+          return fitPoint([Math.sin(a)*(r[0]+.08+clearance),y,Math.cos(a)*(r[1]+.12+clearance)]);
+        },binding,garment.material,faces,center);
+      }
+      mesh(8,12,(u,v)=>{
+        const y=(pinafore?1.18:.9)+v*.15,r=bodyAt(y);
+        return fitPoint([(u-.5)*.24*w,y,r[1]+.21+clearance]);
+      },binding,garment.material,faces,center);
+      return;
+    }
     function surface(u,v,offset = 0) {
-      const a = skirt ? u*2*MathPI : .085 + u*(2*MathPI-.17);
+      const a = skirt || dress ? u*2*MathPI : .085 + u*(2*MathPI-.17);
       const top = skirt ? 1.12 : 1.65-Math.abs(Math.sin(a))**6*.35-Math.max(0,Math.cos(a))**16*.18;
-      const y = bottom + v*(top-bottom);
+      const hem = dress ? clamp(1.45-proportion*1.8,.24,.66) : bottom;
+      const y = hem + v*(top-hem);
       const body = bodyAt(y);
       const fall = (1-v)**.8;
-      const wave = skirt ? Math.sin(a*9+.4)*.064+Math.cos(a*5)*.02 : Math.sin(a*6+v*3)*.012;
-      const span = skirt ? Math.max(waist[0]+.045+fall*(.21+wave),body[0]+.045)
+      const flared = skirt || (dress && y<1.12);
+      const flare = dress ? clamp((1.12-y)/Math.max(.1,1.12-hem),0,1) : fall;
+      const wave = garment.type==='pleated' ? (Math.abs(Math.sin(a*10))-.5)*.14
+        : flared ? Math.sin(a*9+.4)*.064+Math.cos(a*5)*.02 : Math.sin(a*6+v*3)*.012;
+      const span = flared ? Math.max(waist[0]+.045+flare*(.21+wave),body[0]+.045)
         : body[0]+.035+wave*(.5+fall);
-      const depth = skirt ? Math.max(waist[1]+.05+fall*(.16+wave),body[1]+.055)
+      const depth = flared ? Math.max(waist[1]+.05+flare*(.16+wave),body[1]+.055)
         : body[1]+.065+wave;
       // The squarer cross-section keeps the cloth above the photographic relief at the side seams.
       const side = Math.sin(a), front = Math.cos(a);
-      const squash = sizeAt ? .78 : 1;
+      const squash = sizeAt ? (['vest','skirt'].includes(garment.type) ? .78 : .55) : 1;
       return localFit([Math.sign(side)*Math.abs(side)**squash*(span+offset+clearance),y,
         Math.sign(front)*Math.abs(front)**squash*(depth+offset+clearance)],'garment',garment.fit);
     }
-    mesh(15,44,surface,color,garment.material,faces,center);
+    const columns=garment.type==='pleated'?100:60;
+    if(['vest','skirt','pleated'].includes(garment.type)) mesh(24,columns,surface,color,garment.material,faces,center);
+    else cloth(24,columns,surface);
     mesh(2,44,(u,v) => surface(u,v*.046,.012),binding,garment.material,faces,center);
     mesh(2,44,(u,v) => surface(u,1-v*(skirt ? .11 : .045),.013),binding,garment.material,faces,center);
     mesh(1,44,(u,v) => surface(u,.051+v*.009,.014),stitch,garment.material,faces,center);
-    if (!skirt) {
+    if(dress) mesh(3,60,(u,v)=>{
+      const a=u*2*MathPI,y=1.12+(v-.5)*.065,r=bodyAt(y);
+      return fitPoint([Math.sin(a)*(r[0]+.06+clearance),y,Math.cos(a)*(r[1]+.08+clearance)]);
+    },binding,garment.material,faces,center);
+    if (!skirt && !dress) {
       for (const edge of [0,1]) {
         mesh(12,2,(u,v) => surface(edge ? 1-u*.016 : u*.016,v,.014),binding,garment.material,faces,center);
       }
@@ -375,8 +507,8 @@
           if (z<=depthBuffer[pixel]) continue;
           depthBuffer[pixel]=z;
           const light=l0+u*(l1-l0)+v*(l2-l0);
-          const tone=softRoom ? .72+light*.32 : (face.smooth ? .63+light*.47 : .54+light*.52);
-          const spec=light**7*mat.gloss*(softRoom ? 65 : 150);
+          const tone=softRoom ? .69+light*.36 : (face.smooth ? .63+light*.47 : .54+light*.52);
+          const spec=light**7*mat.gloss*(softRoom ? 90 : 150);
           const noise=mat.grain ? (((Math.imul(pixel+749,0x45d9f3b) >>> 16)%21)-10)*mat.grain*(softRoom ? .55 : 1) : 0;
           const weave=mat.weave && (x%(mat.weave+2)===0 || y%(mat.weave+2)===0) ? -mat.weave*(softRoom ? 1 : 2) : 0;
           const i=pixel*4;
@@ -386,7 +518,7 @@
             const localY = face.a[1]+u*(face.b[1]-face.a[1])+v*(face.c[1]-face.a[1]);
             const localZ = face.a[2]+u*(face.b[2]-face.a[2])+v*(face.c[2]-face.a[2]);
             grain = mat.wood
-              ? 1.9*Math.sin((localY+localZ)*125 + Math.sin(localX*7)*2)+.5*Math.sin(localY*310)
+              ? 2.8*Math.sin((localY+localZ)*210 + Math.sin(localX*7)*2)
               : 2*Math.sin((localX+localZ)*160)*Math.sin(localY*225);
           }
           pixels[i]=red*tone+spec+noise+weave+grain;
@@ -470,7 +602,7 @@
         context.translate(width/2,ground);
         context.scale(1,grounded ? .23 : .29);
         const shadow = context.createRadialGradient(0,0,0,0,0,radius);
-        shadow.addColorStop(0,grounded ? '#624b373c' : '#48332669');
+        shadow.addColorStop(0,grounded ? '#48332650' : '#48332669');
         shadow.addColorStop(1,'#48332600');
         context.fillStyle = shadow;
         context.fillRect(-radius,-radius,radius*2,radius*2);

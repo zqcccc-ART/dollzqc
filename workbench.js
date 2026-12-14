@@ -16,6 +16,23 @@
   const materials = [['棉布','cotton'],['亚麻','linen'],['绒布','velvet']];
   let material = materials[0];
   let project = null;
+  const garmentStyles = {
+    vest: { name:'前开背心', note:'前片需镜像裁两片。先试穿，再微调袖窿和前襟。' },
+    skirt: { name:'松紧裙', note:'裙身含接缝、松紧带通道和折边。松紧带先在娃娃腰上试围。' },
+    pleated: { name:'百褶裙', note:'按虚线折出相同方向的褶，再接腰头。先固定褶量，再调整腰围。' },
+    dress: { name:'无袖连衣裙', note:'先缝合上身和肩部，再把抽褶裙身接到腰线，后背留开口。' },
+    pinafore: { name:'背带裙', note:'裙身抽褶接腰头，再缝胸兜和两条背带。背带长度需在娃娃身上试调。' },
+    apron: { name:'口袋围裙', note:'先缝口袋，再给围裙包边。颈带与腰带留长一些，试穿后调整。' },
+    cape: { name:'小披风', note:'沿领口和外缘包边，前方留开口。系带先试围，避免领口过紧。' },
+    scarf: { name:'软布围巾', note:'两片正面相对缝合，留返口翻面，再藏针收口。围巾长度先试围。' },
+    shirt: { name:'短袖上衣', note:'先接肩缝、装袖，再接侧缝。领口包边，后背留穿脱开口。' },
+    shorts: { name:'松紧短裤', note:'裤片镜像裁四片，先接裆缝再接内侧缝，最后做松紧腰头。' },
+    pants: { name:'休闲长裤', note:'裤片镜像裁四片，先接前后裆，再接内外侧缝，裤脚折边。' },
+    beret: { name:'软呢贝雷帽', note:'帽顶接环形帽底，内圈接帽围。头围请绕过耳朵根部实测，先用余布试围。' },
+    bucket: { name:'小渔夫帽', note:'先接帽顶和帽墙，再接双层帽檐。帽檐缝放射线定形，并给耳朵预留空间。' },
+    shoes: { name:'圆头布鞋', note:'鞋底按娃娃脚掌描形微调，鞋面接后跟，再与鞋底缝合。左右脚各做一只。' },
+    boots: { name:'软布短靴', note:'先接鞋面、靴筒和后缝，再缝鞋底。后侧留开口，试穿后装魔术贴。' }
+  };
   let drawing = false;
   let marks = 0;
   const finishDialog = get('garment-finish');
@@ -68,6 +85,7 @@
       get('design-drawing').hidden = true;
       get('design-words').hidden = false;
     }
+    updateMeasurements();
     if (!dialog.querySelector('.design-paper-texture')) {
       const texture = document.createElement('img');
       texture.src = document.querySelector('.spread-paper-grain').src;
@@ -139,6 +157,49 @@
   }
 
   function makePieces(type, girth, length, shoulder) {
+    const rectangle = (name,w,h,guide='') => ({name,w,h,path:`M0 0H${w}V${h}H0Z`,guide});
+    const oval = (name,w,h) => ({name,w,h,path:`M${w/2} 0C${w} 0 ${w} ${h} ${w/2} ${h}C0 ${h} 0 0 ${w/2} 0Z`,guide:''});
+    if (type === 'beret' || type === 'bucket') {
+      const diameter=girth/Math.PI,outer=diameter*(type==='beret'?1.35:1.32)+1;
+      const hole=diameter/2,mid=outer/2;
+      const ring={name:type==='beret'?'环形帽底 × 2':'环形帽檐 × 2',w:outer,h:outer,
+        path:`M${mid} 0A${mid} ${mid} 0 1 1 ${mid} ${outer}A${mid} ${mid} 0 1 1 ${mid} 0Z M${mid} ${mid-hole}A${hole} ${hole} 0 1 0 ${mid} ${mid+hole}A${hole} ${hole} 0 1 0 ${mid} ${mid-hole}Z`,guide:''};
+      return [oval('帽顶 × 1',type==='beret'?outer:diameter+1,type==='beret'?outer:diameter+1),ring,rectangle(type==='beret'?'帽围 × 1':'帽墙 × 2',girth+1.5,type==='beret'?3:length+1)];
+    }
+    if (type === 'shoes' || type === 'boots') {
+      const width=Math.max(1.5,girth*.32)+1,foot=length+1;
+      const upper={name:'鞋面 × 2（左右各一）',w:girth+1,h:foot,
+        path:`M0 ${foot}Q0 0 ${(girth+1)/2} 0Q${girth+1} 0 ${girth+1} ${foot}H${(girth+1)*.68}Q${(girth+1)/2} ${foot*.35} ${(girth+1)*.32} ${foot}Z`,guide:''};
+      const parts=[oval('鞋底 × 4（面布、里布）',width,foot),upper];
+      if(type==='boots')parts.push(rectangle('靴筒 × 2',girth+1.5,length*.8+1));
+      else parts.push(rectangle('鞋口包边 × 2',girth+1.5,2));
+      return parts;
+    }
+    if (type === 'shorts' || type === 'pants') {
+      const w=girth*.32+1.2,h=length+1.8,crotch=Math.min(h*.5,girth*.19+1);
+      return [{name:'裤片 × 4（镜像）',w,h,path:`M${w*.15} 0H${w*.87}L${w*.91} ${crotch*.72}Q${w*.92} ${crotch} ${w} ${crotch}L${w*.84} ${h}H0L${w*.04} ${crotch}Q${w*.18} ${crotch*.92} ${w*.15} 0Z`,guide:`M0 ${h-.7}H${w}M${w*.15} 1H${w*.87}`} ,rectangle('松紧腰头 × 1',girth*1.1+1.2,3.5)];
+    }
+    if (type === 'shirt') return [...makePieces('vest',girth,length,shoulder),rectangle('袖片 × 2',girth*.37+1,Math.max(2,length*.35)+1)];
+    if (type === 'scarf') return [rectangle('围巾 × 2',girth*1.65+1,Math.max(2,length)+1)];
+    if (type === 'cape') {
+      const w=girth*1.22+1,h=length+1.4,neck=girth*.13;
+      return [{name:'披风 × 2（面布、里布）',w,h,
+        path:`M${w/2-neck} .5Q${w/2} ${neck} ${w/2+neck} .5Q${w*.87} ${h*.15} ${w} ${h*.7}Q${w/2} ${h*1.13} 0 ${h*.7}Q${w*.13} ${h*.15} ${w/2-neck} .5Z`,guide:`M${w/2} ${neck*.6}V${h*.97}`} ,rectangle('领口系带 × 2',girth*.6+1,2)];
+    }
+    if (type === 'apron' || type === 'pinafore') {
+      const bib=type==='pinafore',w=girth*(bib?.36:.62)+1,h=length*(bib?.42:1)+1.4;
+      const parts=[{name:bib?'胸兜 × 2':'围裙身 × 2',w,h,
+        path:`M${w*.25} 0H${w*.75}V${h*.27}Q${w*.76} ${h*.42} ${w} ${h*.47}V${h}H0V${h*.47}Q${w*.24} ${h*.42} ${w*.25} ${h*.27}Z`,guide:''},
+        rectangle('背带 / 颈带 × 2',girth*.7+1,2.5),rectangle('腰带 × 2',girth*.75+1,2.5),rectangle('贴袋 × 1',girth*.2+1,Math.max(2,length*.22)+1)];
+      if(bib) parts.push(...makePieces('skirt',girth,length*.62,shoulder));
+      return parts;
+    }
+    if(type === 'dress') return [...makePieces('vest',girth,length*.43,shoulder).map(p=>({...p,name:'上身'+p.name})),...makePieces('skirt',girth,length*.57,shoulder)];
+    if(type === 'pleated') {
+      const w=girth*2.2+1.2,h=length+1.4;
+      const folds=Array.from({length:12},(_,i)=>`M${.6+(i+1)*(w-1.2)/13} .6V${h-.7}`).join('');
+      return [rectangle('百褶裙身 × 1',w,h,folds),rectangle('腰头 × 1',girth*1.08+1.2,3.2)];
+    }
     if (type === 'skirt') {
       const w = girth * 1.55 + 1.2;
       const h = length + 2.7;
@@ -379,9 +440,7 @@
       output.append(instruction);
     }
     const note = document.createElement('p');
-    note.textContent = project.type === 'vest'
-      ? '纸样含约 0.5 cm 缝份，前片需镜像裁两片。先用余布试穿，再微调袖窿。'
-      : '裙身含接缝、松紧带通道和下摆折边。松紧带长度先在娃娃腰上试围。';
+    note.textContent = '基础纸样含约 0.5 cm 缝份，请先用余布试做。'+garmentStyles[project.type].note;
     output.append(note);
     if (project.phase === 'ready') addAction('把裁片放到桌上', () => setPhase('placed', '裁片已放好。选好材质和颜色，把布料拖到裁片上。'));
     addAction('下载纸样', downloadPattern);
@@ -405,6 +464,34 @@
     notify(message);
   }
 
+  function inferDescription(description) {
+    return /贝雷|beret/i.test(description) ? 'beret'
+      : /渔夫|bucket|帽子/i.test(description) ? 'bucket'
+      : /靴|boots?/i.test(description) ? 'boots'
+      : /鞋|shoes?/i.test(description) ? 'shoes'
+      : /短裤|shorts/i.test(description) ? 'shorts'
+      : /长裤|裤子|pants|trousers/i.test(description) ? 'pants'
+      : /短袖|T恤|上衣|shirt/i.test(description) ? 'shirt'
+      : /百褶|pleat/i.test(description) ? 'pleated'
+      : /背带裙|pinafore/i.test(description) ? 'pinafore'
+      : /连衣裙|dress/i.test(description) ? 'dress'
+      : /围裙|apron/i.test(description) ? 'apron'
+      : /披风|斗篷|cape/i.test(description) ? 'cape'
+      : /围巾|scarf/i.test(description) ? 'scarf'
+      : /裙|skirt/i.test(description) ? 'skirt'
+      : /背心|马甲|无袖|vest/i.test(description) ? 'vest' : '';
+  }
+  function updateMeasurements() {
+    const choice=get('design-type').value;
+    const type=choice==='auto'?inferDescription(get('design-description').value):choice;
+    const hat=['beret','bucket'].includes(type),shoe=['shoes','boots'].includes(type);
+    get('design-girth-label').textContent=hat?'头围（耳根附近绕一圈）':shoe?'脚围（脚背绕一圈）':'胸围 / 腰围（围巾填颈围）';
+    get('design-length-label').textContent=hat?'帽高':shoe?'脚长（脚跟至脚尖）':'成衣长度';
+    get('design-shoulder').closest('label').hidden=hat||shoe||['shorts','pants','scarf','skirt','pleated','apron','cape'].includes(type);
+    get('design-shoulder').required=['vest','shirt','dress'].includes(type);
+  }
+  get('design-type').addEventListener('change',updateMeasurements);
+  get('design-description').addEventListener('input',updateMeasurements);
   form.addEventListener('submit', event => {
     event.preventDefault();
     const doll = dollProfiles.find(item => item.id === selection.value);
@@ -413,23 +500,22 @@
     const description = get('design-description').value.trim();
     const drawingMode = new FormData(form).get('design-mode') === 'draw';
     const choice = get('design-type').value;
-    const inferred = drawingMode ? guessSketch()
-      : /裙|skirt/i.test(description) ? 'skirt' : /背心|马甲|无袖|vest/i.test(description) ? 'vest' : '';
+    const inferred = drawingMode ? guessSketch() : inferDescription(description);
     const type = choice === 'auto' ? inferred : choice;
     if (!type) {
-      status.textContent = '这张设计还无法判断基础款。试试写出「背心」或「松紧裙」，也可以手动选择。';
+      status.textContent = '还无法判断款式，请在下方选择上衣、裙裤、帽子或鞋子款式。';
       return;
     }
     const girth = get('design-girth').valueAsNumber;
     const length = get('design-length').valueAsNumber;
     const shoulder = get('design-shoulder').valueAsNumber;
-    if (type === 'vest' && (!Number.isFinite(shoulder) || shoulder > girth / 2)) {
-      status.textContent = '请填写背心肩宽，肩宽应小于或等于胸围的一半。';
+    if (['vest','shirt','dress'].includes(type) && (!Number.isFinite(shoulder) || shoulder > girth / 2)) {
+      status.textContent = '请填写上身肩宽，肩宽应小于或等于胸围的一半。';
       return;
     }
     project = {
       doll, type, wearId:crypto.randomUUID?.() || 'wear-' + Date.now(),
-      proportion: length / girth, name: type === 'vest' ? '前开背心' : '松紧裙',
+      proportion: length / girth, name: garmentStyles[type].name,
       pieces: makePieces(type, girth, length, shoulder)
     };
     dialog.close();
