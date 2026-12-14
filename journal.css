@@ -3048,3 +3048,141 @@ body.intro-running { overflow: hidden; }
   .sewing-tools { grid-template-rows: repeat(2,110px); }
   .sewing-tools button[data-tool],.fabric-station { width: min(100%,78px); }
 }
+/* The reading spread keeps its text level while its outer paper edges relax. */
+.open .leaf.left {
+  border-radius: 8px 2px 3px 14px / 6px 2px 3px 22px;
+  box-shadow: inset -14px 0 19px -17px #62452d70,inset 3px 0 7px -6px #fffdf5,
+    -1px 2px 0 #d4c5a9,-2px 4px 0 #eee2c7,-2px 6px 0 #c5b18f,-1px 9px 5px #4e382c50;
+  background: linear-gradient(92deg,#fffdf323,transparent 12%,transparent 89%,#87644312);
+}
+.open .leaf.right {
+  border-radius: 2px 12px 20px 3px / 2px 7px 13px 3px;
+  box-shadow: inset 16px 0 20px -18px #62452d80,inset -3px 0 7px -6px #fffdf5,
+    1px 2px 0 #d4c5a9,2px 4px 0 #eee2c7,1px 6px 0 #c5b18f,0 9px 5px #4e382c50;
+  background: linear-gradient(88deg,#87644312,transparent 12%,transparent 88%,#fffdf32e);
+}
+.open .spread { border-radius: 8px 12px 20px 14px / 6px 7px 13px 22px; }
+.open .spread-paper-grain { border-radius: inherit; }
+.open .paper-block {
+  border-radius: 0 0 19px 13px / 0 0 9px 6px;
+  background: repeating-linear-gradient(179.6deg,#c2ac8c 0 .7px,#e7dac0 .7px 2.7px,#d5c4a6 2.7px 3.5px);
+  box-shadow: 0 3px 4px #3f2b1d50;
+}
+/* Softly bowed leaves, a fine page block and subtly unequal open halves. */
+.angle-book-body { filter: drop-shadow(1px 11px 11px #422b2140); }
+.angle-half {
+  --page-outline: polygon(10% 17%,18% 17.2%,28% 18%,38% 19.4%,48% 21.4%,58% 24%,68% 27%,78% 30.5%,88% 34%,96% 36.6%,100% 38%,100% 85%,93% 84.7%,84% 83.8%,74% 82.2%,64% 80%,54% 77.8%,44% 75.8%,34% 74.4%,24% 73.7%,14% 73.9%,5% 75%,1% 75.8%,1.7% 71%,3.5% 63%,5.2% 52%,6.8% 40%,8.3% 28%);
+}
+.angle-half + .angle-half {
+  --page-outline: polygon(9% 15%,18% 15.8%,28% 17.2%,38% 19%,48% 21.4%,58% 24.3%,68% 27.5%,78% 31%,88% 34.5%,96% 37%,100% 38%,100% 85%,93% 84.6%,84% 83.8%,74% 82.8%,64% 81.2%,54% 79.2%,44% 77.7%,34% 76.8%,24% 77%,14% 78%,5% 79.8%,1% 81%,1.5% 76%,3% 66%,4.4% 54%,5.8% 41%,7.3% 28%);
+}
+.angle-half::before {
+  inset: 0;
+  clip-path: var(--page-outline);
+  transform: translateY(11px) scaleX(1.015);
+  background: linear-gradient(105deg,#664331,#866247 52%,#483025);
+}
+.angle-half::after {
+  clip-path: var(--page-outline);
+  transform: translateY(8px);
+  background: repeating-linear-gradient(3deg,#b39a7252 0 1px,#e5d3af 1px 2.5px);
+}
+.angle-sheets i {
+  clip-path: var(--page-outline);
+  transform: rotate(calc(var(--sheet) * .22deg)) translateY(calc(var(--sheet) * -1.15px));
+  background:
+    linear-gradient(90deg,transparent 60%,#a7896710 82%,#63462f45 97%,#51392565),
+    radial-gradient(ellipse at 22% 48%,#fffdf288,transparent 70%),
+    linear-gradient(178deg,#fff9e8aa,#f8edd68a 65%,#d3be9638),
+    var(--rag-paper,none),#f1e4c9;
+  background-size: auto,auto,auto,76% auto,auto;
+  filter: brightness(calc(.9 + var(--sheet) * .025));
+}
+.angle-sheets i:last-child {
+  background:
+    linear-gradient(90deg,transparent 65%,#a7896712 84%,#63462f42 97%,#5139256b),
+    radial-gradient(ellipse at 12% 68%,#fffdf5b0,transparent 34%),
+    linear-gradient(176deg,#fff9e9b8,#f6ecd7b0 74%,#d5c09b54),
+    var(--rag-paper,none),#f1e4c9;
+  background-size: auto,auto,auto,76% auto,auto;
+}
+/* Gentle paper lift for the introductory slip and the archive pouch. */
+.workbench-making-note {
+  transform-origin: 50% 80%;
+  transition: transform .28s ease, filter .28s ease;
+}
+.workbench-making-note:is(:hover,:focus-within) {
+  transform: translateY(-5px) rotate(.5deg);
+  filter: drop-shadow(2px 8px 5px #654a3438);
+}
+.wood-table .workbench-prints .doll-file-add {
+  transform-origin: 50% 85%;
+  transition: transform .28s ease, box-shadow .28s ease;
+}
+.wood-table .workbench-prints .doll-file-add:is(:hover,:focus-visible) {
+  transform: translateY(-8px) rotate(1deg) scale(1.025);
+  box-shadow: inset 0 0 0 2px #faf1d34f,3px 10px 14px #59432a45;
+}
+@media(prefers-reduced-motion:reduce) {
+  .workbench-making-note,.wood-table .workbench-prints .doll-file-add { transition: none; }
+  .workbench-making-note:is(:hover,:focus-within) { transform: rotate(-1deg); }
+  .wood-table .workbench-prints .doll-file-add:is(:hover,:focus-visible) { transform: rotate(5deg); }
+}
+/* Give each illustrated paper page a balanced reading area and breathing room. */
+.open .leaf:has(> .outing-doodle) { gap: 0; }
+.open .leaf > .outing-doodle {
+  align-self: center; width: min(96%,440px);
+  height: clamp(145px,34svh,300px); min-height: 125px;
+  margin: auto 0; padding-block: 10px;
+}
+.open .leaf:has(> .outing-doodle) > .lead { margin-bottom: 15px; }
+#leftPage > .record-photo,
+#spread[data-collection-editor="true"] #leftPage > .record-photo {
+  background: #fcf4e1; border-color: #d8c5a7;
+  padding: 8px 8px 20px;
+  box-shadow: 1px 3px 5px #654b3030;
+}
+.record-photo img { border: 1px solid #d7c9b344; }
+
+/* Carry the notebook's paper and pencil language into the little-room workspace. */
+.room-dialog {
+  border: 1px solid #c7b08d; border-radius: 6px 10px 8px 6px;
+  background: linear-gradient(#faf3e7ed,#f6eddfed),var(--rag-paper) center / 650px auto;
+}
+.room-dialog::backdrop { background: #493a2c63; backdrop-filter: blur(3px) saturate(.8); }
+.room-dialog > header h2 {
+  position: relative; isolation: isolate; padding: 2px 9px 4px 3px;
+}
+.room-dialog > header h2::before {
+  content: ""; position: absolute; z-index: -1; inset: 48% -3px 2px 0;
+  background: #e4c47e50; transform: rotate(-1.5deg);
+}
+.room-dialog > header button { transform: rotate(1deg); }
+.room-dialog > .room-switch button { border-color: #c4ae8e; box-shadow: 1px 2px 2px #70533922; }
+.room-dialog > .room-switch button[aria-pressed="true"] {
+  border-color: #ac8e61; background-color: #e3cf9f;
+  box-shadow: inset 0 -3px #b3956654,1px 2px 2px #70533922;
+}
+.room-dialog .room-stage {
+  border: 3px solid #fdf5e5; border-bottom-width: 7px;
+  border-radius: 2px 3px 2px 2px; box-shadow: 1px 3px 5px #6a4d3030;
+}
+.room-control-dock {
+  background: linear-gradient(#faf3e7e8,#f7eedee8),var(--rag-paper) center / 500px auto;
+  border-top: 1px dashed #b99d795e;
+}
+.room-control-dock .room-props button {
+  border-radius: 2px 4px 3px 2px; background-color: #faf1df;
+}
+.room-control-dock .room-placement {
+  padding: 9px; border: 1px solid #cbb7996b; border-radius: 3px;
+  background: #fff7e57a;
+}
+@media(max-width:650px) {
+  .open .leaf > .outing-doodle {
+    width: 100%; height: clamp(135px,44vw,205px); min-height: 105px; padding-block: 5px;
+  }
+  #leftPage > .record-photo,
+  #spread[data-collection-editor="true"] #leftPage > .record-photo { padding: 6px 6px 16px; }
+  .room-dialog .room-stage { border-width: 2px; border-bottom-width: 5px; }
+}
