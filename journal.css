@@ -2992,3 +2992,25 @@ body.intro-running { overflow: hidden; }
 .workbench-storage .wardrobe-sticker:is(:hover,:focus-visible) img {
   filter: drop-shadow(1px 6px 3px #62482c36);
 }
+/* Leave breathing room around the tilted photo and keep its action aligned. */
+#leftPage > .record-photo,
+#spread[data-collection-editor="true"] #leftPage > .record-photo {
+  margin-left: clamp(16px,2.4vw,24px);
+  max-width: min(calc(100% - 44px),330px);
+  transform: rotate(-2deg);
+}
+#leftPage > .record-button,
+#spread[data-collection-editor="true"] #leftPage > .record-button {
+  margin-left: clamp(16px,2.4vw,24px); justify-self: start; width: auto;
+}
+@media(max-width:650px) {
+  #leftPage > .record-photo,
+  #spread[data-collection-editor="true"] #leftPage > .record-photo {
+    margin-left: 14px; max-width: calc(100% - 32px);
+  }
+  #leftPage > .record-button,
+  #spread[data-collection-editor="true"] #leftPage > .record-button { margin-left: 14px; }
+}.camera-sticker img,.workbench-sticker img,.room-sticker img { filter: drop-shadow(1px 3px 2px #62482c26); }
+.camera-sticker:is(:hover,:focus-visible) img,
+.workbench-sticker:is(:hover,:focus-visible) img,
+.room-sticker:is(:hover,:focus-visible) img { filter: drop-shadow(1px 6px 3px #62482c36); }
