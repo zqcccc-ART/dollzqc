@@ -8,7 +8,7 @@
   const drop=document.createElement('div');
   drop.className='cover-badge-drop';
   drop.hidden=true;
-  drop.innerHTML=cord+'<button class="cover-hanging-badge" type="button" aria-label="打开我的手账"><span class="hanging-badge-avatar" aria-hidden="true"></span><span class="hanging-badge-copy"><strong></strong><small>我的手账 · 点击查看</small></span></button>';
+  drop.innerHTML=cord+'<button class="cover-hanging-badge" type="button" aria-label="拖出夹层里的工牌"><span class="hanging-badge-window"><span class="hanging-badge-avatar" aria-hidden="true"></span><span class="hanging-badge-copy"><b>我的</b><strong></strong></span></span></button>';
   cover.append(drop);
   const badge=drop.querySelector('button');
   function syncBadge() {
@@ -22,15 +22,56 @@
     if (!drop.hidden) return;
     book.classList.add('badge-spilled');
     drop.hidden=false;
+    drop.classList.add('badge-peeking');
+    badge.setAttribute('aria-label','拖出夹层里的工牌');
+    document.getElementById('instruction').textContent='工牌露出一角了，拖住小角向下拉；也可以点击拉出。';
     if (!reduced.matches) drop.animate([
-      {opacity:0,transform:'translate(35px,-95px) rotate(-14deg)'},
-      {opacity:0,transform:'translate(22px,-65px) rotate(-10deg)',offset:.15},
-      {opacity:1,transform:'translateY(13px) rotate(12deg)',offset:.5},
-      {transform:'translateY(-3px) rotate(-6deg)',offset:.73},
-      {transform:'translateY(0) rotate(2deg)',offset:.9},
-      {transform:'translateY(0) rotate(0deg)'}
-    ],{duration:1350,easing:'ease-out'});
+      {opacity:0,translate:'8px -7px'},
+      {opacity:1,translate:'0 0'}
+    ],{duration:420,delay:250,easing:'ease-out',fill:'backwards'});
   }
+  let pulling=null,extracted=false,ignoreBadgeClick=false;
+  function pullProgress(progress,dx=0,dy=0) {
+    drop.style.setProperty('--badge-pull',Math.max(0,Math.min(1,progress)));
+    drop.style.setProperty('--badge-pull-x',Math.max(-12,Math.min(42,dx))+'px');
+    drop.style.setProperty('--badge-pull-y',Math.max(0,Math.min(85,dy))+'px');
+  }
+  function finishPull() {
+    extracted=true;
+    drop.classList.remove('badge-peeking','badge-pulling');
+    drop.classList.add('badge-extracted');
+    drop.style.removeProperty('--badge-pull');
+    drop.style.removeProperty('--badge-pull-x');
+    drop.style.removeProperty('--badge-pull-y');
+    badge.setAttribute('aria-label','打开我的手账');
+    document.getElementById('instruction').textContent='点击工牌查看我的手账，或点击封面翻开手账。';
+    if(!reduced.matches)badge.animate([{rotate:'-5deg'},{rotate:'4deg',offset:.5},{rotate:'0deg'}],{duration:550,easing:'ease-out'});
+  }
+  badge.style.touchAction='none';
+  badge.addEventListener('pointerdown',event=>{
+    if(extracted){ignoreBadgeClick=false;return;}
+    if(event.button!==0 || !event.isPrimary)return;
+    pulling={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
+    badge.setPointerCapture(event.pointerId);
+  });
+  window.addEventListener('pointermove',event=>{
+    if(!pulling || pulling.id!==event.pointerId)return;
+    const dx=event.clientX-pulling.x,dy=event.clientY-pulling.y;
+    pulling.distance=Math.hypot(dx,dy);
+    if(pulling.distance<5)return;
+    drop.classList.add('badge-pulling');
+    const limit=innerWidth<650?65:95;
+    pullProgress(pulling.distance/limit,dx,dy);
+  });
+  window.addEventListener('pointerup',event=>{
+    if(!pulling || pulling.id!==event.pointerId)return;
+    const distance=pulling.distance;pulling=null;
+    if(distance>20){ignoreBadgeClick=true;finishPull();}
+    else {drop.classList.remove('badge-pulling');pullProgress(0);}
+  });
+  window.addEventListener('pointercancel',()=>{
+    pulling=null;drop.classList.remove('badge-pulling');if(!extracted)pullProgress(0);
+  });
   let gesture=null,suppressClick=false,navigating=false;
   face.style.touchAction='pan-y';
   face.addEventListener('dragstart',event=>event.preventDefault());
@@ -73,7 +114,9 @@
   face.addEventListener('keydown',event=>{
     if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();reveal();badge.focus({preventScroll:true});}
   });
-  badge.addEventListener('click',()=>{
+  badge.addEventListener('click',event=>{
+    if(ignoreBadgeClick){ignoreBadgeClick=false;if(event.detail>0)return;}
+    if(!extracted){finishPull();return;}
     if(navigating || moving)return;
     navigating=true;
     setOpen(true);
@@ -85,6 +128,11 @@
     }
     requestAnimationFrame(arrive);
   });
-  new MutationObserver(()=>{if(book.classList.contains('open')){drop.hidden=true;if(book.classList.contains('badge-spilled'))book.classList.remove('badge-spilled');endGesture();}}).observe(book,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{if(book.classList.contains('open')){
+    drop.hidden=true;pulling=null;extracted=false;ignoreBadgeClick=false;
+    drop.classList.remove('badge-peeking','badge-pulling','badge-extracted');pullProgress(0);
+    if(book.classList.contains('badge-spilled'))book.classList.remove('badge-spilled');endGesture();
+    document.getElementById('instruction').textContent='点击封面翻开手账 · 按住封面，明显左右晃动几下，露出工牌';
+  }}).observe(book,{attributes:true,attributeFilter:['class']});
   pocketBadge.insertAdjacentHTML('afterbegin',cord.replaceAll('badge-snap-metal','pocket-badge-snap-metal'));
 })();
