@@ -93,7 +93,7 @@ const mainSections = [
 ];
 const workshopSections = ['娃衣', '小屋'];
 const sideSections = ['目录', '社区'];
-const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '我的', '社区']
+const chapters = ['目录', ...mainSections.map(section => section.name), ...workshopSections, '社区', '我的']
   .map(name => chapterPages.find(page => page.tab === name));
 
 const journal = document.querySelector('#journal');

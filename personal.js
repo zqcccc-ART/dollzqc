@@ -86,7 +86,7 @@
     coverEditor.close();
   });
 
-  const editor = makeEditor('我的工牌',
+  const editor = makeEditor('编辑个人资料',
     '<div class="profile-dialog-badge"><div class="profile-badge-fields"><label class="profile-badge-photo"><span class="pocket-avatar" aria-hidden="true"></span><span>更换头像</span><input class="visually-hidden" name="avatar" type="file" accept="image/*"></label><div class="profile-badge-text"><label>ID<input name="id" maxlength="24" required></label><label>简介<textarea name="bio" maxlength="180" rows="2"></textarea></label></div></div></div>',
     '保存资料');
   editor.classList.add('pocket-profile-dialog');
@@ -419,14 +419,13 @@
   updatePocketBadge();
 
   function showMine() {
-    left.innerHTML = '<h1>我的手账</h1><div class="profile-card"><button class="profile-avatar" type="button" aria-label="更换头像"></button><div><strong class="profile-id"></strong><p class="profile-bio"></p></div></div><div class="profile-shortcuts"></div>';
+    left.innerHTML = '<h1>我的手账</h1><button class="profile-card profile-card-edit" type="button" aria-label="编辑个人资料"><span class="profile-avatar" aria-hidden="true"></span><span><strong class="profile-id"></strong><span class="profile-bio"></span><small class="profile-edit-hint">点击编辑资料</small></span></button><div class="profile-shortcuts"></div>';
     const avatar = left.querySelector('.profile-avatar');
     fillAvatar(avatar);
-    avatar.addEventListener('click',openEditor);
+    left.querySelector('.profile-card').addEventListener('click',openEditor);
     left.querySelector('.profile-id').textContent = '@'+profile.id;
     left.querySelector('.profile-bio').textContent = profile.bio || '还没写简介。';
     const shortcuts = left.querySelector('.profile-shortcuts');
-    shortcuts.append(button('编辑资料',openEditor,'record-button'));
     for (const name of ['收藏','出游','想收']) shortcuts.append(makeSectionButton(name));
     shortcuts.append(button('相册库',() => openAlbumView()));
     shortcuts.append(button('返回社区',() => turnTo(chapters.findIndex(item => item.tab === '社区')),'record-button'));
@@ -434,20 +433,9 @@
     renderMyRecords(right.querySelector('.profile-paper'));
   }
 
-  const recordsDialog = document.createElement('dialog');
-  recordsDialog.className = 'doll-capture pocket-records-dialog';
-  recordsDialog.setAttribute('aria-labelledby','pocket-records-title');
-  recordsDialog.innerHTML = '<header><h2 id="pocket-records-title">我的记录</h2></header><div class="profile-paper"></div>';
-  recordsDialog.querySelector('header').append(button('返回夹层',() => recordsDialog.close()));
-  document.body.append(recordsDialog);
-  const recordsContent = recordsDialog.querySelector('.profile-paper');
-
   function refreshPostLists() {
-    if (recordsDialog.open) renderMyRecords(recordsContent);
-    else {
-      render();
-      showLeaf('right');
-    }
+    render();
+    showLeaf('right');
   }
 
   function renderMyRecords(paper) {
@@ -491,10 +479,10 @@
       </div>
       <div class="community-filters"><label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div>
       <h3 class="community-results-title" tabindex="-1"></h3><div class="community-posts"></div>`;
-    const mineButton=button('我的手账',() => turnTo(chapters.findIndex(item => item.tab === '我的')),'record-button');
+    const mineButton=button('我的手账',() => openMine(),'record-button');
     mineButton.dataset.communityMine='';
     right.querySelector('.community-toolbar').append(mineButton,button('写一篇分享',() => openComposer(),'record-button'));
-    const mobileMine=button('我的手账 · 资料与记录',() => turnTo(chapters.findIndex(item => item.tab === '我的')),'record-button');
+    const mobileMine=button('我的手账 · 资料与记录',() => openMine(),'record-button');
     mobileMine.dataset.communityMine='';
     left.querySelector('h1').after(mobileMine);
     right.querySelector('.community-theme').append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
@@ -535,12 +523,24 @@
     refreshFeed();
     showNotice(right);
   }
-  window.personalJournal = { showMine,showCommunity,openPocketItem(side) {
-    if (side === 'left') openEditor();
+  function openMine(side = 'left') {
+    if (moving) return;
+    setPocket(false);
+    const arrive = () => {
+      showLeaf(side);
+      const heading=(side === 'right'?right:left).querySelector('h1,h2');
+      if (heading) {
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+      }
+    };
+    const index=chapters.findIndex(item => item.tab === '我的');
+    if (current === index && editingEntry === null) arrive();
     else {
-      renderMyRecords(recordsContent);
-      recordsDialog.showModal();
+      spread.addEventListener('journal-page-rendered',() => requestAnimationFrame(arrive),{once:true});
+      turnTo(index);
     }
-  } };
+  }
+  window.personalJournal = { showMine,showCommunity,openPocketItem:openMine };
 })();
 

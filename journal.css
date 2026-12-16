@@ -2241,6 +2241,15 @@ body { font-family: var(--journal-reading); }
   color: #75503b; font: 1.85rem/1 var(--journal-hand);
 }
 .profile-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.profile-card-edit {
+  width: 100%; min-width: 0; padding: 12px; text-align: left;
+  border: 1px dashed #b59c7866; border-radius: 4px 7px 5px 3px;
+  background: #fff5dc45; color: inherit;
+}
+.profile-card-edit:hover { background: #fff5dc80; border-color: #a4896399; }
+.profile-card-edit > span:last-child { min-width: 0; }
+.profile-card-edit .profile-bio { display: block; }
+.profile-edit-hint { display: block; margin-top: 8px; color: #987455; font: 13px/1.5 var(--journal-hand); }
 .profile-id { color: #664330; font: 700 clamp(18px,2vw,24px)/1.2 var(--journal-hand); overflow-wrap: anywhere; }
 .open .leaf .profile-bio { margin: 4px 0 0; font-size: clamp(.93rem,1.4vw,1.16rem); white-space: pre-wrap; overflow-wrap: anywhere; }
 .profile-shortcuts,.profile-post-tabs { display: flex; flex-wrap: wrap; gap: 5px 8px; }
