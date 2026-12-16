@@ -3115,6 +3115,53 @@ body.intro-running { overflow: hidden; }
 }
 .record-photo img { border: 1px solid #d7c9b344; }
 
+/* A vintage sewing journal: tactile materials, pencil ink and small coloured slips. */
+:root {
+  --craft-ink: #624532;
+  --craft-sage: #a7b08a;
+  --craft-brick: #b47b64;
+  --craft-blue: #9aafb1;
+}
+.masthead { color: #654632; }
+.open .leather-grain { opacity: .94; }
+.journal.open .leather-shell::after { border-color: #d7b88a80; }
+.open .rings { opacity: .95; }
+.open .leaf h1,.open .leaf h2 { color: #593b2a; }
+.open .leaf .eyeline { color: #987455; }
+.ink-marker { background-color: #deca8d61; }
+.main-bookmarks button:nth-child(1) { --paper-tone: #d9b59c; --mark-tone: #ae6e55; }
+.main-bookmarks button:nth-child(2) { --paper-tone: #c3c9a7; --mark-tone: #718357; }
+.main-bookmarks button:nth-child(3) { --paper-tone: #e5d29b; --mark-tone: #a98a47; }
+.main-bookmarks button.workshop-link { --paper-tone: #bbccca; --mark-tone: #6d8b8e; }
+.main-bookmarks .bookmark-cap { stroke: #71533b; fill-opacity: .24; }
+.open .tabs button:nth-child(1) { --tab-tone: #e0cfac; }
+.open .tabs button:nth-child(2) { --tab-tone: #bccdc7; }
+.camera-sticker img,.workbench-sticker img,.room-sticker img,
+.sewing-tools .tool-art img,.workbench-storage .wardrobe-sticker img {
+  filter: saturate(.91) contrast(.98) drop-shadow(1px 3px 2px #62482c26);
+}
+.outing-doodle img { filter: saturate(.91); }
+.record-button,.profile-shortcuts button,.profile-post-tabs button {
+  border-color: #b3976f8c;
+  border-radius: 3px 5px 2px 4px;
+  background: linear-gradient(#fff7e8bd,#f0e2c6bd),var(--rag-paper) center / 240px auto;
+  color: var(--craft-ink); box-shadow: 1px 2px 2px #70513717;
+}
+.record-button:is(:hover,:focus-visible),.profile-shortcuts button:is(:hover,:focus-visible) {
+  background-color: #e4d3b1;
+  border-color: #92724c;
+}
+.workbench-making-note h2 { color: #62442c; }
+.workbench-making-note p { color: #80654a; letter-spacing: .1em; }
+.workbench-pencil-hint { display: block; color: #8e6d4f; font: 14px/1.7 var(--journal-hand); }
+.workbench-making-note::after {
+  content: ""; display: block; width: 74%; margin-top: 11px;
+  border-bottom: 1px dashed #ae8d6466; transform: rotate(-.7deg);
+}
+.wood-table { border-color: #ac8a61; }
+.workbench-storage .wardrobe-sticker span,.sewing-tools .tool-label {
+  background: #f9edcf; color: #715037; border-radius: 2px 4px 3px 2px;
+}
 /* Carry the notebook's paper and pencil language into the little-room workspace. */
 .room-dialog {
   border: 1px solid #c7b08d; border-radius: 6px 10px 8px 6px;

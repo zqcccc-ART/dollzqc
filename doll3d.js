@@ -1810,7 +1810,7 @@
       }
       note.textContent = `${doll.name}已穿上${garment.name} · ${materials[garment.material].name}。`;
     },
-    preview(element,doll,garment,turn = -.48,elevation = .12,fitToCanvas = false) {
+    preview(element,doll,garment,turn = -.48,elevation = .12,fitToCanvas = true) {
       const context = element.getContext('2d');
       if (!context) return;
       requestAnimationFrame(() => {

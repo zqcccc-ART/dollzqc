@@ -127,7 +127,7 @@
     marks = 0;
   });
   get('design-close').addEventListener('click', () => dialog.close());
-  get('workbench-start-design').addEventListener('click', () => openDesign());
+  get('workbench-start-design')?.addEventListener('click', () => openDesign());
   form.addEventListener('change', () => {
     const drawingMode = new FormData(form).get('design-mode') === 'draw';
     get('design-drawing').hidden = !drawingMode;
@@ -393,19 +393,20 @@
         addAction('完成娃衣', finishGarment);
         return;
       }
+      const preview = document.createElement('canvas');
+      preview.className = 'garment-3d-preview';
+      preview.setAttribute('aria-label',project.name+'立体预览');
+      output.append(preview);
+      window.dollStudio.preview(preview,project.doll,assembledGarment());
       if (project.phase === 'sewn') {
-        const preview = document.createElement('canvas');
-        preview.className = 'garment-3d-preview';
-        preview.setAttribute('aria-label', '立体娃衣预览');
-        output.append(preview);
-        window.dollStudio.preview(preview,project.doll,assembledGarment());
         addAction('给娃娃试穿', () => {
           setPhase('fitting', '娃衣已试穿，可以旋转娃娃观察各个角度。');
           window.dollStudio.dress(project.doll,assembledGarment(),true);
         });
       } else {
         const label = document.createElement('p');
-        label.textContent = `${project.doll.name}穿着这件${material[0]}${project.name}。`;
+        const wearing=['beret','bucket'].includes(project.type)?'戴着这顶': '穿着这件';
+        label.textContent = `${project.doll.name}${wearing}${material[0]}${project.name}。`;
         output.append(label);
         addAction('回到 3D 娃娃', () => window.dollStudio.dress(project.doll,assembledGarment(),true));
       }
