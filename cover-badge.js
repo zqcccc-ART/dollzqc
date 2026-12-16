@@ -11,57 +11,93 @@
   document.body.append(drop);
   const badge=drop.querySelector('button');
   const slot=document.createElement('div');slot.className='badge-return-slot';slot.hidden=true;slot.textContent='松手放回夹层';document.body.append(slot);
-  const hint=document.getElementById('instruction');
+  const hint=document.getElementById('instruction'),initialHint=hint.textContent;
   let state='hidden',position={x:0,y:0},pulling=null,gesture=null,ignoreClick=false,suppressClick=false,navigating=false,timer=0;
   const size=()=>({w:Math.min(260,Math.max(170,innerWidth*.22)),h:Math.min(260,Math.max(170,innerWidth*.22))/2+46});
-  function opening(){const r=face.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.bottom-8,r};}
   function setPosition(x,y,clampToView=true){
     const {w,h}=size();
     position={x:clampToView?Math.max(10,Math.min(innerWidth-w-10,x)):x,y:clampToView?Math.max(10,Math.min(innerHeight-h-10,y)):y};
     Object.assign(drop.style,{left:position.x+'px',top:position.y+'px',width:w+'px'});
   }
   function sync(){drop.querySelector('.hanging-badge-avatar').replaceChildren(...Array.from(document.querySelector('.pocket-avatar').childNodes,n=>n.cloneNode(true)));drop.querySelector('strong').textContent=document.querySelector('.pocket-id').textContent;}
-  function setState(next){state=next;drop.dataset.state=next;badge.setAttribute('aria-label',next==='peek'?'拖出手账里的工牌':'打开我的手账');}
-  function peekPosition(){const a=opening(),s=size();setPosition(a.x-s.w*.5,a.y-s.h+22,false);}
+  function setState(next){state=next;drop.dataset.state=next;badge.setAttribute('aria-label','打开我的手账');}
+  let flight;
+  function opening(){
+    const r=face.getBoundingClientRect(),point=face.querySelector('.seam-point').getBoundingClientRect();
+    return {x:point.left,y:point.top,r};
+  }
+  function pose(){
+    const mobile=innerWidth<700;
+    const s=size(),w=face.offsetWidth,h=face.offsetHeight;
+    const k=Math.min(.9,(innerWidth-(mobile?36:s.w+85))/(h+.4*w),mobile?Math.max(.38,(h-s.h-18)/(w+.33*h)):1);
+    book.style.setProperty('--shift',(mobile?0:s.w*.55)+'px');
+    book.style.setProperty('--rise',(mobile?-s.h*.48:0)+'px');
+    book.style.setProperty('--spill-size',k);
+    book.style.setProperty('--spill-angle','115deg');
+  }
+  function landing(){
+    const {r}=opening(),s=size();
+    return innerWidth<700?{x:innerWidth*.5-s.w*.6,y:r.bottom+3}:{x:(r.left-s.w)/2,y:r.top+r.height*.78-s.h*.5};
+  }
+  function path(start){
+    const a=opening(),s=size(),x=a.x-s.w/2,y=a.y-s.h/2;
+    const frame=(x,y,d,offset)=>({left:x+'px',top:y+'px',rotate:d+'deg',offset});
+    return [
+      frame(a.r.left+(a.r.width-s.w)/2,a.r.top+(a.r.height-s.h)/2,17,0),
+      frame(x+15,y-30,14,.29),
+      frame(x-16,y+42,5,.49),
+      frame(start.x+12,start.y+7,-7,.79),
+      frame(start.x-2,start.y-3,2,.91),
+      frame(start.x,start.y,0,1)
+    ];
+  }
+  function slide(back){
+    drop.hidden=false;
+    if(!back){const p=landing();setPosition(p.x,p.y)}
+    const finish=()=>{
+      if(back){hide();hint.textContent=initialHint;return}
+      setState('free');
+      hint.textContent='点击工牌查看我的手账 · 拖回书页边缘收好';
+    };
+    if(reduced.matches){finish();return}
+    flight=drop.animate(path(position),{duration:back?660:920,direction:back?'reverse':'normal',easing:'cubic-bezier(.36,.05,.55,1)'});
+    flight.onfinish=finish;
+  }
   function reveal(){
     if(moving||book.classList.contains('open')||state!=='hidden')return;
-    sync();setState('revealing');book.classList.add('badge-spilled');
-    clearTimeout(timer);timer=setTimeout(()=>{
-      if(book.classList.contains('open'))return;
-      setState('peek');drop.hidden=false;peekPosition();
-      hint.textContent='书页下方露出工牌一角，向下拖出；点击也可拉出。';
-      if(!reduced.matches)drop.animate([{opacity:0,translate:'0 -7px'},{opacity:1,translate:'0 0'}],{duration:350,easing:'ease-out'});
-    },reduced.matches?0:850);
+    sync();rotate(0);setState('revealing');pose();book.classList.add('badge-spilled');
+    timer=setTimeout(()=>slide(false),reduced.matches?0:680);
   }
-  function extract(){
-    const a=opening(),s=size(),old={...position};
-    setState('free');drop.style.removeProperty('--pull');
-    setPosition(a.x-s.w*.5,a.y+20);
-    hint.textContent='工牌可以拖到左侧空白处；拖回书页开口即可收好，点击查看我的手账。';
-    if(!reduced.matches)drop.animate([{left:old.x+'px',top:old.y+'px',opacity:.7},{left:position.x+'px',top:position.y+'px',opacity:1}],{duration:350,easing:'ease-out'});
+  function nearOpening(x,y){
+    const a=opening();return Math.hypot(x-a.x,y-a.y)<Math.max(70,a.r.width*.35);
   }
-  function nearOpening(x,y){const a=opening();return x>a.r.left+10&&x<a.r.right-10&&Math.abs(y-a.y)<65;}
-  function showSlot(show){const a=opening(),w=Math.min(a.r.width*.7,260);slot.hidden=!show;if(show)Object.assign(slot.style,{left:(a.x-w/2)+'px',top:(a.y-19)+'px',width:w+'px'});}
-  function hide(){clearTimeout(timer);drop.hidden=true;slot.hidden=true;pulling=null;setState('hidden');drop.style.removeProperty('--pull');if(book.classList.contains('badge-spilled'))book.classList.remove('badge-spilled');}
+  function showSlot(show){
+    slot.hidden=!show;if(!show)return;
+    const a=opening(),w=Math.min(a.r.width*.7,220);
+    Object.assign(slot.style,{left:(a.x-w/2)+'px',top:(a.y-19)+'px',width:w+'px'});
+  }
+  function hide(){
+    clearTimeout(timer);if(flight){flight.onfinish=null;flight.cancel();flight=null}
+    drop.hidden=slot.hidden=true;pulling=null;setState('hidden');
+    if(book.classList.contains('badge-spilled'))book.classList.remove('badge-spilled');
+  }
   function dock(){
-    const old={...position};setState('returning');showSlot(false);peekPosition();
-    const finish=()=>{hide();hint.textContent='工牌已收回手账。点击翻开，或再次左右晃动露出工牌。';};
-    if(reduced.matches){finish();return;}
-    drop.animate([{left:old.x+'px',top:old.y+'px',clipPath:'inset(0)',opacity:1},{left:position.x+'px',top:position.y+'px',clipPath:'inset(80% 0 0 75%)',opacity:0}],{duration:480,easing:'ease-in',fill:'forwards'}).finished.then(()=>{drop.getAnimations().forEach(a=>a.cancel());finish();});
+    if(state!=='free')return;
+    setState('returning');showSlot(false);
+    const prev=book.style.getPropertyValue('--spill-angle');
+    pose();timer=setTimeout(()=>slide(true),prev==='115deg'||reduced.matches?0:690);
   }
   badge.style.touchAction='none';
   badge.addEventListener('dragstart',e=>e.preventDefault());
   badge.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||!['peek','free'].includes(state))return;
-    ignoreClick=false;pulling={id:e.pointerId,x:e.clientX,y:e.clientY,start:{...position},from:state,distance:0};badge.setPointerCapture(e.pointerId);
+    if(e.button!==0||!e.isPrimary||state!=='free')return;
+    ignoreClick=false;pulling={id:e.pointerId,x:e.clientX,y:e.clientY,start:{...position},distance:0};badge.setPointerCapture(e.pointerId);
   });
   window.addEventListener('pointermove',e=>{
     if(!pulling||pulling.id!==e.pointerId)return;
     const dx=e.clientX-pulling.x,dy=e.clientY-pulling.y;pulling.distance=Math.hypot(dx,dy);
     if(pulling.distance<5)return;
-    if(pulling.from==='peek'){
-      const p=Math.max(0,Math.min(1,dy/85));drop.style.setProperty('--pull',p);setPosition(pulling.start.x+Math.max(-25,Math.min(25,dx)),pulling.start.y+Math.max(0,dy),false);
-    }else{
+    {
       setPosition(pulling.start.x+dx,pulling.start.y+dy);showSlot(nearOpening(e.clientX,e.clientY));
     }
   });
@@ -70,39 +106,67 @@
     const p=pulling;pulling=null;showSlot(false);
     if(p.distance<6)return;
     ignoreClick=true;
-    if(p.from==='peek'){if(e.clientY-p.y>20)extract();else{drop.style.removeProperty('--pull');peekPosition();}}
-    else if(nearOpening(e.clientX,e.clientY))dock();
+    if(nearOpening(e.clientX,e.clientY))dock();
   });
-  window.addEventListener('pointercancel',()=>{if(pulling?.from==='peek'){drop.style.removeProperty('--pull');peekPosition();}pulling=null;showSlot(false);});
+  window.addEventListener('pointercancel',()=>{pulling=null;showSlot(false);});
   badge.addEventListener('click',e=>{
     if(ignoreClick){ignoreClick=false;if(e.detail>0)return;}
-    if(state==='peek'){extract();return;}
     if(state!=='free'||moving||navigating)return;
     navigating=true;setOpen(true);const started=performance.now();
     function arrive(){if(moving&&performance.now()-started<2500){requestAnimationFrame(arrive);return;}navigating=false;if(book.classList.contains('open'))window.personalJournal.openPocketItem('left');}
     requestAnimationFrame(arrive);
   });
   badge.addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='free'){e.preventDefault();dock();face.focus({preventScroll:true});}});
-  face.style.touchAction='pan-y';face.addEventListener('dragstart',e=>e.preventDefault());
+  let angle=0;
+  function rotate(degrees){
+    const free=state==='free';
+    if(!free)angle=degrees;
+    const a=(degrees-4)*Math.PI/180,x=Math.abs(Math.cos(a)),y=Math.abs(Math.sin(a));
+    const w=face.offsetWidth,h=face.offsetHeight;
+    const fit=Math.min(1,(innerWidth-32)/(x*w+y*h),h/(y*w+x*h));
+    book.style.setProperty(free?'--spill-angle':'--turn',degrees+'deg');
+    if(!free)book.style.setProperty('--fit',fit);
+  }
+  face.style.touchAction='none';
+  face.addEventListener('dragstart',e=>e.preventDefault());
   face.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||moving||book.classList.contains('open')||zoom>1)return;
-    suppressClick=false;gesture={id:e.pointerId,last:e.clientX,x:e.clientX,y:e.clientY,total:0,reach:0,sign:0,turns:0,dragged:false};
+    if(e.button!==0||!e.isPrimary||moving||book.classList.contains('open')||zoom>1||!['hidden','free'].includes(state))return;
+    const r=face.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    suppressClick=false;
+    gesture={id:e.pointerId,cx,cy,x:e.clientX,y:e.clientY,last:e.clientX,total:0,sign:0,turns:0,
+      from:state==='free'?parseFloat(book.style.getPropertyValue('--spill-angle')):angle,
+      central:Math.hypot(e.clientX-cx,e.clientY-cy)<r.width*.15,
+      prev:Math.atan2(e.clientY-cy,e.clientX-cx),delta:0,start:performance.now()};
+    face.setPointerCapture(e.pointerId);
   });
   face.addEventListener('pointermove',e=>{
-    if(!gesture||gesture.id!==e.pointerId)return;
-    const dx=e.clientX-gesture.last;if(Math.abs(dx)<3)return;
-    if(!gesture.dragged&&Math.abs(e.clientY-gesture.y)>Math.abs(e.clientX-gesture.x)*1.3)return;
-    if(Math.abs(e.clientX-gesture.x)>8){gesture.dragged=true;suppressClick=true;if(!face.hasPointerCapture(e.pointerId))face.setPointerCapture(e.pointerId);if(!reduced.matches)book.style.setProperty('--shake-x',Math.max(-14,Math.min(14,(e.clientX-gesture.x)*.25))+'px');}
-    const sign=Math.sign(dx);if(gesture.sign&&sign!==gesture.sign)gesture.turns++;gesture.sign=sign;gesture.total+=Math.abs(dx);gesture.last=e.clientX;gesture.reach=Math.max(gesture.reach,Math.abs(e.clientX-gesture.x));
-    if(gesture.dragged&&gesture.total>140&&gesture.turns>=2&&gesture.reach>=Math.min(40,face.clientWidth*.1))reveal();
+    const g=gesture;
+    if(!g||g.id!==e.pointerId)return;
+    const dx=e.clientX-g.last,reach=e.clientX-g.x;
+    if(!suppressClick&&Math.hypot(reach,e.clientY-g.y)<7)return;
+    suppressClick=true;cover.classList.add('turning');
+    if(Math.abs(dx)>5){
+      const sign=Math.sign(dx);
+      if(g.sign&&sign!==g.sign)g.turns++;
+      g.sign=sign;g.total+=Math.abs(dx);g.last=e.clientX;
+    }
+    if(state==='hidden'&&g.total>140&&g.turns>=2&&Math.abs(e.clientY-g.y)<55&&performance.now()-g.start<1400){
+      endShake();reveal();return;
+    }
+    const current=Math.atan2(e.clientY-g.cy,e.clientX-g.cx),diff=current-g.prev;
+    g.delta+=Math.atan2(Math.sin(diff),Math.cos(diff))*180/Math.PI;g.prev=current;
+    rotate(g.from+(g.central?reach*.5:g.delta));
   });
-  function endShake(){gesture=null;book.style.removeProperty('--shake-x');}
+  function endShake(){gesture=null;cover.classList.remove('turning')}
+
   face.addEventListener('pointerup',endShake);face.addEventListener('pointercancel',endShake);
   face.addEventListener('lostpointercapture',e=>{if(e.target===face&&!face.hasPointerCapture(e.pointerId))endShake();});
   face.addEventListener('click',e=>{if(suppressClick){suppressClick=false;if(e.detail>0){e.preventDefault();e.stopImmediatePropagation();}}},true);
   face.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();reveal();}});
-  new MutationObserver(()=>{if(book.classList.contains('open')){hide();endShake();}}).observe(book,{attributes:true,attributeFilter:['class']});
-  window.addEventListener('resize',()=>{if(state==='peek')peekPosition();else if(state==='free')setPosition(position.x,position.y);});
-  window.addEventListener('scroll',()=>{if(state==='peek')peekPosition();showSlot(false);},{passive:true});
+  new MutationObserver(()=>{if(book.classList.contains('open')){hide();endShake();rotate(0);hint.textContent=initialHint;}}).observe(book,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',()=>{if(state==='hidden')rotate(angle);if(state==='free'){const turn=book.style.getPropertyValue('--spill-angle');pose();book.style.setProperty('--spill-angle',turn);setPosition(position.x,position.y)}});
+  window.addEventListener('scroll',()=>{showSlot(false);},{passive:true});
   pocketBadge.insertAdjacentHTML('afterbegin',cord.replaceAll('badge-snap-metal','pocket-badge-snap-metal'));
 })();
+
+
