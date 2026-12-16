@@ -3096,6 +3096,44 @@ body.intro-running { overflow: hidden; }
   box-shadow: 0 3px 4px #3f2b1d50;
 }
 /* Restore the original substantial open-book silhouette and layered edges. */
+.cover-badge-drop {
+  position: absolute; z-index: 15; top: -1%; left: 5%; width: min(62%,300px);
+  display: flex; flex-direction: column; align-items: center;
+  transform-origin: 50% 0; pointer-events: none;
+  filter: drop-shadow(2px 5px 3px #26170e40);
+}
+.cover-badge-drop > .badge-lanyard { width: 34%; height: clamp(65px,12vw,150px); margin-bottom: -8%; }
+.cover-hanging-badge {
+  display: grid; grid-template-columns: 27% minmax(0,1fr); align-items: center; gap: 8px;
+  width: 100%; aspect-ratio: 1.6; padding: 24% 12% 10%;
+  border: 0; background: url('journal-profile-badge-sticker.webp') center / 100% 100% no-repeat;
+  color: #664330; text-align: left; pointer-events: auto;
+  transform: rotate(4deg); transition: transform .2s ease;
+}
+.cover-hanging-badge:is(:hover,:focus-visible) { transform: rotate(0deg) translateY(2px); }
+.hanging-badge-avatar { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: #dcc3a5; font: 21px var(--journal-hand); }
+.hanging-badge-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hanging-badge-copy { min-width: 0; }
+.hanging-badge-copy strong { display: block; font: 700 clamp(12px,1.3vw,17px)/1.4 var(--journal-hand); overflow-wrap: anywhere; }
+.hanging-badge-copy small { display: block; margin-top: 4px; font: 11px/1.4 var(--journal-hand); }
+.pocket-badge > .badge-lanyard {
+  position: absolute; width: 43%; height: 78%; top: -65%; left: 17%;
+  transform: rotate(-13deg); pointer-events: none;
+}
+.pocket-badge > .pocket-journal-clip {
+  position: absolute; z-index: 3; top: -40%; left: 35%; width: 48%; height: 55%;
+  transform: rotate(5deg); pointer-events: none;
+  filter: drop-shadow(1px 2px 1px #34271966);
+}
+.pocket-badge:has(.pocket-journal-clip)::before { display: none; }
+.pocket-badge-window { position: relative; z-index: 2; }
+@media(max-width:650px) {
+  .cover-badge-drop { width: 67%; left: 4%; }
+  .cover-badge-drop > .badge-lanyard { height: 90px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cover-hanging-badge { transition: none; }
+}
 .angle-book-body { filter: drop-shadow(2px 11px 13px #422b2145); }
 .closing-cover {
   position: fixed; z-index: 1000; pointer-events: none;
