@@ -2242,14 +2242,32 @@ body { font-family: var(--journal-reading); }
 }
 .profile-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .profile-card-edit {
-  width: 100%; min-width: 0; padding: 12px; text-align: left;
-  border: 1px dashed #b59c7866; border-radius: 4px 7px 5px 3px;
-  background: #fff5dc45; color: inherit;
+  position: relative; width: min(100%,400px); min-width: 0; aspect-ratio: 1.6;
+  padding: 22% 10% 10%; text-align: left; gap: 12px; align-items: center;
+  border: 0; border-radius: 0; color: inherit;
+  background: url('journal-profile-badge-sticker.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(1px 4px 2px #62482c26);
+  transform: rotate(-1deg); transition: transform .22s ease,filter .22s ease;
 }
-.profile-card-edit:hover { background: #fff5dc80; border-color: #a4896399; }
+.profile-card-edit:is(:hover,:focus-visible) { transform: translateY(-3px) rotate(.3deg); filter: drop-shadow(1px 7px 3px #62482c35); }
 .profile-card-edit > span:last-child { min-width: 0; }
-.profile-card-edit .profile-bio { display: block; }
+.profile-card-edit .profile-avatar { width: clamp(45px,6vw,70px); background: #dac4a4; border: 1px solid #b69b74; }
+.profile-card-edit .profile-id { display: block; font-size: clamp(16px,1.7vw,22px); }
+.open .leaf .profile-card-edit .profile-bio {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 14px; line-height: 1.5; margin-top: 5px;
+}
 .profile-edit-hint { display: block; margin-top: 8px; color: #987455; font: 13px/1.5 var(--journal-hand); }
+@media(max-width:650px) {
+  .profile-card-edit { padding: 24% 11% 11%; gap: 9px; }
+  .profile-card-edit .profile-id { font-size: 16px; }
+  .open .leaf .profile-card-edit .profile-bio { font-size: 13px; }
+  .profile-edit-hint { margin-top: 5px; font-size: 12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .profile-card-edit { transition: none; }
+  .profile-card-edit:is(:hover,:focus-visible) { transform: rotate(-1deg); }
+}
 .profile-id { color: #664330; font: 700 clamp(18px,2vw,24px)/1.2 var(--journal-hand); overflow-wrap: anywhere; }
 .open .leaf .profile-bio { margin: 4px 0 0; font-size: clamp(.93rem,1.4vw,1.16rem); white-space: pre-wrap; overflow-wrap: anywhere; }
 .profile-shortcuts,.profile-post-tabs { display: flex; flex-wrap: wrap; gap: 5px 8px; }
