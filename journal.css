@@ -3097,12 +3097,20 @@ body.intro-running { overflow: hidden; }
 }
 /* Restore the original substantial open-book silhouette and layered edges. */
 .cover-badge-drop {
-  position: absolute; z-index: 15; top: -1%; left: 5%; width: min(62%,300px);
+  position: absolute; z-index: 15; top: 42%; left: -13%; width: min(62%,300px);
   display: flex; flex-direction: column; align-items: center;
-  transform-origin: 50% 0; pointer-events: none;
+  transform-origin: 50% 0; rotate: 10deg; pointer-events: none;
   filter: drop-shadow(2px 5px 3px #26170e40);
 }
-.cover-badge-drop > .badge-lanyard { width: 34%; height: clamp(65px,12vw,150px); margin-bottom: -8%; }
+.cover-badge-drop > .badge-lanyard { width: 26%; height: clamp(55px,9vw,100px); margin-bottom: -7%; }
+.journal:not(.open) {
+  translate: var(--shake-x,0px) 0; rotate: var(--shake-angle,0deg);
+}
+.journal {
+  transition: transform .78s cubic-bezier(.3,.1,.2,1),translate .55s cubic-bezier(.2,.7,.3,1),rotate .55s ease,scale .55s ease;
+}
+.journal.badge-spilled:not(.open) { translate: 40px -30px; rotate: -7deg; scale: .86; }
+.instruction { max-width: calc(100vw - 32px); white-space: normal; overflow-wrap: anywhere; text-align: center; }
 .cover-hanging-badge {
   display: grid; grid-template-columns: 27% minmax(0,1fr); align-items: center; gap: 8px;
   width: 100%; aspect-ratio: 1.6; padding: 24% 12% 10%;
@@ -3117,22 +3125,24 @@ body.intro-running { overflow: hidden; }
 .hanging-badge-copy strong { display: block; font: 700 clamp(12px,1.3vw,17px)/1.4 var(--journal-hand); overflow-wrap: anywhere; }
 .hanging-badge-copy small { display: block; margin-top: 4px; font: 11px/1.4 var(--journal-hand); }
 .pocket-badge > .badge-lanyard {
-  position: absolute; width: 43%; height: 78%; top: -65%; left: 17%;
-  transform: rotate(-13deg); pointer-events: none;
+  position: absolute; width: 30%; height: 85%; top: -76%; left: 35%;
+  transform: rotate(3deg); pointer-events: none;
 }
 .pocket-badge > .pocket-journal-clip {
   position: absolute; z-index: 3; top: -40%; left: 35%; width: 48%; height: 55%;
   transform: rotate(5deg); pointer-events: none;
   filter: drop-shadow(1px 2px 1px #34271966);
 }
-.pocket-badge:has(.pocket-journal-clip)::before { display: none; }
+.pocket-badge:has(.badge-lanyard)::before { display: none; }
 .pocket-badge-window { position: relative; z-index: 2; }
 @media(max-width:650px) {
-  .cover-badge-drop { width: 67%; left: 4%; }
-  .cover-badge-drop > .badge-lanyard { height: 90px; }
+  .cover-badge-drop { width: 60%; left: 0; top: 46%; }
+  .cover-badge-drop > .badge-lanyard { height: 65px; }
+  .journal.badge-spilled:not(.open) { translate: 14px -18px; rotate: -5deg; scale: .86; }
 }
 @media(prefers-reduced-motion:reduce) {
   .cover-hanging-badge { transition: none; }
+  .journal:not(.open) { transition: none; }
 }
 .angle-book-body { filter: drop-shadow(2px 11px 13px #422b2145); }
 .closing-cover {
