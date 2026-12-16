@@ -426,7 +426,6 @@
     left.querySelector('.profile-id').textContent = '@'+profile.id;
     left.querySelector('.profile-bio').textContent = profile.bio || '还没写简介。';
     const shortcuts = left.querySelector('.profile-shortcuts');
-    for (const name of ['收藏','出游','想收']) shortcuts.append(makeSectionButton(name));
     shortcuts.append(button('相册库',() => openAlbumView()));
     shortcuts.append(button('返回社区',() => turnTo(chapters.findIndex(item => item.tab === '社区')),'record-button'));
     right.innerHTML = '<section class="profile-paper" aria-label="我的帖子"><h2><span class="ink-marker">我的记录</span></h2><div class="profile-post-tabs"></div><div class="profile-post-list"></div></section>';
