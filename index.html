@@ -14,9 +14,8 @@
   <script defer src="rooms.js?v=floor-edge"></script>
   <script defer src="personal.js?v=profile-shortcuts"></script>
   <script defer src="atmosphere.js?v=jute-transition"></script>
-  <link rel="stylesheet" href="cover-design.css?v=soft-cover3">
-  <script defer src="cover-design.js?v=soft-cover3"></script>
-  <script defer src="cover-badge.js?v=soft-cover3"></script>
+  <link rel="stylesheet" href="cover-classic.css?v=classic1">
+  <script defer src="cover-badge.js?v=classic1"></script>
 </head>
 <body>
   <section id="yarn-intro" class="yarn-intro" aria-label="The doll's notebook 毛线开场" tabindex="-1" hidden>
@@ -61,7 +60,7 @@
         <div class="cover">
           <button class="cover-face" id="openBook" type="button" aria-label="翻开手账">
             <img class="cover-photo" src="journal-cover-plain.webp" fetchpriority="high" decoding="async" alt="">
-            <span class="cover-yarn-anchor" aria-hidden="true"></span>
+            <span class="cover-yarn-anchor" aria-hidden="true"></span><span class="seam-point" aria-hidden="true"></span>
           </button>
           <button class="cover-nameplate" hidden id="cover-nameplate" type="button" aria-label="编辑封面姓名" title="点击编辑封面姓名">写上名字</button>
         </div>
@@ -151,7 +150,7 @@
         </div>
       </section>
     </template>
-    <p class="instruction" id="instruction">拖动旋转 · 晃出工牌 · 点布标定制</p>
+    <p class="instruction" id="instruction">拖动旋转 · 晃出工牌</p>
     <div class="book-nav" id="controls" hidden>
       <div class="leaf-switch" aria-label="当前章节的两页">
         <button type="button" data-leaf="left" aria-pressed="true" aria-controls="leftPage">左页</button>
@@ -416,4 +415,5 @@
   </dialog>
 </body>
 </html>
+
 

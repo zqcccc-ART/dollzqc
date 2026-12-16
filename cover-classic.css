@@ -1,0 +1,53 @@
+.seam-point {
+  position: absolute;
+  left: 100%;
+  top: 65%;
+  pointer-events: none;
+}
+
+.desk:has(.journal:not(.open)) .stage:not(.zoomed) {
+  width: min(117vw, 1270px, calc((100svh - 145px) * 1.63));
+}
+
+.journal:not(.open):is(.journal) .cover {
+  rotate: var(--turn, 0deg);
+  scale: var(--fit, 1);
+  transform-origin: center;
+  transition: rotate .22s ease-out, scale .22s ease-out, transform .72s ease, opacity .25s;
+}
+.journal:not(.open) :is(.paper-block, .leather-shell) { visibility: hidden; }
+.journal:not(.open) .cover { filter: drop-shadow(4px 13px 12px #3a291e55); }
+.journal:not(.open) .cover.turning { transition: none; }
+.cover-face:active { cursor: grabbing; }
+
+.cover-badge-drop[data-state="free"] {
+  transition: transform .32s ease-out;
+  transform-origin: 50% 12%;
+}
+.cover-badge-drop[data-state="free"]:hover:not(:active) { transform: translateY(-4px) rotate(-3deg); }
+.cover-badge-drop[data-state="free"]:has(button:active) { transition: none; }
+.cover-badge-drop:not([data-state="free"]) { z-index: 1; }
+.cover-badge-drop:not([data-state="free"]) button { pointer-events: none; }
+.desk:has(.badge-spilled) .stage { z-index: 2; position: relative; transform: none; }
+.journal.badge-spilled:not(.open) { translate: var(--shift, 0px) var(--rise, 0px); scale: 1; }
+.journal.badge-spilled:not(.open) .cover {
+  rotate: var(--spill-angle, 115deg);
+  scale: var(--spill-size, .7);
+  transition: rotate .68s cubic-bezier(.25, .7, .3, 1), scale .65s ease;
+}
+.journal.badge-spilled:not(.open) .cover.turning { transition: none; }
+
+@media (max-width: 650px) {
+  .desk:has(.journal:not(.open)) .stage:not(.zoomed) {
+    width: min(91vw, 510px, calc((100svh - 155px) / 1.23));
+  }
+}
+@media (max-height: 420px) {
+  .desk:has(.journal:not(.open)) .stage:not(.zoomed) { width: min(85vw, 330px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journal.badge-spilled:not(.open), .journal:not(.open) .cover,
+  .cover-badge-drop[data-state="free"] { transition: none !important; }
+  .cover-badge-drop[data-state="free"]:hover { transform: none; }
+}
+
