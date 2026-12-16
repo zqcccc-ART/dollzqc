@@ -3097,48 +3097,40 @@ body.intro-running { overflow: hidden; }
 }
 /* Restore the original substantial open-book silhouette and layered edges. */
 .cover-badge-drop {
-  position: absolute; z-index: 15; top: 70%; left: -5%; width: min(58%,270px);
-  display: flex; flex-direction: column; align-items: center;
-  transform-origin: 50% 0; rotate: 0deg; pointer-events: none;
-  translate: var(--badge-pull-x,0px) var(--badge-pull-y,0px);
-  transition: translate .35s ease;
-  filter: drop-shadow(2px 5px 3px #26170e40);
+  position: fixed; z-index: 60; display: flex; flex-direction: column; align-items: center;
+  pointer-events: none; filter: drop-shadow(0 0 9px #ffe8a777) drop-shadow(1px 5px 3px #26170e40);
 }
-.cover-badge-drop > .badge-lanyard { width: 26%; height: 0; opacity: 0; margin-bottom: 0; transition: height .35s ease,opacity .25s ease; }
-.cover-badge-drop.badge-pulling { transition: none; }
-.badge-pulling > .badge-lanyard { height: calc(var(--badge-pull,0) * 60px); opacity: var(--badge-pull,0); margin-bottom: -7%; transition: none; }
-.cover-badge-drop.badge-extracted { translate: 28px 20px; }
-.badge-extracted > .badge-lanyard { height: 60px; opacity: 1; margin-bottom: -7%; }
-.journal:not(.open) {
-  translate: var(--shake-x,0px) 0; rotate: var(--shake-angle,0deg);
+.cover-badge-drop > .badge-lanyard { width: 26%; height: 46px; margin-bottom: -9px; }
+.cover-badge-drop[data-state="peek"] {
+  --p: var(--pull,0);
+  clip-path: polygon(calc(76% * (1 - var(--p))) calc(76% * (1 - var(--p))),100% calc(76% * (1 - var(--p))),100% 100%,calc(76% * (1 - var(--p))) 100%);
 }
-.journal {
-  transition: transform .78s cubic-bezier(.3,.1,.2,1),translate .55s cubic-bezier(.2,.7,.3,1),rotate .55s ease,scale .55s ease;
-}
-.journal.badge-spilled:not(.open) { translate: 40px -30px; rotate: -7deg; scale: .86; }
-.instruction { max-width: calc(100vw - 32px); white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.cover-badge-drop[data-state="peek"] .cover-hanging-badge { cursor: grab; }
+.cover-badge-drop[data-state="returning"] { pointer-events: none; }
 .cover-hanging-badge {
-  display: block; width: 100%; aspect-ratio: 2; padding: 7px;
+  display: block; width: 100%; height: auto; aspect-ratio: 2; padding: 7px;
   border: 1px dashed #e0cbab8a; border-radius: 8px;
   background: linear-gradient(150deg,#332f2b,#211f1d);
-  box-shadow: 0 0 0 2px #292522,2px 4px 6px #211b1666;
-  color: #55392a; text-align: left; pointer-events: auto;
-  transform: rotate(0deg); transition: transform .2s ease,clip-path .35s ease;
+  box-shadow: 0 0 0 2px #292522,0 0 15px 5px #ffe9a34d,2px 4px 6px #211b1666;
+  color: #55392a; text-align: left; pointer-events: auto; cursor: grab;
 }
-.badge-peeking .cover-hanging-badge {
-  --p: var(--badge-pull,0);
-  clip-path: polygon(0 0,calc(25% + 75% * var(--p)) 0,calc(2% + 98% * var(--p)) calc(24% + 76% * var(--p)),0 calc(24% + 76% * var(--p)));
-  cursor: grab;
-}
-.badge-pulling .cover-hanging-badge { transition: none; cursor: grabbing; }
+.cover-hanging-badge:active { cursor: grabbing; }
+.cover-hanging-badge:focus-visible { outline: 2px dashed #b68a42; outline-offset: 5px; }
 .hanging-badge-window { display: grid; grid-template-columns: 27% minmax(0,1fr); align-items: center; gap: 8px; height: 100%; padding: 7px; border-radius: 3px; background: #fbf1dc; }
-.cover-hanging-badge:is(:hover,:focus-visible) { transform: rotate(0deg) translateY(2px); }
-.badge-peeking .cover-hanging-badge:is(:hover,:focus-visible) { transform: none; }
 .hanging-badge-avatar { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: #dcc3a5; font: 21px var(--journal-hand); }
 .hanging-badge-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hanging-badge-copy { min-width: 0; }
-.hanging-badge-copy strong { display: block; font: 700 clamp(12px,1.3vw,17px)/1.4 var(--journal-hand); overflow-wrap: anywhere; }
-.hanging-badge-copy small { display: block; margin-top: 4px; font: 11px/1.4 var(--journal-hand); }
+.hanging-badge-copy { min-width: 0; font: 15px/1.4 var(--journal-hand); }
+.hanging-badge-copy b,.hanging-badge-copy strong { display: block; overflow-wrap: anywhere; }
+.hanging-badge-copy strong { font-weight: 400; font-size: 13px; }
+.badge-return-slot { position: fixed; z-index: 59; padding: 6px; text-align: center; pointer-events: none; border: 1px dashed #b99755; border-radius: 50%; background: #ffedb284; color: #735329; box-shadow: 0 0 20px #ffe6a775; font: 14px/1.4 var(--journal-hand); }
+.journal:not(.open) { translate: var(--shake-x,0px) 0; }
+.journal { transition: transform .78s cubic-bezier(.3,.1,.2,1),translate .7s ease,scale .7s ease; }
+.journal .cover { rotate: 0deg; scale: 1; transition: transform .72s cubic-bezier(.3,.1,.2,1),opacity .24s .35s,visibility 0s,rotate .8s cubic-bezier(.2,.7,.3,1),scale .8s ease; }
+.journal.badge-spilled:not(.open) { translate: 65px -50px; scale: .86; }
+.journal.badge-spilled:not(.open) .cover { rotate: 94deg; scale: .8; transform-origin: 50% 50%; }
+.journal.badge-spilled:not(.open) .leather-shell,.journal.badge-spilled:not(.open) .paper-block { visibility: hidden; }
+.instruction { max-width: calc(100vw - 32px); white-space: normal; overflow-wrap: anywhere; text-align: center; }
+
 .pocket-badge > .badge-lanyard {
   position: absolute; width: 30%; height: 85%; top: -76%; left: 35%;
   transform: rotate(3deg); pointer-events: none;
@@ -3152,10 +3144,11 @@ body.intro-running { overflow: hidden; }
 .pocket-badge:has(.badge-lanyard)::before { display: none; }
 .pocket-badge-window { position: relative; z-index: 2; }
 @media(max-width:650px) {
-  .cover-badge-drop { width: 60%; left: -3%; top: 67%; }
-  .cover-badge-drop.badge-extracted { translate: 20px 12px; }
-  .badge-extracted > .badge-lanyard { height: 50px; }
-  .journal.badge-spilled:not(.open) { translate: 14px -18px; rotate: -5deg; scale: .86; }
+
+
+
+  .journal.badge-spilled:not(.open) { translate: 10px -40px; scale: .88; }
+  .journal.badge-spilled:not(.open) .cover { scale: .72; }
 }
 @media(prefers-reduced-motion:reduce) {
   .cover-hanging-badge { transition: none; }
