@@ -183,6 +183,7 @@ leafButtons.forEach(button => {
 function showLeaf(side) {
   spread.dataset.mobileLeaf = side;
   leafButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.leaf === side)));
+  if (typeof updatePageNavigation === 'function') updatePageNavigation();
 }
 const openBook = document.querySelector('#openBook');
 const collageArt = document.querySelector('#collage-art').content.firstElementChild;
@@ -719,9 +720,7 @@ function render() {
     else if (chapter.links) renderLinks(right, chapter.links);
   }
   updateIndexes();
-  pageNumber.textContent = editingEntry === null ? `${current + 1} / ${chapters.length}` : `${chapter.tab}编辑`;
-  previous.disabled = current === 0;
-  next.disabled = current === chapters.length - 1;
+  updatePageNavigation();
   spread.dispatchEvent(new Event('journal-page-rendered'));
 }
 
@@ -742,7 +741,7 @@ pocket.querySelectorAll('[data-pocket-leaf]').forEach(button => {
   button.addEventListener('click', () => window.personalJournal.openPocketItem(button.dataset.pocketLeaf));
 });
 
-function turnTo(index, indexTab = null) {
+function turnTo(index, indexTab = null, destinationSide = null) {
   if (moving || index < 0 || index >= chapters.length) return;
   setPocket(false);
   if (index === current && editingEntry === null) {
@@ -761,7 +760,8 @@ function turnTo(index, indexTab = null) {
     current = index;
     left.scrollTop = right.scrollTop = 0;
     render();
-    showLeaf(index === 0 || chapters[index].tab === '社区' || recordSections[chapters[index].tab] ? 'right' : 'left');
+    showLeaf(destinationSide || (index === 0 || chapters[index].tab === '社区' || recordSections[chapters[index].tab] ? 'right' : 'left'));
+    requestAnimationFrame(() => { left.scrollTop = right.scrollTop = 0; });
     if (document.activeElement === document.body) {
       (bookmarks.querySelector('[aria-current]') || contentsButton).focus({ preventScroll: true });
     }
@@ -770,6 +770,7 @@ function turnTo(index, indexTab = null) {
     journal.classList.remove('turn', 'back');
     indexTab?.classList.remove('pulling');
     moving = false;
+    left.scrollTop = right.scrollTop = 0;
   }, lead + duration);
 }
 
@@ -852,8 +853,29 @@ document.querySelector('#backToContents').addEventListener('click', () => {
   if (current === 0) showLeaf('right');
   else turnTo(0);
 });
-previous.addEventListener('click', () => turnTo(current - 1));
-next.addEventListener('click', () => turnTo(current + 1));
+function updatePageNavigation() {
+  const narrow = matchMedia('(max-width:650px)').matches;
+  const rightVisible = spread.dataset.mobileLeaf === 'right';
+  const number = narrow ? current * 2 + (rightVisible ? 2 : 1) : current + 1;
+  const total = narrow ? chapters.length * 2 : chapters.length;
+  pageNumber.textContent = editingEntry === null ? `${number} / ${total}` : `${chapters[current].tab}编辑`;
+  previous.disabled = current === 0 && (!narrow || !rightVisible);
+  next.disabled = current === chapters.length - 1 && (!narrow || rightVisible);
+}
+function advancePage(direction) {
+  if (moving) return;
+  if (!matchMedia('(max-width:650px)').matches) return turnTo(current + direction);
+  const side = spread.dataset.mobileLeaf === 'right' ? 1 : 0;
+  const destination = current * 2 + side + direction;
+  if (destination < 0 || destination >= chapters.length * 2) return;
+  const nextChapter = Math.floor(destination / 2);
+  const nextSide = destination % 2 ? 'right' : 'left';
+  if (nextChapter === current) showLeaf(nextSide);
+  else turnTo(nextChapter, null, nextSide);
+}
+previous.addEventListener('click', () => advancePage(-1));
+next.addEventListener('click', () => advancePage(1));
+matchMedia('(max-width:650px)').addEventListener('change', updatePageNavigation);
 document.addEventListener('keydown', (event) => {
   if (event.target.closest?.('dialog[open]') || albumView.open || dollCapture.open || profileDialog.open || document.querySelector('#doll-rooms').open || !workbench.hidden ||
       !journal.classList.contains('open') || journal.inert || event.altKey || event.ctrlKey || event.metaKey) return;

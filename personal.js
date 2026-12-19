@@ -430,6 +430,17 @@
     shortcuts.append(button('返回社区',() => turnTo(chapters.findIndex(item => item.tab === '社区')),'record-button'));
     right.innerHTML = '<section class="profile-paper" aria-label="我的帖子"><h2><span class="ink-marker">我的记录</span></h2><div class="profile-post-tabs"></div><div class="profile-post-list"></div></section>';
     renderMyRecords(right.querySelector('.profile-paper'));
+    const recent = document.createElement('section');
+    recent.className = 'profile-recent';
+    recent.innerHTML = '<h2>手账近况</h2>';
+    for (const name of ['收藏', '出游', '想收']) {
+      const chapter = chapters.find(item => item.tab === name);
+      const index = chapter.entries.findIndex((_, entryIndex) => collectionRecords[recordKey(chapter, entryIndex)]);
+      const record = index >= 0 ? journalRecord(chapter, index) : null;
+      const item = button(name + (record ? ' · ' + record.name : ' · 去记录'), () => turnTo(chapters.indexOf(chapter)), 'record-button');
+      recent.append(item);
+    }
+    right.querySelector('.profile-paper').append(recent);
   }
 
   function refreshPostLists() {
@@ -455,7 +466,10 @@
     }
     const items = tab === 'likes' ? allPosts().filter(post => profile.likes.includes(post.id)) : [...profile.posts].reverse();
     listPosts(paper.querySelector('.profile-post-list'),items,tab === 'likes' ? '还没有点过赞，可以去社区看看。' : '还没有帖子，写下第一条分享吧。');
-    paper.append(button('发布帖子',() => openComposer(),'record-button'));
+    const publish = button('发布帖子',() => openComposer(),'record-button');
+    const recentPanel = paper.querySelector('.profile-recent');
+    if (recentPanel) recentPanel.before(publish);
+    else paper.append(publish);
     showNotice(paper);
   }
 
@@ -464,38 +478,34 @@
     left.append(document.getElementById('share-doodle').content.firstElementChild.cloneNode(true));
     const theme = monthTheme();
     right.innerHTML = `<div class="community-toolbar"><h2><span class="ink-marker">毛绒社区</span></h2></div>
-      <p class="community-scope">社区预览 · 帖子和互动保存在当前浏览器</p>
-      <section class="community-theme" aria-labelledby="community-theme-title">
+      <p class="community-scope">本机社区 · 内容保存在当前浏览器</p>
+      <details class="community-theme">
+        <summary>本月主题 · ${theme.title}</summary>
         <small>${theme.label} · 线上主题</small>
         <h3 id="community-theme-title">${theme.title}</h3>
         <p>带一张照片或写一段故事，发布到本月的主题板块。</p>
-      </section>
-      <div class="community-pulls" aria-label="社区板块">
-        ${categories.map((name,index) => `<details class="community-pull" name="community-sections"${categoryFilter === name ? ' open' : ''}>
-          <summary><span class="envelope-fastener" aria-hidden="true"><i></i><i></i></span><span class="envelope-label">${name}</span></summary>
-          <div class="community-pull-slip"><p>${categoryNotes[index]}</p></div>
-        </details>`).join('')}
-      </div>
+      </details>
+      <nav class="community-category-bar" aria-label="帖子分类"></nav>
       <div class="community-filters"><label>搜索帖子<input type="search" placeholder="搜标题或内容"></label></div>
       <h3 class="community-results-title" tabindex="-1"></h3><div class="community-posts"></div>`;
     const mineButton=button('我的手账',() => openMine(),'record-button');
     mineButton.dataset.communityMine='';
     right.querySelector('.community-toolbar').append(mineButton,button('写一篇分享',() => openComposer(),'record-button'));
-    const mobileMine=button('我的手账 · 资料与记录',() => openMine(),'record-button');
-    mobileMine.dataset.communityMine='';
-    left.querySelector('h1').after(mobileMine);
-    right.querySelector('.community-theme').append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
+    const themeCard = right.querySelector('.community-theme');
+    themeCard.append(button('发本月主题帖',() => openComposer(monthly),'record-button'));
+    left.querySelector('.lead').after(themeCard);
     const results = right.querySelector('.community-posts');
     const heading = right.querySelector('.community-results-title');
     const search = right.querySelector('input');
     search.value = searchTerm;
     const allButton = button('全部帖子',() => selectCategory(''),'post-like');
     right.querySelector('.community-filters').append(allButton);
-    const pulls = [...right.querySelectorAll('.community-pull')];
-    const viewButtons = pulls.map((pull,index) => {
-      const view = button('查看帖子',() => selectCategory(categories[index]),'post-like');
-      pull.querySelector('.community-pull-slip').append(view);
-      return view;
+    const categoryBar = right.querySelector('.community-category-bar');
+    const categoryButtons = categories.map(name => {
+      const item = button(name === monthly ? '主题' : name, () => selectCategory(name), 'post-like');
+      item.title = name;
+      categoryBar.append(item);
+      return item;
     });
     function selectCategory(category) {
       categoryFilter = category;
@@ -506,11 +516,7 @@
     function refreshFeed() {
       heading.textContent = categoryFilter || '全部帖子';
       allButton.setAttribute('aria-pressed',String(!categoryFilter));
-      pulls.forEach((pull,index) => {
-        const active = categoryFilter === categories[index];
-        pull.classList.toggle('selected',active);
-        viewButtons[index].setAttribute('aria-pressed',String(active));
-      });
+      categoryButtons.forEach((item, index) => item.setAttribute('aria-pressed', String(categoryFilter === categories[index])));
       const term = searchTerm.trim().toLocaleLowerCase();
       const posts = allPosts().filter(post =>
         (!categoryFilter || categoryOf(post) === categoryFilter) &&

@@ -1,0 +1,92 @@
+/* Keep the notebook and its navigation together inside the viewport. */
+.cover-photo { filter: brightness(1.09) saturate(.88); }
+.cover-nameplate {
+  color: #513b2a;
+  text-shadow: 0 1px #fff6;
+  background: transparent;
+}
+.cover-nameplate:hover, .cover-nameplate:focus-visible { background: #fff1c743; }
+.desk:has(.journal:not(.open)) { gap: 22px; padding-block: 24px; }
+.desk:has(.journal:not(.open)) .stage:not(.zoomed) {
+  width: min(105vw, 1100px, calc((100svh - 210px) * 1.63));
+}
+.desk:not(.workbench-mode):not(.edge-view):has(.journal.open) {
+  justify-content: flex-start;
+  gap: 18px;
+  padding-top: 22px;
+}
+.desk:has(.journal.open):not(.edge-view):not(.workbench-mode) > .masthead { margin: 0 0 68px; }
+.desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) {
+  width: min(88vw, 1080px, calc((100svh - 270px) * 1.63));
+}
+.book-nav { margin-block: 0; }
+.leaf-switch { display: none !important; }
+.leaf { overflow-anchor: none; }
+.open .leaf.left, .open .leaf.right { justify-content: flex-start; }
+.open .leaf > * { flex-shrink: 0; }
+.desk:has(.badge-spilled) > .instruction { max-width: min(330px, 42vw); align-self: flex-start; margin-left: 24px; }
+
+.open .leaf .profile-card-edit {
+  width: min(100%, 300px);
+  padding: 17% 8% 8%;
+  margin-bottom: 16px;
+}
+.profile-card-edit .profile-avatar { width: clamp(42px, 4vw, 58px); }
+.profile-recent { margin-top: 24px; border-top: 1px dashed #b69b7480; padding-top: 12px; }
+.profile-recent .record-button { display: block; width: 100%; text-align: left; margin: 8px 0; }
+.open .leaf .profile-recent h2 { font-size: 22px; }
+
+.community-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.open .leaf.right:has(.community-toolbar) { gap: 5px; }
+.community-toolbar h2 { flex: 1 1 100%; margin: 0; }
+.open .leaf .community-scope { font-size: 13px; line-height: 1.5; margin: 10px 0; }
+.open .leaf .community-theme {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #ede3cb70;
+  box-shadow: 0 1px 2px #6d53351a;
+}
+.community-theme::before, .community-theme::after { display: none; }
+.community-theme summary { cursor: pointer; font-size: 16px; }
+.community-theme[open] summary { margin-bottom: 9px; }
+.community-category-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.community-category-bar button[aria-pressed=true] { background: #dcc7a4; }
+.community-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.community-filters label { flex: 1; min-width: 120px; }
+.community-filters input { width: 100%; }
+.open .leaf .community-results-title { margin: 15px 0 10px; }
+
+/* A consistent warm paper edge and soft contact shadow for cut-out art. */
+.leaf :is(.room-sticker, .camera-sticker, .workbench-sticker) img,
+.wood-table .tool-art img,
+.wardrobe-sticker img {
+  filter: drop-shadow(0 1px 0 #fff5df) drop-shadow(1px 3px 2px #674c3429);
+}
+.profile-card-edit { filter: drop-shadow(1px 3px 2px #674c3429); }
+.main-bookmarks button { box-shadow: 1px 3px 3px #674c3429; }
+
+@media (max-width: 650px) {
+  .desk:not(.workbench-mode):not(.edge-view):has(.journal.open) { padding-top: 24px; gap: 16px; }
+  .desk:has(.journal.open):not(.edge-view):not(.workbench-mode) > .masthead { margin-bottom: 76px; }
+  .desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) {
+    width: min(calc(100vw - 100px), 470px, calc((100svh - 280px) / 1.23));
+  }
+  .desk:has(.journal:not(.open)) .stage:not(.zoomed) {
+    width: min(86vw, 470px, calc((100svh - 205px) / 1.23));
+  }
+  .main-bookmarks:not(.contents-bookmark) { top: -68px; }
+  .book-nav { gap: 12px; font-size: 16px; }
+  .desk:has(.badge-spilled) > .instruction { max-width: 90vw; align-self: center; margin: 10px 0 0; translate: 0 60px; }
+  .book-nav button { padding: 8px 6px; }
+  .open .leaf .profile-card-edit { width: min(100%, 290px); padding: 23% 10% 10%; }
+  .profile-card-edit .profile-id { font-size: 15px; }
+  .community-category-bar { gap: 5px; }
+  .community-category-bar button { flex: 0 0 auto; padding: 6px 8px; white-space: nowrap; }
+  .community-category-bar { margin: 7px 0; }
+  .open .leaf .community-scope { font-size: 12px; margin: 5px 0; }
+  .community-theme summary { line-height: 1.5; }
+}
+@media (max-height: 550px) and (min-width: 651px) {
+  .desk:not(.edge-view) > .stage:has(.journal.open) { width: min(70vw, 620px); }
+  .desk:has(.journal.open) > .masthead { margin-bottom: 65px; }
+}

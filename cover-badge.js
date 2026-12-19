@@ -34,29 +34,35 @@
     }, 180);
   }
   function opening(){
-    const r=face.getBoundingClientRect(),point=face.querySelector('.seam-point').getBoundingClientRect();
+    const r=face.getBoundingClientRect();
+    const degrees = state === 'hidden' ? angle : parseFloat(book.style.getPropertyValue('--spill-angle'));
+    const fromRight = Math.sin((degrees - 4) * Math.PI / 180) >= 0;
+    const marker = face.querySelector('.seam-point');
+    marker.style.left = fromRight ? '100%' : '65%';
+    marker.style.top = fromRight ? '65%' : '100%';
+    const point=marker.getBoundingClientRect();
     return {x:point.left,y:point.top,r};
   }
   function pose(){
-    const mobile=innerWidth<700;
-    const s=size(),w=face.offsetWidth,h=face.offsetHeight;
-    const k=Math.min(.9,(innerWidth-(mobile?36:s.w+85))/(h+.4*w),mobile?Math.max(.38,(h-s.h-18)/(w+.33*h)):1);
-    book.style.setProperty('--shift',(mobile?0:s.w*.55)+'px');
-    book.style.setProperty('--rise',(mobile?-s.h*.48:0)+'px');
-    book.style.setProperty('--spill-size',k);
-    book.style.setProperty('--spill-angle','115deg');
+    book.style.setProperty('--shift','0px');
+    book.style.setProperty('--rise',innerWidth < 700 ? '-32px' : '0px');
+    const fit = parseFloat(book.style.getPropertyValue('--fit')) || 1;
+    book.style.setProperty('--spill-size',fit * .84);
+    book.style.setProperty('--spill-angle',angle + 'deg');
   }
   function landing(){
-    const {r}=opening(),s=size();
-    return innerWidth<700?{x:innerWidth*.5-s.w*.6,y:r.bottom+3}:{x:(r.left-s.w)/2,y:r.top+r.height*.78-s.h*.5};
+    const a=opening(),s=size();
+    if (innerWidth < 700) return {x:a.x-s.w/2,y:a.r.bottom+14};
+    const rightSide = a.x > a.r.left + a.r.width / 2;
+    return {x:rightSide ? a.r.right+18 : a.r.left-s.w-18,y:a.y+30};
   }
   function path(start){
     const a=opening(),s=size(),x=a.x-s.w/2,y=a.y-s.h/2;
     const frame=(x,y,d,offset)=>({left:x+'px',top:y+'px',rotate:d+'deg',offset});
     return [
-      frame(a.r.left+(a.r.width-s.w)/2,a.r.top+(a.r.height-s.h)/2,17,0),
-      frame(x+10,y-25,12,.36),
-      frame(x-10,y+32,6,.58),
+      frame(a.r.left+(a.r.width-s.w)/2,a.r.top+(a.r.height-s.h)/2,angle * .25,0),
+      frame(x,y-20,angle * .18,.36),
+      frame(x,y+28,angle * .1,.58),
       frame(start.x+8,start.y+4,-4,.85),
       frame(start.x-1,start.y-1,1,.94),
       frame(start.x,start.y,0,1)
@@ -97,8 +103,9 @@
   function dock(){
     if(state!=='free')return;
     setState('returning');showSlot(false);
-    const prev=book.style.getPropertyValue('--spill-angle');
-    pose();timer=setTimeout(()=>slide(true),prev==='115deg'||reduced.matches?0:690);
+    angle = parseFloat(book.style.getPropertyValue('--spill-angle')) || angle;
+    book.style.setProperty('--turn', angle + 'deg');
+    timer=setTimeout(()=>slide(true),0);
   }
   badge.style.touchAction='none';
   badge.addEventListener('dragstart',e=>e.preventDefault());
