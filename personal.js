@@ -546,6 +546,6 @@
       turnTo(index);
     }
   }
-  window.personalJournal = { showMine,showCommunity,openPocketItem:openMine };
+  window.personalJournal = { showMine,showCommunity,openPocketItem:openMine,openEditor };
 })();
 

@@ -12,7 +12,7 @@
   const badge=drop.querySelector('button');
   const slot=document.createElement('div');slot.className='badge-return-slot';slot.hidden=true;slot.textContent='松手放回夹层';document.body.append(slot);
   const hint=document.getElementById('instruction'),initialHint=hint.textContent;
-  let state='hidden',position={x:0,y:0},pulling=null,gesture=null,ignoreClick=false,suppressClick=false,navigating=false,timer=0;
+  let state='hidden',position={x:0,y:0},pulling=null,gesture=null,ignoreClick=false,suppressClick=false,timer=0;
   const size=()=>({w:Math.min(260,Math.max(170,innerWidth*.22)),h:Math.min(260,Math.max(170,innerWidth*.22))/2+46});
   function setPosition(x,y,clampToView=true){
     const {w,h}=size();
@@ -20,7 +20,7 @@
     Object.assign(drop.style,{left:position.x+'px',top:position.y+'px',width:w+'px'});
   }
   function sync(){drop.querySelector('.hanging-badge-avatar').replaceChildren(...Array.from(document.querySelector('.pocket-avatar').childNodes,n=>n.cloneNode(true)));drop.querySelector('strong').textContent=document.querySelector('.pocket-id').textContent;}
-  function setState(next){state=next;drop.dataset.state=next;badge.setAttribute('aria-label','打开我的手账');}
+  function setState(next){state=next;drop.dataset.state=next;badge.setAttribute('aria-label','编辑个人资料');}
   let flight;
   let tiltTimer = 0;
   function checkTilt() {
@@ -74,7 +74,7 @@
     const finish=()=>{
       if(back){hide();hint.textContent=initialHint;return}
       setState('free');
-      hint.textContent='点击工牌查看我的手账 · 拖回书页边缘收好';
+      hint.textContent='点击工牌编辑资料 · 拖回书页边缘收好';
     };
     if(reduced.matches){finish();return}
     flight=drop.animate(path(position),{duration:back?660:1150,direction:back?'reverse':'normal',easing:'linear'});
@@ -131,10 +131,8 @@
   window.addEventListener('pointercancel',()=>{pulling=null;showSlot(false);});
   badge.addEventListener('click',e=>{
     if(ignoreClick){ignoreClick=false;if(e.detail>0)return;}
-    if(state!=='free'||moving||navigating)return;
-    navigating=true;setOpen(true);const started=performance.now();
-    function arrive(){if(moving&&performance.now()-started<2500){requestAnimationFrame(arrive);return;}navigating=false;if(book.classList.contains('open'))window.personalJournal.openPocketItem('left');}
-    requestAnimationFrame(arrive);
+    if(state!=='free'||moving)return;
+    window.personalJournal.openEditor();
   });
   badge.addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='free'){e.preventDefault();dock();face.focus({preventScroll:true});}});
   let angle=0;
@@ -180,6 +178,9 @@
   window.addEventListener('resize',()=>{if(state==='hidden')rotate(angle);if(state==='free'){const turn=book.style.getPropertyValue('--spill-angle');pose();book.style.setProperty('--spill-angle',turn);setPosition(position.x,position.y)}});
   window.addEventListener('scroll',()=>{showSlot(false);},{passive:true});
   pocketBadge.insertAdjacentHTML('afterbegin',cord.replaceAll('badge-snap-metal','pocket-badge-snap-metal'));
+  new MutationObserver(() => { if (state !== 'hidden') sync(); }).observe(pocketBadge, {
+    childList: true, subtree: true, characterData: true
+  });
 })();
 
 
