@@ -578,6 +578,8 @@ function renderRecordEditor(chapter, index) {
     }
     image.hidden = !photo;
     placeholder.hidden = Boolean(photo);
+    left.querySelector('.record-photo').classList.toggle('photo-empty', !photo);
+    placeholder.textContent = '贴一张照片，留下这次的回忆';
   };
   updateEditorPhoto();
   left.querySelector('button').addEventListener('click', () => {

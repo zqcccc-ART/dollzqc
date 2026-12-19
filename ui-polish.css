@@ -1,0 +1,81 @@
+:root { --ui-reading: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+.desk {
+  background:
+    radial-gradient(ellipse at 50% 44%, #fff9ecac, transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Cg fill='none' stroke='%23926446' stroke-opacity='.11' stroke-width='.8'%3E%3Ccircle cx='39' cy='13' r='4'/%3E%3Cpath d='M7 39h12m-6-6v12'/%3E%3C/g%3E%3C/svg%3E");
+}
+.spread-paper-grain { opacity: .38; }
+.open .leaf {
+  background-image: linear-gradient(#faf6edca,#faf6edca),var(--rag-paper);
+}
+.open .leaf :is(p,.lead,.entry p,.chapter-note),
+dialog :is(input,textarea,select), .record-form :is(input,textarea),
+.community-filters input, .profile-card-edit .profile-bio,
+.profile-card-edit .profile-edit-hint, .hanging-badge-copy {
+  font-family: var(--ui-reading);
+  text-shadow: none;
+}
+.open .leaf :is(p,.lead,.entry p) { font-size: 16px; line-height: 1.8; }
+dialog :is(input,textarea,select), .record-form :is(input,textarea) { font-size: 16px; line-height: 1.5; }
+.open .leaf .community-scope { font-size: 13px; color: #6a5545; }
+.profile-card-edit .profile-edit-hint { color: #6a5545; }
+.hanging-badge-copy strong { font-size: 14px; }
+.record-form button[type=submit],#garment-form button[type=submit],button.ui-primary {
+  background: #657450;
+  border: 1px solid #52623e;
+  color: #fffaf0;
+  box-shadow: 0 2px 2px #3d472329;
+}
+button[type=submit]:hover,button.ui-primary:hover { background: #52623e; color: #fffaf0; }
+button.ui-primary:disabled { opacity: .5; box-shadow: none; }
+.book-nav { align-items: center; gap: 12px; }
+.book-nav #previous,.book-nav #next {
+  min-height: 44px; min-width: 66px; padding: 8px 12px;
+  border: 1px solid #b29672; border-radius: 3px 6px 4px 5px;
+  background: #f7ead3; color: #563e2b;
+  box-shadow: 1px 2px 2px #64492c25;
+  font-size: 16px;
+}
+.book-nav #previous { rotate: -1deg; }
+.book-nav #next { rotate: 1deg; }
+.book-nav #closeBook { margin-left: 16px; font-size: 15px; color: #654d3c; }
+.book-nav #pageNumber { min-width: 58px; text-align: center; color: #563e2b; }
+.book-nav button:disabled { opacity: .4; box-shadow: none; }
+.record-photo,.post-photo,.envelope-print {
+  border-color: #ded0b6;
+  background: #fff9ec;
+  box-shadow: 1px 3px 5px #62492c29;
+}
+.record-photo { padding: 10px 10px 25px; transform: rotate(-1.3deg); }
+.post-photo { padding: 7px 7px 17px; }
+.photo-empty {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 160px;
+  height: auto !important;
+  max-height: 210px;
+  padding: 25px;
+  border: 1px dashed #b8a487;
+  border-radius: 3px;
+  background: linear-gradient(#fff8e9e8,#f3e7cfed),var(--rag-paper);
+  transform: rotate(-1deg);
+}
+.photo-empty span { font: 15px/1.7 var(--ui-reading); color: #705944; text-align: center; }
+.tool-tap-hint {
+  position: absolute; z-index: 20; inset: auto 15px 15px;
+  margin: 0; padding: 10px 14px; border: 1px solid #b69d77;
+  border-radius: 5px; background: #fff6e7f5;
+  color: #533d2b; font: 15px/1.6 var(--ui-reading);
+  box-shadow: 1px 3px 7px #50381c29; pointer-events: none;
+}
+.sewing-tools [data-tool].tap-selected .tool-label { opacity: 1; visibility: visible; transform: translateY(0); }
+.sewing-tools [data-tool].tool-ready .tool-art {
+  filter: drop-shadow(0 0 5px #fff3bf) drop-shadow(1px 3px 2px #674c343d);
+}
+@media(max-width:650px) {
+  .open .leaf :is(p,.lead,.entry p) { font-size: 15px; line-height: 1.75; }
+  .open .leaf .community-scope { font-size: 12px; }
+  .book-nav { gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .book-nav #previous,.book-nav #next { min-width: 60px; padding: 8px; }
+  .book-nav #closeBook { margin-left: 6px; }
+  .open .leaf .photo-empty { min-height: 140px; padding: 20px; }
+}
