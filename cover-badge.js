@@ -22,6 +22,17 @@
   function sync(){drop.querySelector('.hanging-badge-avatar').replaceChildren(...Array.from(document.querySelector('.pocket-avatar').childNodes,n=>n.cloneNode(true)));drop.querySelector('strong').textContent=document.querySelector('.pocket-id').textContent;}
   function setState(next){state=next;drop.dataset.state=next;badge.setAttribute('aria-label','打开我的手账');}
   let flight;
+  let tiltTimer = 0;
+  function checkTilt() {
+    clearTimeout(tiltTimer);
+    if (state !== 'hidden' || !suppressClick || Math.abs(angle) < 18) return;
+    tiltTimer = setTimeout(() => {
+      if (state === 'hidden' && Math.abs(angle) >= 18 && !book.classList.contains('open')) {
+        endShake();
+        reveal();
+      }
+    }, 180);
+  }
   function opening(){
     const r=face.getBoundingClientRect(),point=face.querySelector('.seam-point').getBoundingClientRect();
     return {x:point.left,y:point.top,r};
@@ -44,10 +55,10 @@
     const frame=(x,y,d,offset)=>({left:x+'px',top:y+'px',rotate:d+'deg',offset});
     return [
       frame(a.r.left+(a.r.width-s.w)/2,a.r.top+(a.r.height-s.h)/2,17,0),
-      frame(x+15,y-30,14,.29),
-      frame(x-16,y+42,5,.49),
-      frame(start.x+12,start.y+7,-7,.79),
-      frame(start.x-2,start.y-3,2,.91),
+      frame(x+10,y-25,12,.36),
+      frame(x-10,y+32,6,.58),
+      frame(start.x+8,start.y+4,-4,.85),
+      frame(start.x-1,start.y-1,1,.94),
       frame(start.x,start.y,0,1)
     ];
   }
@@ -60,12 +71,13 @@
       hint.textContent='点击工牌查看我的手账 · 拖回书页边缘收好';
     };
     if(reduced.matches){finish();return}
-    flight=drop.animate(path(position),{duration:back?660:920,direction:back?'reverse':'normal',easing:'cubic-bezier(.36,.05,.55,1)'});
+    flight=drop.animate(path(position),{duration:back?660:1150,direction:back?'reverse':'normal',easing:'linear'});
     flight.onfinish=finish;
   }
   function reveal(){
     if(moving||book.classList.contains('open')||state!=='hidden')return;
-    sync();rotate(0);setState('revealing');pose();book.classList.add('badge-spilled');
+    clearTimeout(tiltTimer);
+    sync();setState('revealing');pose();book.classList.add('badge-spilled');
     timer=setTimeout(()=>slide(false),reduced.matches?0:680);
   }
   function nearOpening(x,y){
@@ -77,6 +89,7 @@
     Object.assign(slot.style,{left:(a.x-w/2)+'px',top:(a.y-19)+'px',width:w+'px'});
   }
   function hide(){
+    clearTimeout(tiltTimer);
     clearTimeout(timer);if(flight){flight.onfinish=null;flight.cancel();flight=null}
     drop.hidden=slot.hidden=true;pulling=null;setState('hidden');
     if(book.classList.contains('badge-spilled'))book.classList.remove('badge-spilled');
@@ -133,29 +146,22 @@
     if(e.button!==0||!e.isPrimary||moving||book.classList.contains('open')||zoom>1||!['hidden','free'].includes(state))return;
     const r=face.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
     suppressClick=false;
-    gesture={id:e.pointerId,cx,cy,x:e.clientX,y:e.clientY,last:e.clientX,total:0,sign:0,turns:0,
+    gesture={id:e.pointerId,cx,cy,x:e.clientX,y:e.clientY,
       from:state==='free'?parseFloat(book.style.getPropertyValue('--spill-angle')):angle,
       central:Math.hypot(e.clientX-cx,e.clientY-cy)<r.width*.15,
-      prev:Math.atan2(e.clientY-cy,e.clientX-cx),delta:0,start:performance.now()};
+      prev:Math.atan2(e.clientY-cy,e.clientX-cx),delta:0};
     face.setPointerCapture(e.pointerId);
   });
   face.addEventListener('pointermove',e=>{
     const g=gesture;
     if(!g||g.id!==e.pointerId)return;
-    const dx=e.clientX-g.last,reach=e.clientX-g.x;
+    const reach=e.clientX-g.x;
     if(!suppressClick&&Math.hypot(reach,e.clientY-g.y)<7)return;
     suppressClick=true;cover.classList.add('turning');
-    if(Math.abs(dx)>5){
-      const sign=Math.sign(dx);
-      if(g.sign&&sign!==g.sign)g.turns++;
-      g.sign=sign;g.total+=Math.abs(dx);g.last=e.clientX;
-    }
-    if(state==='hidden'&&g.total>140&&g.turns>=2&&Math.abs(e.clientY-g.y)<55&&performance.now()-g.start<1400){
-      endShake();reveal();return;
-    }
     const current=Math.atan2(e.clientY-g.cy,e.clientX-g.cx),diff=current-g.prev;
     g.delta+=Math.atan2(Math.sin(diff),Math.cos(diff))*180/Math.PI;g.prev=current;
     rotate(g.from+(g.central?reach*.5:g.delta));
+    checkTilt();
   });
   function endShake(){gesture=null;cover.classList.remove('turning')}
 
