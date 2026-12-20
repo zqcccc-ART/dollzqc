@@ -12,11 +12,12 @@
  translate: -50% 0; border: 0; mask: none; clip-path: none;
  background: url('journal-button-charm-small.png') center top / auto 180px no-repeat;
  filter: saturate(.5) sepia(.16) brightness(.96) contrast(.92);
- transform-origin: 50% 0; transition: rotate .22s ease;
+ transform-origin: 50% 0;
+ rotate: calc(var(--hanging-angle,0deg) + var(--hover-lean,0deg));
 }
 .desk > .view-pull:hover { translate: none; background: transparent; rotate: 0deg; }
-.desk > .view-pull:hover::before { rotate: 5deg; }
-.desk > .view-pull:active::before { rotate: -4deg; }
+.desk > .view-pull:hover::before { --hover-lean: 5deg; }
+.desk > .view-pull:active::before { --hover-lean: -4deg; }
 .desk > .view-pull:active { translate: none; cursor: grabbing; }
 .desk > .stage { position: relative; z-index: 2; }
 .charm-reserve { height: 145px; flex: 0 0 145px; }
@@ -41,8 +42,14 @@
 .cover-spine-charm {
  position: absolute; z-index: -1; left: -1%; top: 95%;
  height: 180px; width: auto; pointer-events: none;
+ transform-origin: 50% 0;
  filter: saturate(.5) sepia(.16) brightness(.96) contrast(.92) drop-shadow(1px 2px 2px #4e382c20);
 }
+.cover-charm-anchor,.cover-charm-direction {
+ position: absolute; left: calc(-1% + 19px); top: 95%;
+ width: 0; height: 0; pointer-events: none;
+}
+.cover-charm-direction { left: calc(9% + 19px); }
 .journal.open .cover-spine-charm { visibility: hidden; }
 .desk:has(.journal:not(.open)) .stage:not(.zoomed) {
  width: min(105vw,1100px,calc((100svh - 350px)*1.63));
@@ -51,6 +58,8 @@
 .desk.edge-view .stage { margin-bottom: 0; }
 @media(max-width:650px) {
  .cover-spine-charm { height: 145px; }
+ .cover-charm-anchor { left: calc(-1% + 15.4px); }
+ .cover-charm-direction { left: calc(9% + 15.4px); }
  .desk:has(.journal:not(.open)) .stage:not(.zoomed) { width: min(86vw,470px,calc((100svh - 320px)/1.23)); margin-bottom: 100px; }
  .desk:not(.workbench-mode):not(.edge-view):has(.journal.open) { padding-top: clamp(24px,calc((100svh - 735px)/2),110px); }
  .desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) { width: min(calc(100vw - 100px),470px,calc((100svh - 365px)/1.23)); }

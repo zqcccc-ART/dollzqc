@@ -8,11 +8,44 @@
   coverCharm.alt = '';
   coverCharm.setAttribute('aria-hidden', 'true');
   book.querySelector('.cover').append(coverCharm);
+  const anchor = document.createElement('span');
+  anchor.className = 'cover-charm-anchor';
+  anchor.setAttribute('aria-hidden', 'true');
+  const directionMarker = anchor.cloneNode();
+  directionMarker.classList.add('cover-charm-direction');
+  book.querySelector('.cover').append(anchor, directionMarker);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const coverSwing = { angle: 0, velocity: 0, x: null, time: 0 };
+  const openSwing = { angle: 0, velocity: 0, x: null, time: 0 };
+  function swing(state, x, time) {
+    const elapsed = (time - state.time) / 1000;
+    if (state.x === null || elapsed > .12 || reducedMotion.matches) {
+      state.x = x;
+      state.time = time;
+      state.angle = state.velocity = 0;
+      return 0;
+    }
+    const dt = Math.min(1 / 30, Math.max(.001, elapsed));
+    const horizontalSpeed = Math.max(-1600, Math.min(1600, (x - state.x) / dt));
+    const targetAngle = Math.max(-28, Math.min(28, -horizontalSpeed * .035));
+    state.velocity += ((targetAngle - state.angle) * 28 - state.velocity * 5) * dt;
+    state.angle += state.velocity * dt;
+    state.x = x;
+    state.time = time;
+    return state.angle;
+  }
   const reserve = document.createElement('div');
   reserve.className = 'charm-reserve';
   reserve.setAttribute('aria-hidden', 'true');
   handle.before(reserve);
-  function followSpine() {
+  function followSpine(time) {
+    if (!book.classList.contains('open') && !desk.classList.contains('workbench-mode')) {
+      const point = anchor.getBoundingClientRect();
+      const direction = directionMarker.getBoundingClientRect();
+      const bookAngle = Math.atan2(direction.top - point.top, direction.left - point.left) * 180 / Math.PI;
+      const worldAngle = swing(coverSwing, point.left, time);
+      coverCharm.style.rotate = (worldAngle - bookAngle) + 'deg';
+    } else coverSwing.x = null;
     if (!handle.hidden && !desk.classList.contains('workbench-mode')) {
       const angled = desk.classList.contains('edge-view');
       const spine = document.querySelector(angled ? '.angle-book' : '.rings');
@@ -22,8 +55,9 @@
         const bounds = cover.getBoundingClientRect();
         handle.style.left = (point.left + point.width / 2) + 'px';
         handle.style.top = (bounds.bottom - 25) + 'px';
+        handle.style.setProperty('--hanging-angle', swing(openSwing, point.left + point.width / 2, time) + 'deg');
       }
-    }
+    } else openSwing.x = null;
     requestAnimationFrame(followSpine);
   }
   requestAnimationFrame(followSpine);
