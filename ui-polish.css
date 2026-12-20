@@ -1,4 +1,13 @@
 :root { --ui-reading: var(--journal-hand); --journal-reading: var(--journal-hand); }
+:root { --sticker-tone: saturate(.78) contrast(.89) brightness(1.08); }
+.outing-doodle img {
+  filter: saturate(.82) contrast(.86) brightness(1.09);
+  opacity: .94;
+}
+.leaf :is(.room-sticker,.camera-sticker,.workbench-sticker) img {
+  filter: var(--sticker-tone) var(--sticker-edge) var(--sticker-shadow);
+}
+.workbench-storage .wardrobe-sticker img { --sticker-tone: saturate(.7) contrast(.88) brightness(1.09); }
 body, button, input, textarea, select { font-family: var(--journal-hand); }
 .desk {
   background:
