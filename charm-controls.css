@@ -1,44 +1,47 @@
 .desk > .view-pull {
-  min-height: 108px; padding: 86px 12px 4px;
-  background: transparent; border: 0; box-shadow: none;
-  rotate: 0deg; font-size: 14px; line-height: 1.3;
-  touch-action: none; cursor: grab;
-  transform: translateY(var(--pull-distance,0px));
+ position: fixed; z-index: 1; width: 180px; height: 180px;
+ min-height: 0; margin: 0; padding: 0 0 0 125px;
+ display: flex; align-items: center; text-align: left;
+ background: transparent; border: 0; box-shadow: none;
+ rotate: 0deg; font: 13px/1.5 var(--journal-hand);
+ touch-action: none; cursor: grab;
+ transform: translate(-50%,var(--pull-distance,0px)); translate: none;
 }
 .desk > .view-pull::before {
-  inset: 0 auto auto 50%; width: 44px; height: 86px;
-  translate: -50% 0; border: 0; mask: none; clip-path: none;
-  background: url('journal-button-charm-small.png') center / contain no-repeat;
-  transform-origin: 50% 0;
-  transition: rotate .22s ease;
+ inset: 0 auto auto 50%; width: 58px; height: 180px;
+ translate: -50% 0; border: 0; mask: none; clip-path: none;
+ background: url('journal-button-charm-small.png') center top / auto 180px no-repeat;
+ transform-origin: 50% 0; transition: rotate .22s ease;
 }
-.desk > .view-pull:hover::before { rotate: 6deg; }
+.desk > .view-pull:hover { translate: none; background: transparent; rotate: 0deg; }
+.desk > .view-pull:hover::before { rotate: 5deg; }
 .desk > .view-pull:active::before { rotate: -4deg; }
-.desk > .view-pull:active { cursor: grabbing; }
+.desk > .view-pull:active { translate: none; cursor: grabbing; }
+.desk > .stage { position: relative; z-index: 2; }
+.charm-reserve { height: 145px; flex: 0 0 145px; }
+.desk:not(:has(.journal.open)) > .charm-reserve,
+.desk.workbench-mode > .charm-reserve,.desk.edge-view > .charm-reserve { display: none; }
 .page-ribbon::before { display: none; }
 .page-ribbon .ribbon-band {
-  left: 11px; width: 3px; border: 0; border-radius: 50%;
-  background: repeating-linear-gradient(35deg,#e9d8b7 0 2px,#ae9670 2px 3px,#f5e8cf 3px 4px);
-  box-shadow: 1px 1px 1px #58422c21;
-  transform: rotate(.4deg);
+ left: 9px; width: 5px; border: 0; border-radius: 35%;
+ background: repeating-linear-gradient(32deg,#e9d8b7 0 2px,#ae967070 2px 3px,#f5e8cf 3px 4px);
+ box-shadow: 1px 1px 1px #58422c18; transform: rotate(.4deg);
 }
 .page-ribbon .ribbon-pull {
-  width: 36px; height: 74px; border: 0; background: transparent;
-  clip-path: none; border-radius: 0;
-  transform: translate(-50%,-40%) rotate(-3deg);
+ width: 23px; height: 35px; border: 1px solid #bdab8c;
+ background: repeating-linear-gradient(90deg,#fff3 0 1px,transparent 1px 3px),#d7c8aa;
+ clip-path: none; border-radius: 5px 3px 8px 5px;
+ transform: translate(-50%,-40%) rotate(-3deg);
 }
-.page-ribbon .ribbon-pull::before {
-  inset: 0; border: 0;
-  background: url('journal-button-charm-small.png') center / contain no-repeat;
-  filter: drop-shadow(1px 2px 1px #61482729);
-}
-.page-ribbon .ribbon-pull:hover { transform: translate(-50%,-40%) rotate(4deg); }
+.page-ribbon .ribbon-pull::before { inset: 4px; border: 1px dashed #fff1d7; background: none; filter: none; }
+.page-ribbon .ribbon-pull:hover { transform: translate(-50%,-40%) rotate(2deg); }
 .page-ribbon .ribbon-pull:focus-visible { outline: 2px dashed #8b6e45; outline-offset: 1px; }
-.desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) {
-  width: min(88vw,1080px,calc((100svh - 325px) * 1.63));
-}
+.desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) { width: min(88vw,1080px,calc((100svh - 370px)*1.63)); }
 @media(max-width:650px) {
-  .desk:not(.workbench-mode):not(.edge-view):has(.journal.open) { padding-top: clamp(24px,calc((100svh - 665px)/2),140px); }
-  .desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) { width: min(calc(100vw - 100px),470px,calc((100svh - 335px)/1.23)); }
+ .desk:not(.workbench-mode):not(.edge-view):has(.journal.open) { padding-top: clamp(24px,calc((100svh - 735px)/2),110px); }
+ .desk:not(.edge-view) > .stage:has(.journal.open .tabs:not([hidden])) { width: min(calc(100vw - 100px),470px,calc((100svh - 365px)/1.23)); }
+ .desk > .view-pull { width: 140px; height: 145px; padding-left: 100px; font-size: 12px; }
+ .desk > .view-pull::before { width: 50px; height: 145px; background-size: auto 145px; }
+ .charm-reserve { height: 120px; flex-basis: 120px; }
 }
 @media(prefers-reduced-motion:reduce) { .desk > .view-pull::before { transition: none; } }

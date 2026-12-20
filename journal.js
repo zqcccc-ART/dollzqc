@@ -704,6 +704,7 @@ function render() {
       left.append(document.getElementById(chapter.illustration).content.firstElementChild.cloneNode(true));
     }
     if (chapter.tab === '小屋') {
+      left.querySelector('.lead').textContent = '选一面墙，铺一块地毯，布置娃娃的小角落。';
       left.append(document.querySelector('#room-sticker').content.firstElementChild.cloneNode(true));
     }
     if (chapter.tab === '娃衣') {

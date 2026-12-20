@@ -1,4 +1,26 @@
 (() => {
+  const handle = document.querySelector('#view-pull');
+  const desk = handle.closest('.desk');
+  const book = document.querySelector('#journal');
+  const reserve = document.createElement('div');
+  reserve.className = 'charm-reserve';
+  reserve.setAttribute('aria-hidden', 'true');
+  handle.before(reserve);
+  function followSpine() {
+    if (!handle.hidden && !desk.classList.contains('workbench-mode')) {
+      const angled = desk.classList.contains('edge-view');
+      const spine = document.querySelector(angled ? '.angle-book' : '.rings');
+      const cover = document.querySelector(angled ? '.angle-book' : '#journal');
+      if (spine && cover) {
+        const point = spine.getBoundingClientRect();
+        const bounds = cover.getBoundingClientRect();
+        handle.style.left = (point.left + point.width / 2) + 'px';
+        handle.style.top = (bounds.bottom - 25) + 'px';
+      }
+    }
+    requestAnimationFrame(followSpine);
+  }
+  requestAnimationFrame(followSpine);
   let context;
   window.journalPullSound = async direction => {
     try {

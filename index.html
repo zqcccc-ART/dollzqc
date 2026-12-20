@@ -7,21 +7,22 @@
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-cover-plain.webp" fetchpriority="high">
   <link rel="stylesheet" href="journal.css?v=badge-return">
-  <script defer src="journal.js?v=wood-charm1"></script>
+  <script defer src="journal.js?v=spine-charm3"></script>
   <script defer src="photo-mesh.js"></script>
   <script defer src="doll3d.js?v=hat-preview"></script>
   <script defer src="workbench.js?v=hat-preview"></script>
   <script defer src="rooms.js?v=floor-edge"></script>
   <script defer src="personal.js?v=badge-editor2"></script>
-  <script defer src="charm-controls.js?v=wood-charm1"></script>
-  <script defer src="atmosphere.js?v=wood-charm1"></script>
+  <script defer src="charm-controls.js?v=spine-charm3"></script>
+  <script defer src="atmosphere.js?v=spine-charm3"></script>
   <link rel="stylesheet" href="cover-classic.css?v=classic1">
   <script defer src="cover-badge.js?v=badge-editor2"></script>
   <link rel="stylesheet" href="layout-refinement.css?v=badge-editor2">
   <link rel="stylesheet" href="ui-polish.css?v=soft-art4">
   <script defer src="ui-polish.js?v=ui-polish1"></script>
-  <link rel="stylesheet" href="workshop-page.css?v=wood-charm1">
-  <link rel="stylesheet" href="charm-controls.css?v=wood-charm1">
+  <link rel="stylesheet" href="workshop-page.css?v=spine-charm3">
+  <link rel="stylesheet" href="charm-controls.css?v=spine-charm3">
+  <link rel="stylesheet" href="room-plan.css?v=spine-charm3">
 </head>
 <body>
   <section id="yarn-intro" class="yarn-intro" aria-label="The doll's notebook 毛线开场" tabindex="-1" hidden>
@@ -110,10 +111,12 @@
       </figure>
     </template>
     <template id="room-sticker">
-      <button type="button" class="room-sticker" data-open-rooms aria-label="打开小屋布置台">
+      <div class="room-plan-collage"><button type="button" class="room-sticker" data-open-rooms aria-label="打开小屋布置台">
         <img loading="lazy" decoding="async" src="journal-crayon-cottage.webp" alt="">
         <span aria-hidden="true">打开小屋布置台</span>
-      </button>
+      </button><p class="room-plan-note">布置我的小屋</p>
+      <button type="button" class="room-plan-sheet" data-open-rooms aria-label="打开小屋布置草图"><span class="room-plan-tape" aria-hidden="true"></span><b>我的小屋布置草图</b><span class="room-plan-drawing" aria-hidden="true"><i class="plan-bed"></i><i class="plan-rug"></i><i class="plan-desk"></i><i class="plan-door"></i></span><small>点这里摆放家具</small></button>
+      <div class="room-materials" aria-hidden="true"><i></i><i></i></div></div>
     </template>
     <template id="imported-bear-photos">
       <img loading="lazy" decoding="async" src="journal-bear-front.webp" alt="小熊正面">
@@ -430,6 +433,8 @@
   </dialog>
 </body>
 </html>
+
+
 
 
 

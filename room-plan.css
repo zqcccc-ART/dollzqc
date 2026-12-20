@@ -1,0 +1,30 @@
+.open .leaf:has(.room-plan-collage) { gap: 6px; }
+.room-plan-collage { position: relative; width: 100%; height: 190px; margin: 8px 0 4px; }
+.room-plan-collage .room-sticker { position: absolute; width: 43%; top: 0; left: 0; margin: 0; }
+.room-plan-collage .room-sticker img { width: 100%; max-height: 78px; object-fit: contain; }
+.room-plan-collage .room-sticker span { display: none; }
+.open .leaf .room-plan-note { position: absolute; top: 4%; right: 0; width: 48%; padding: 9px 7px; margin: 0; font: 15px/1.7 var(--journal-hand); background: #e8d7b56b; rotate: 3deg; }
+.room-plan-sheet { position: absolute; left: 7%; top: 44%; width: 74%; height: 54%; margin: 0; padding: 9px 12px; border: 1px solid #c9b89470; color: #806345; background: repeating-linear-gradient(0deg,transparent 0 15px,#bda57c28 15px 16px),repeating-linear-gradient(90deg,transparent 0 15px,#bda57c28 15px 16px),#faf0da; box-shadow: 1px 3px 4px #62482c25; rotate: -3deg; cursor: pointer; text-align: left; }
+.room-plan-sheet b { font: 15px/1.3 var(--journal-hand); }
+.room-plan-sheet small { display: block; text-align: center; font: 12px/1.2 var(--journal-hand); }
+.room-plan-drawing { display: block; position: relative; width: 83%; height: 64%; margin: 6px auto; border: 2px solid #957d5d; border-bottom-width: 3px; }
+.room-plan-drawing i { position: absolute; display: block; border: 1px solid #9d8868; background: #d8d6b5a8; }
+.plan-bed { left: 7%; top: 9%; width: 34%; height: 63%; border-radius: 2px; }
+.plan-bed::after { content: ""; position: absolute; top: 5%; left: 12%; width: 76%; height: 20%; border: 1px solid #b2a184; background: #f2e9d0; }
+.room-plan-drawing .plan-rug { left: 48%; top: 45%; width: 38%; height: 39%; background: repeating-linear-gradient(90deg,#d7bf9b 0 8px,#d0c7a5 8px 16px); }
+.room-plan-drawing .plan-desk { right: 6%; top: 8%; width: 30%; height: 20%; background: #dac4a1; }
+.room-plan-drawing .plan-door { left: 8%; bottom: -3px; width: 22%; height: 3px; border: 0; background: #faf0da; }
+.room-plan-tape { position: absolute; left: 37%; top: -9px; width: 28%; height: 18px; rotate: 5deg; background: #bac5a480; }
+.room-materials { position: absolute; right: 0; bottom: 4%; width: 28%; height: 74px; pointer-events: none; }
+.room-materials i { position: absolute; inset: 0 10% 10% 0; rotate: 12deg; background: repeating-linear-gradient(90deg,#c4ad8755 0 1px,transparent 1px 4px),#d9c7a6; border: 1px dashed #fcf1d9; box-shadow: 1px 2px 2px #62482c24; }
+.room-materials i+i { inset: 14% 0 0 14%; rotate: -7deg; background: radial-gradient(circle,#9eac8b 1px,transparent 2px) 0 0 / 10px 10px,#e3e5ca; }
+.room-plan-sheet:hover { rotate: -1deg; }
+@media(max-width:650px) {
+ .room-plan-collage { height: 155px; }
+ .open .leaf:has(.room-plan-collage) > .lead { font-size: 14px; line-height: 1.5; margin: 0; }
+ .room-plan-collage .room-sticker img { max-height: 70px; }
+ .open .leaf .room-plan-note { font-size: 13px; }
+ .room-plan-sheet { top: 45%; height: 52%; }
+ .room-plan-sheet b { font-size: 13px; }
+ .room-plan-sheet small { font-size: 11px; }
+}
