@@ -819,20 +819,38 @@ async function closeJournalNaturally() {
   journal.classList.add('closing');
   try {
     await cover.animate([
-      {transform:'perspective(1400px) rotateY(-100deg)',opacity:.08},
-      {transform:'perspective(1400px) rotateY(-45deg)',opacity:1,offset:.55},
+      {transform:'perspective(1400px) rotateY(-88deg)',opacity:.18},
+      {transform:'perspective(1400px) rotateY(-38deg)',opacity:1,offset:.5},
       {transform:'perspective(1400px) rotateY(0deg)',opacity:1}
-    ],{duration:520,easing:'cubic-bezier(.3,.05,.2,1)',fill:'forwards'}).finished;
-    const from=cover.getBoundingClientRect();
-    moving=false;
-    journal.style.transition='none';
-    setOpen(false,true);
+    ],{duration:420,easing:'cubic-bezier(.28,.12,.35,1)',fill:'forwards'}).finished;
+    // Measure the settled cover, including its user-controlled rotation and scale.
+    // Keep the overlay at its original size and animate only its transform.
+    const desk = journal.closest('.desk');
+    desk.classList.add('closing-layout');
     journal.style.visibility='hidden';
-    const target=journal.querySelector('.cover').getBoundingClientRect();
-    await cover.animate([
-      {left:from.left+'px',top:from.top+'px',width:from.width+'px',height:from.height+'px',transform:'rotate(0deg)'},
-      {left:target.left+'px',top:target.top+'px',width:target.width+'px',height:target.height+'px',transform:'rotate(-4deg)'}
-    ],{duration:320,easing:'cubic-bezier(.22,.68,.28,1)',fill:'forwards'}).finished;
+    moving=false;
+    setOpen(false,true);
+    const actual=journal.querySelector('.cover');
+    const anchors=[[0,0],[100,0],[0,100]].map(([x,y])=>{
+      const node=document.createElement('i');
+      Object.assign(node.style,{position:'absolute',left:x+'%',top:y+'%',width:'0',height:'0',pointerEvents:'none'});
+      actual.append(node);return node;
+    });
+    const [origin,horizontal,vertical]=anchors.map(node=>node.getBoundingClientRect());
+    anchors.forEach(node=>node.remove());
+    const width=parseFloat(cover.style.width),height=parseFloat(cover.style.height);
+    const matrix=[(horizontal.left-origin.left)/width,(horizontal.top-origin.top)/width,
+      (vertical.left-origin.left)/height,(vertical.top-origin.top)/height,
+      origin.left-parseFloat(cover.style.left),origin.top-parseFloat(cover.style.top)];
+    cover.style.transformOrigin='0 0';
+    const settle=cover.animate([
+      {transform:'matrix(1,0,0,1,0,0)'},
+      {transform:'matrix('+matrix.join(',')+')'}
+    ],{duration:360,easing:'cubic-bezier(.2,.6,.3,1)',fill:'forwards'});
+    // Cancel the completed hinge animation so it cannot override the settling transform.
+    for(const animation of cover.getAnimations())if(animation!==settle)animation.cancel();
+    await settle.finished;
+    desk.classList.remove('closing-layout');
   } finally {
     cover.remove();
     journal.classList.remove('closing');

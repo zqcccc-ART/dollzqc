@@ -154,3 +154,7 @@ button.ui-primary:disabled { opacity: .5; box-shadow: none; }
 .outing-doodle img {filter:saturate(.94) contrast(.98);opacity:1}
 @media(max-width:650px) {.room-exhibit-actions button {font-size:13px;padding:7px 9px}.community-category-bar button {padding:8px 10px}}
 @media(prefers-reduced-motion:reduce) {.community-category-bar button {transition:none}}
+/* Freeze CSS transitions only while measuring the final closed-book pose. */
+.desk.closing-layout,.desk.closing-layout * {transition:none !important;animation:none !important}
+.journal.closing {pointer-events:none}
+.closing-cover {will-change:transform;contain:layout style}
