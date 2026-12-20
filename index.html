@@ -7,7 +7,7 @@
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-cover-plain.webp" fetchpriority="high">
   <link rel="stylesheet" href="journal.css?v=badge-return">
-  <script defer src="journal.js?v=ui-polish1"></script>
+  <script defer src="journal.js?v=workshop-collage1"></script>
   <script defer src="photo-mesh.js"></script>
   <script defer src="doll3d.js?v=hat-preview"></script>
   <script defer src="workbench.js?v=hat-preview"></script>
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="layout-refinement.css?v=badge-editor2">
   <link rel="stylesheet" href="ui-polish.css?v=soft-art4">
   <script defer src="ui-polish.js?v=ui-polish1"></script>
+  <link rel="stylesheet" href="workshop-page.css?v=workshop-collage1">
 </head>
 <body>
   <section id="yarn-intro" class="yarn-intro" aria-label="The doll's notebook 毛线开场" tabindex="-1" hidden>
@@ -122,13 +123,22 @@
         <div class="camera-entry">
           <button type="button" class="camera-sticker" aria-label="拍摄娃娃三视图">
             <img loading="lazy" decoding="async" src="journal-crayon-camera.webp" alt="">
-            <span aria-hidden="true">拍摄娃娃三视图</span>
+            <span aria-hidden="true">拍下我的娃娃</span>
           </button>
         </div>
         <button type="button" class="workbench-sticker" aria-label="进入工作台">
           <img loading="lazy" decoding="async" src="journal-crayon-workbench.webp" alt="">
-          <span aria-hidden="true">进入工作台</span>
+          <span aria-hidden="true">开始设计娃衣</span>
         </button>
+        <p class="workshop-note">量一量，画一画<br>给小伙伴做件新衣服。</p>
+        <figure class="workshop-sketch" aria-label="娃衣草稿">
+          <span class="sketch-tape" aria-hidden="true"></span>
+          <figcaption>我的娃衣草稿</figcaption>
+          <svg class="sketch-outline" viewBox="0 0 180 150" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M65 24 36 39 16 71l28 17 12-19-3 61 74-2-3-59 13 18 27-17-23-33-28-13c-2 22-45 23-48 0Z"/><path d="M68 26q21 29 43 0M58 119l65-1M89 47v75M60 37 48 78M121 36l14 41" stroke-dasharray="3 4"/><circle cx="96" cy="66" r="1"/><circle cx="96" cy="81" r="1"/><circle cx="96" cy="96" r="1"/><path d="M65 78h15v15H65zM8 111v23m-4-4 4 5 4-5M19 137h31" stroke="#ae8b62"/></svg>
+          <canvas class="recent-garment" hidden aria-label="最近完成的娃衣"></canvas>
+          <span class="sketch-caption">从这里开始设计</span>
+          <div class="fabric-samples" aria-hidden="true"><i></i><i></i></div>
+        </figure>
       </div>
     </template>
     <template id="collage-art">
@@ -418,6 +428,7 @@
   </dialog>
 </body>
 </html>
+
 
 
 

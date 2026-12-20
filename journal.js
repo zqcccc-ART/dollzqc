@@ -706,7 +706,26 @@ function render() {
       const stickers = document.querySelector('#workshop-stickers').content.firstElementChild.cloneNode(true);
       stickers.querySelector('.camera-sticker').addEventListener('click', () => openDollCapture());
       stickers.querySelector('.workbench-sticker').addEventListener('click', enterWorkbench);
+      const sketch = stickers.querySelector('.workshop-sketch');
+      sketch.tabIndex = 0;
+      sketch.setAttribute('role', 'button');
+      sketch.setAttribute('aria-label', '查看娃衣草稿，进入工作台');
+      sketch.addEventListener('click', enterWorkbench);
+      sketch.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); enterWorkbench(); }
+      });
       left.append(stickers);
+      window.journalWardrobe?.garments().then(records => {
+        if (!stickers.isConnected || !records.length) return;
+        const record = records[0];
+        const preview = stickers.querySelector('.recent-garment');
+        if (!window.dollStudio?.preview) return;
+        stickers.querySelector('.sketch-outline').setAttribute('hidden', '');
+        stickers.querySelector('figcaption').textContent = '最近做好的娃衣';
+        stickers.querySelector('.sketch-caption').textContent = record.name;
+        preview.hidden = false;
+        window.dollStudio.preview(preview, { id: record.dollId }, record);
+      }).catch(() => {});
     }
     right.innerHTML = `<h2><span class="ink-marker">${chapter.heading}</span></h2>`;
     if (chapter.note) right.insertAdjacentHTML('beforeend', `<p class="chapter-note">${chapter.note}</p>`);
