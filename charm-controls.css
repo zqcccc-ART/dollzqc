@@ -11,7 +11,7 @@
  inset: 0 auto auto 50%; width: 58px; height: 180px;
  translate: -50% 0; border: 0; mask: none; clip-path: none;
  background: url('journal-button-charm-small.png') center top / auto 180px no-repeat;
- filter: saturate(.55) sepia(.18) brightness(.92);
+ filter: saturate(.5) sepia(.16) brightness(.96) contrast(.92);
  transform-origin: 50% 0; transition: rotate .22s ease;
 }
 .desk > .view-pull:hover { translate: none; background: transparent; rotate: 0deg; }
@@ -41,7 +41,7 @@
 .cover-spine-charm {
  position: absolute; z-index: -1; left: -1%; top: 95%;
  height: 180px; width: auto; pointer-events: none;
- filter: saturate(.55) sepia(.18) brightness(.92) drop-shadow(1px 3px 2px #4e382c2b);
+ filter: saturate(.5) sepia(.16) brightness(.96) contrast(.92) drop-shadow(1px 2px 2px #4e382c20);
 }
 .journal.open .cover-spine-charm { visibility: hidden; }
 .desk:has(.journal:not(.open)) .stage:not(.zoomed) {

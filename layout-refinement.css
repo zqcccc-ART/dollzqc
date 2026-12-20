@@ -1,5 +1,11 @@
 /* Keep the notebook and its navigation together inside the viewport. */
-.cover-photo { filter: brightness(1.09) saturate(.88); }
+:root { --photo: url('journal-cover-satin-v2.jpg'); }
+.cover-photo { filter: brightness(1.025) saturate(.91); }
+.cover-face::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(112deg,transparent 4%,#fff2 18%,transparent 38%,transparent 78%,#fff1 92%,transparent);
+  opacity: .48; border-radius: inherit;
+}
 .cover-nameplate {
   color: #513b2a;
   text-shadow: 0 1px #fff6;
