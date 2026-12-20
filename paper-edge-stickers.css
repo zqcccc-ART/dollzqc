@@ -1,5 +1,5 @@
 .paper-edge-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.edge-sticker-source { visibility: hidden; }
+.edge-sticker-source, .edge-sticker-source * { visibility: hidden !important; }
 .paper-edge-layer .paper-edge-sticker {
  position: absolute; display: grid; justify-items: center; gap: 3px;
  margin: 0; padding: 0; background: transparent; border: 0;

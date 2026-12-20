@@ -34,7 +34,7 @@
     const top = leaf.offsetTop;
     sticker.hidden = !visible || y < top + 24 || y + source.offsetHeight > top + leaf.clientHeight - 6;
     Object.assign(sticker.style, {
-      left: (leaf.offsetLeft - 12) + 'px',
+      left: (leaf.offsetLeft + (source.classList.contains('room-sticker') ? 10 : -12)) + 'px',
       top: y + 'px',
       width: source.offsetWidth + 'px'
     });
