@@ -113,7 +113,7 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
   spread.append(ribbon);
   leaf.classList.add('ribbon-page');
   let drag = null;
-  const inset = 19;
+  const inset = 46;
   const range = () => Math.max(0,leaf.scrollHeight-leaf.clientHeight);
   function sync() {
     const max = range();
@@ -145,7 +145,7 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
     const bounds = ribbon.getBoundingClientRect();
     const position = (event.clientY-bounds.top)/bounds.height*ribbon.clientHeight;
     const fromPull = pull.contains(event.target);
-    drag = { id:event.pointerId,offset:fromPull ? position-parseFloat(ribbon.style.getPropertyValue('--ribbon-position')) : 0 };
+    drag = { id:event.pointerId,startScroll:leaf.scrollTop,offset:fromPull ? position-parseFloat(ribbon.style.getPropertyValue('--ribbon-position')) : 0 };
     pull.focus({preventScroll:true});
     ribbon.setPointerCapture(event.pointerId);
     if (!fromPull) move(event);
@@ -154,7 +154,11 @@ for (const [leaf, side] of [[left,'left'],[right,'right']]) {
     if (drag?.id === event.pointerId) move(event);
   });
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-    ribbon.addEventListener(type,event => { if (drag?.id === event.pointerId) drag = null; });
+    ribbon.addEventListener(type,event => {
+      if (drag?.id !== event.pointerId) return;
+      if (type === 'pointerup' && Math.abs(leaf.scrollTop-drag.startScroll) > 8) window.journalPullSound?.(leaf.scrollTop < drag.startScroll ? 'up' : 'down');
+      drag = null;
+    });
   }
   ribbon.addEventListener('wheel',event => {
     if (event.ctrlKey || event.metaKey) return;
@@ -1337,4 +1341,6 @@ function returnToDollClothes(openCamera = false) {
 document.querySelector('#workbench-back').addEventListener('click', () => returnToDollClothes());
 render();
 showWorkbenchRoute();
+
+
 

@@ -216,7 +216,7 @@
     ignoreClick = true;
     setTimeout(() => { ignoreClick = false; }, 0);
     if (scene.hidden ? distance <= -34 : distance >= 34) {
-      pageSound();
+      window.journalPullSound?.(scene.hidden ? 'up' : 'down');
       setAngle(scene.hidden);
     }
   }
@@ -225,7 +225,7 @@
   handle.addEventListener('lostpointercapture', finishPull);
   handle.addEventListener('click', () => {
     if (ignoreClick) return;
-    pageSound();
+    window.journalPullSound?.(scene.hidden ? 'up' : 'down');
     setAngle(scene.hidden);
   });
   scene.addEventListener('click', event => {

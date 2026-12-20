@@ -9,12 +9,12 @@
   border-left: 1px dashed #a486606e; border-bottom: 1px dashed #a486606e;
   border-radius: 0 0 0 45%; transform: rotate(-12deg);
 }
-.workshop-stickers .camera-entry { position: absolute; left: 1%; top: 0; width: 42%; }
-.workshop-stickers .camera-sticker img { width: 100%; height: auto; }
+.workshop-stickers .camera-entry { position: absolute; left: 1%; top: 0; width: 42%; z-index: 3; }
+.workshop-stickers .camera-sticker img { width: 100%; height: 100px; object-fit: contain; }
 .workshop-stickers .workbench-sticker { position: absolute; right: -1%; bottom: 1%; width: 44%; z-index: 2; }
 .workshop-stickers :is(.camera-sticker,.workbench-sticker) span {
   position: static; display: block; opacity: 1; visibility: visible;
-  transform: none; margin-top: -5px; padding: 4px 7px;
+  transform: none; margin-top: 2px; padding: 4px 7px;
   font-size: 15px; white-space: normal; line-height: 1.4;
   background: #eddfbb95;
 }
@@ -27,7 +27,7 @@
   font: 15px/1.7 var(--journal-hand); color: #786045;
 }
 .workshop-sketch {
-  position: absolute; left: 5%; top: 40%; width: 56%; height: 55%;
+  position: absolute; left: 5%; top: 52%; width: 56%; height: 44%;
   margin: 0; padding: 13px 10px 9px; box-sizing: border-box;
   color: #967953; background:
     repeating-linear-gradient(0deg,transparent 0 20px,#bbac8b20 20px 21px),
@@ -45,9 +45,11 @@
 .fabric-samples i { position: absolute; inset: 0 13% 15% 0; background: repeating-linear-gradient(0deg,#fff3 0 1px,transparent 1px 3px),#b5b895; border: 1px dashed #f4ead3; box-shadow: 1px 2px 2px #674c3429; rotate: 12deg; }
 .fabric-samples i+i { inset: 16% 0 0 13%; rotate: -9deg; background: repeating-linear-gradient(90deg,#bca8822b 0 1px,transparent 1px 4px),#e6d1af; }
 @media(max-width:650px) {
-  .open .leaf .workshop-stickers { height: 260px; min-height: 260px; margin-top: 8px; }
+  .open .leaf .workshop-stickers { height: 210px; min-height: 210px; margin-top: 8px; }
   .open .leaf .workshop-note { font-size: 13px; padding: 8px 6px; }
   .workshop-stickers :is(.camera-sticker,.workbench-sticker) span { font-size: 13px; padding: 3px 4px; }
+  .workshop-stickers .camera-sticker img { height: 70px; }
+  .workshop-sketch { top: 56%; height: 43%; }
   .workshop-sketch { padding: 10px 7px 7px; }
   .workshop-sketch figcaption { font-size: 13px; }
   .sketch-caption { font-size: 11px; }
