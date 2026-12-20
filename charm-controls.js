@@ -2,6 +2,12 @@
   const handle = document.querySelector('#view-pull');
   const desk = handle.closest('.desk');
   const book = document.querySelector('#journal');
+  const coverCharm = document.createElement('img');
+  coverCharm.className = 'cover-spine-charm';
+  coverCharm.src = 'journal-button-charm-small.png';
+  coverCharm.alt = '';
+  coverCharm.setAttribute('aria-hidden', 'true');
+  book.querySelector('.cover').append(coverCharm);
   const reserve = document.createElement('div');
   reserve.className = 'charm-reserve';
   reserve.setAttribute('aria-hidden', 'true');
