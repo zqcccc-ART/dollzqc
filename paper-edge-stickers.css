@@ -1,0 +1,22 @@
+.paper-edge-layer { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.edge-sticker-source { visibility: hidden; }
+.paper-edge-layer .paper-edge-sticker {
+ position: absolute; display: grid; justify-items: center; gap: 3px;
+ margin: 0; padding: 0; background: transparent; border: 0;
+ pointer-events: auto; color: #765d42;
+ transform: rotate(-7deg);
+ transition: transform .18s ease;
+}
+.paper-edge-sticker img { display: block; width: 100%; height: 100px; object-fit: contain; filter: saturate(.82) contrast(.88) brightness(1.06) drop-shadow(1px 4px 2px #634b3029); }
+.paper-edge-sticker span { display: block; position: static; opacity: 1; transform: none; margin: 0; padding: 3px 6px; background: #f3e6cce6; font: 14px/1.4 var(--journal-hand); }
+.paper-edge-layer .paper-edge-sticker.room-sticker img { height: 78px; }
+.paper-edge-layer .paper-edge-sticker.room-sticker span { display: none; }
+.paper-edge-layer .paper-edge-sticker:hover { transform: rotate(-4deg) translateY(-2px); }
+@media(max-width:650px) {
+ .paper-edge-sticker img { height: 70px; }
+ .paper-edge-sticker span { font-size: 12px; padding: 3px; }
+ .paper-edge-layer .paper-edge-sticker.room-sticker img { height: 70px; }
+}
+@media(prefers-reduced-motion:reduce) { .paper-edge-layer .paper-edge-sticker { transition: none; } }
+.paper-edge-layer .paper-edge-sticker[hidden] {display:none}
+.paper-edge-layer .paper-edge-sticker span {width:auto;max-width:112px;white-space:normal;text-align:center;line-height:1.5}

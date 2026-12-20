@@ -130,3 +130,27 @@ button.ui-primary:disabled { opacity: .5; box-shadow: none; }
 @media(prefers-reduced-motion:reduce) {
   .book-nav #previous,.book-nav #next,.desk > .view-pull { transition: none; }
 }
+/* Paper index tabs and a quiet search line. */
+.community-category-bar button {
+ position:relative; border:0; border-radius:2px 3px 1px 2px;
+ background:linear-gradient(105deg,#f4e9cf,#f9f1dc 54%,#eee0bd);
+ padding:9px 13px 8px; min-height:38px; color:#73563d;
+ box-shadow:0 1px 2px #5e442029; transform:rotate(-1deg);
+ transition:transform .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.community-category-bar button:nth-child(even) {transform:rotate(1deg)}
+.community-category-bar button::before {content:'';position:absolute;inset:4px auto 4px 4px;width:2px;background:#b99b6a33}
+.community-category-bar button[aria-pressed=true] {background:linear-gradient(100deg,#cbd0af,#dce0c5);color:#424f3b;transform:translateY(-3px) rotate(-1deg);box-shadow:0 3px 4px #5e44202e}
+.community-category-bar button:hover {transform:translateY(-2px) rotate(0deg)}
+.community-category-bar button:active {transform:translateY(1px)}
+.community-category-bar button:focus-visible {outline:2px solid #677756;outline-offset:3px}
+.community-filters input {border:0;border-bottom:1px solid #b59b74;border-radius:0;background:#fff7e54d;box-shadow:none;padding:8px 4px;min-height:40px;color:#624a35;font:inherit}
+.community-filters input:focus {outline:0;border-bottom-color:#62704f;box-shadow:0 1px 0 #62704f}
+.fabric-station .fabric-palette {max-height:min(55svh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.room-dialog > header {flex-wrap:wrap;gap:8px}
+.room-exhibit-actions {display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#room-exhibit-save {background:#dce1c8;border-color:#a0ab81;color:#43523c}
+#room-exhibit-remove[hidden] {display:none}
+.outing-doodle img {filter:saturate(.94) contrast(.98);opacity:1}
+@media(max-width:650px) {.room-exhibit-actions button {font-size:13px;padding:7px 9px}.community-category-bar button {padding:8px 10px}}
+@media(prefers-reduced-motion:reduce) {.community-category-bar button {transition:none}}

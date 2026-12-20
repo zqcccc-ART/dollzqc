@@ -9,29 +9,25 @@
   <link rel="stylesheet" href="journal.css?v=badge-return">
   <script defer src="journal.js?v=cover-charm4"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=hat-preview"></script>
-  <script defer src="workbench.js?v=hat-preview"></script>
-  <script defer src="rooms.js?v=floor-edge"></script>
+  <script defer src="doll3d.js?v=room-exhibit1"></script>
+  <script defer src="workbench.js?v=fabrics1"></script>
+  <script defer src="rooms.js?v=room-exhibit1"></script>
   <script defer src="personal.js?v=badge-editor2"></script>
   <script defer src="charm-controls.js?v=charm-swing1"></script>
-  <script defer src="atmosphere.js?v=cover-charm4"></script>
+  <script defer src="atmosphere.js?v=crayon-diary1"></script>
   <link rel="stylesheet" href="cover-classic.css?v=classic1">
   <script defer src="cover-badge.js?v=badge-editor2"></script>
   <link rel="stylesheet" href="layout-refinement.css?v=satin-cover1">
-  <link rel="stylesheet" href="ui-polish.css?v=soft-art4">
+  <link rel="stylesheet" href="ui-polish.css?v=paper-tabs1">
   <script defer src="ui-polish.js?v=ui-polish1"></script>
   <link rel="stylesheet" href="workshop-page.css?v=cover-charm4">
   <link rel="stylesheet" href="charm-controls.css?v=charm-swing1">
   <link rel="stylesheet" href="room-plan.css?v=cover-charm4">
+  <link rel="stylesheet" href="paper-edge-stickers.css?v=paper-edge1">
+  <script defer src="paper-edge-stickers.js?v=paper-edge1"></script>
 </head>
 <body>
-  <section id="yarn-intro" class="yarn-intro" aria-label="The doll's notebook 毛线开场" tabindex="-1" hidden>
-    <div class="yarn-intro-wash" aria-hidden="true"></div>
-    <img id="yarn-intro-title" data-src="journal-jute-title.webp" alt="The doll's notebook" draggable="false">
-    <canvas id="yarn-intro-thread" aria-hidden="true"></canvas>
-    <button type="button" id="yarn-intro-skip">跳过开场</button>
-  </section>
-  <main class="desk">
+<main class="desk">
     <header class="masthead">doll的手账</header>
     <button class="desk-record" id="record-player" type="button" aria-label="背景音乐" aria-pressed="false" title="播放背景音乐">
       <span class="record-disc" aria-hidden="true"></span>
@@ -92,22 +88,22 @@
     <button class="view-pull" id="view-pull" type="button" aria-controls="angle-scene" aria-expanded="false" hidden>↑ 上拉查看立体手账</button>
     <template id="outing-doodle">
       <figure class="outing-doodle">
-        <img loading="lazy" decoding="async" src="journal-crayon-scene-outing.webp" alt="剪刀精灵拿着地图，和线轴精灵一起散步">
+        <img loading="lazy" decoding="async" src="journal-diary-scene-outing.png" alt="剪刀精灵拿着地图，和线轴精灵一起散步">
       </figure>
     </template>
     <template id="wish-doodle">
       <figure class="outing-doodle journal-vignette wish-vignette">
-        <img loading="lazy" decoding="async" src="journal-crayon-scene-wish.webp" alt="剪刀精灵和线轴精灵在心愿本上画下星星">
+        <img loading="lazy" decoding="async" src="journal-diary-scene-wish.png" alt="剪刀精灵和线轴精灵在心愿本上画下星星">
       </figure>
     </template>
     <template id="share-doodle">
       <figure class="outing-doodle journal-vignette share-vignette">
-        <img loading="lazy" decoding="async" src="journal-crayon-scene-share.webp" alt="剪刀精灵和线轴精灵在信箱旁分享信件">
+        <img loading="lazy" decoding="async" src="journal-diary-scene-share.png" alt="剪刀精灵和线轴精灵在信箱旁分享信件">
       </figure>
     </template>
     <template id="studio-doodle">
       <figure class="outing-doodle journal-vignette studio-vignette">
-        <img loading="lazy" decoding="async" src="journal-crayon-scene-studio.webp" alt="剪刀精灵和针线精灵一起缝制小背心">
+        <img loading="lazy" decoding="async" src="journal-diary-scene-studio.png" alt="剪刀精灵和针线精灵一起缝制小背心">
       </figure>
     </template>
     <template id="room-sticker">
@@ -314,7 +310,7 @@
     </div>
   </dialog>
   <dialog id="doll-rooms" class="doll-capture room-dialog" aria-labelledby="rooms-title">
-    <header><h2 id="rooms-title">布置小屋</h2><button type="button" id="rooms-close">返回</button></header>
+    <header><h2 id="rooms-title">布置小屋</h2><div class="room-exhibit-actions"><button type="button" id="room-exhibit-save">展示到立体手账</button><button type="button" id="room-exhibit-remove" hidden>移出展示</button><button type="button" id="rooms-close">返回</button></div></header>
     <nav class="room-switch" aria-label="小屋场景">
       <button type="button" data-room="1" aria-pressed="true">卧室 1</button>
       <button type="button" data-room="2" aria-pressed="false">卧室 2</button>
@@ -433,6 +429,8 @@
   </dialog>
 </body>
 </html>
+
+
 
 
 

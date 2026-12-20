@@ -10,10 +10,15 @@
   const palette = get('fabric-palette');
   const colors = [
     ['鼠尾草绿', '#8b996e'], ['豆沙粉', '#b97d78'],
-    ['雾蓝', '#728c9b'], ['蜂蜜棕', '#ac754a']
+    ['雾蓝', '#728c9b'], ['蜂蜜棕', '#ac754a'],
+    ['奶油白', '#f2e6cc'], ['燕麦米', '#cdbb98'], ['浅雾粉', '#e3b9b6'],
+    ['桃杏', '#e6bb99'], ['浅天空蓝', '#b6cdda'], ['海盐蓝', '#91b4b9'],
+    ['浅鼠尾草', '#b8c3a0'], ['森林绿', '#546b51'], ['淡丁香', '#c6b6cf'],
+    ['奶油黄', '#e8d596'], ['砖红', '#a55e50'], ['可可棕', '#755343'],
+    ['牛仔蓝', '#526f91'], ['暖灰', '#aaa197'], ['炭黑', '#45413e'], ['莓果紫', '#966d85']
   ];
   let fabric = colors[0];
-  const materials = [['棉布','cotton'],['亚麻','linen'],['绒布','velvet']];
+  const materials = [['棉布','cotton'],['亚麻','linen'],['绒布','velvet'],['棉麻','cottonlinen'],['灯芯绒','corduroy'],['呢料','wool'],['牛仔','denim'],['针织','knit'],['毛绒','plush'],['缎面','satin']];
   let material = materials[0];
   let project = null;
   const garmentStyles = {

@@ -85,6 +85,39 @@
   function remember() {
     try { localStorage.setItem(storageKey,JSON.stringify(layouts)); } catch {}
   }
+  const exhibitKey = 'bear-journal-room-exhibits';
+  function roomExhibits() {
+    try { const saved = JSON.parse(localStorage.getItem(exhibitKey) || '{}'); return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {}; } catch { return {}; }
+  }
+  function updateExhibitActions() {
+    get('room-exhibit-save').textContent = roomExhibits()[room] ? '更新立体展示' : '展示到立体手账';
+    get('room-exhibit-remove').hidden = !roomExhibits()[room];
+  }
+  get('room-exhibit-save').addEventListener('click',() => {
+    const saved = roomExhibits();
+    const name = assets.get(room)?.name || dialog.querySelector(`[data-room="${room}"]`)?.textContent.trim() || '小屋';
+    saved[room] = {room,name:'我的'+name,layout:structuredClone(layouts[room]),floor:floorStart(),revision:Date.now()};
+    try { localStorage.setItem(exhibitKey,JSON.stringify(saved)); }
+    catch { status.textContent = '保存空间不足，请稍后再试。'; return; }
+    updateExhibitActions();
+    status.textContent = '已加入立体展示，返回手账后上拉挂件即可看到。修改布置后可再次点击更新。';
+  });
+  get('room-exhibit-remove').addEventListener('click',() => {
+    const saved = roomExhibits(); delete saved[room];
+    try { localStorage.setItem(exhibitKey,JSON.stringify(saved)); }
+    catch { status.textContent = '暂时无法保存更改，请稍后再试。'; return; }
+    updateExhibitActions(); status.textContent = '已移出展示，小屋布置仍保留。';
+  });
+  window.journalRooms = {
+    exhibits:() => Object.values(roomExhibits()).filter(entry => entry && Array.isArray(entry.layout)),
+    async resolveExhibit(entry) {
+      await Promise.all([assetsReady,profilesReady]);
+      const source = assets.get(entry.room);
+      const preset = presetImages.querySelector(`[data-scene="${entry.room}"]`);
+      return {...entry,background:source?.url || preset?.src,
+        layout:entry.layout.map(item => ({...item,doll:item.type === 'doll' ? dollFor(item) : undefined,asset:item.type === 'custom' ? assets.get(item.assetId) : undefined}))};
+    }
+  };
   function currentItem() { return layouts[room].find(item => item.id === selected); }
   function itemNode(id) { return Array.from(objects.children).find(node => node.dataset.id === id); }
   function dollFor(item) { return dollProfiles.find(doll => doll.id === item.dollId); }
@@ -227,6 +260,7 @@
     speech.textContent = dialogue.text;
   }
   function render() {
+    updateExhibitActions();
     stage.dataset.room = room;
     const scene = assets.get(room);
     const preset = presetImages.querySelector(`[data-scene="${room}"]`);

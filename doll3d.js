@@ -24,7 +24,13 @@
     cotton: { name: '棉布', gloss: .075, grain: .15, weave: 1 },
     linen: { name: '亚麻', gloss: .035, grain: .37, weave: 2 },
     velvet: { name: '绒布', gloss: .32, grain: .18, weave: 0 },
-    plush: { gloss: .035, grain: .16, weave: 0 },
+    plush: { name: '毛绒', gloss: .035, grain: .16, weave: 0 },
+    cottonlinen: { name: '棉麻', gloss: .04, grain: .26, weave: 1 },
+    corduroy: { name: '灯芯绒', gloss: .13, grain: .22, weave: 0 },
+    wool: { name: '呢料', gloss: .025, grain: .4, weave: 0 },
+    denim: { name: '牛仔', gloss: .04, grain: .3, weave: 0 },
+    knit: { name: '针织', gloss: .035, grain: .27, weave: 0 },
+    satin: { name: '缎面', gloss: .46, grain: .035, weave: 0 },
     detail: { gloss: .16, grain: 0, weave: 0 },
     wood: { gloss: .11, grain: .15, wood: true },
     wicker: { gloss: .08, grain: .35, fiber: true }
@@ -441,6 +447,24 @@
       for (let offset = 0; offset < 28; offset += materials[name].weave === 2 ? 4 : 2) {
         ink.beginPath(); ink.moveTo(offset,0); ink.lineTo(offset,28); ink.stroke();
         ink.beginPath(); ink.moveTo(0,offset); ink.lineTo(28,offset); ink.stroke();
+      }
+    }
+    if (name === 'corduroy') {
+      for (let x = 0; x < size; x += 4) {
+        ink.fillStyle = '#fff7df70'; ink.fillRect(x, 0, 1, size);
+        ink.fillStyle = '#382b264d'; ink.fillRect(x + 2, 0, 1, size);
+      }
+    }
+    if (name === 'denim') {
+      ink.strokeStyle = '#fff5d896'; ink.lineWidth = .7;
+      for (let x = -size; x < size * 2; x += 4) {
+        ink.beginPath(); ink.moveTo(x,0); ink.lineTo(x-size,size); ink.stroke();
+      }
+    }
+    if (name === 'knit') {
+      ink.strokeStyle = '#503b2f77'; ink.lineWidth = .7;
+      for (let y = 0; y < size; y += 7) for (let x = 0; x < size; x += 7) {
+        ink.beginPath(); ink.moveTo(x,y); ink.quadraticCurveTo(x+1,y+4,x+3.5,y+6); ink.quadraticCurveTo(x+6,y+4,x+7,y); ink.stroke();
       }
     }
     const pattern = context.createPattern(tile,'repeat');
@@ -1694,7 +1718,8 @@
     return promise;
   }
 
-  function bedroomDisplay(room) {
+  function bedroomDisplay(room,exhibit) {
+    if (exhibit) return arrangedRoomDisplay(exhibit);
     if (roomDisplays.has(room)) return roomDisplays.get(room);
     const image = document.querySelector('#room-stage .room-background');
     const model = image.decode().then(() => {
@@ -1736,6 +1761,7 @@
       box(faces,0,height+.014,-1.17,3.76,.045,.11,trim);
       box(faces,1.86,height+.014,.01,.11,.045,2.38,trim);
 
+      const shellFaces = [...faces];
       const furniture = [
         [floral ? 'bed' : 'crib', -.91, -.31, .75],
         ['lamp', .41, -.72, .66],
@@ -1747,17 +1773,49 @@
           faces.push({ ...face,a:place(face.a),b:place(face.b),c:place(face.c) });
         }
       }
-      return { faces, view:{width:5.15,height:3.63}, elevation:.37 };
+      return { faces, shellFaces, view:{width:5.15,height:3.63}, elevation:.37 };
     });
     roomDisplays.set(room,model);
     return model;
   }
 
+  async function arrangedRoomDisplay(entry) {
+    const scene = await window.journalRooms.resolveExhibit(entry);
+    const base = await bedroomDisplay(scene.room === '2' ? '2' : '1');
+    const faces = base.shellFaces.map(face => ({...face}));
+    if (scene.background) {
+      const image = new Image(); image.src = scene.background; await image.decode();
+      const wall = [[-1.82,2.22,-1.135],[1.82,2.22,-1.135],[1.82,0,-1.135],[-1.82,0,-1.135]];
+      const uv = [[0,0],[image.naturalWidth,0],[image.naturalWidth,image.naturalHeight],[0,image.naturalHeight]];
+      for (const ids of [[0,1,2],[0,2,3]]) faces.push({a:wall[ids[0]],b:wall[ids[1]],c:wall[ids[2]],n:[0,0,1],texture:image,uv:ids.map(i=>uv[i])});
+    }
+    const layout = scene.layout;
+    for (const item of layout) {
+      if (item.supportId && layout.some(host=>host.id===item.supportId && roomSupports[host.type])) continue;
+      if (item.type==='doll' && !item.doll || item.type==='custom' && !item.asset) continue;
+      const model = item.type==='doll' ? await roomDollModel(item.doll,item.pose)
+        : item.type==='custom' ? await photoReliefModel(item.asset) : buildRoomFurniture(item.type);
+      const support = roomSupports[item.type];
+      const occupants = support ? layout.filter(d=>d.supportId===item.id && d.doll).map(d=>({id:d.id,doll:d.doll,slot:d.seat,pose:d.pose,tilt:d.tilt||0,angle:d.angle||0,scale:d.scale||100,typing:0})) : [];
+      const joined = occupants.length ? await furnishWithDolls(model.faces,{...item,occupants},support,new Map()) : model.faces;
+      const posed = tiltRoomModel(joined,item.tilt);
+      const scale = (item.scale ?? 100)/100*(item.type==='doll' ? .49 : .67);
+      const x = (item.x-50)/50*1.42;
+      const z = Math.max(-.85,Math.min(.9,(item.y-scene.floor)/(100-scene.floor)*1.75-.85));
+      const angle = (item.angle ?? ({1:180,2:90})[item.view] ?? 0)*MathPI/180;
+      const cos=Math.cos(angle), sin=Math.sin(angle);
+      const rotate=([x,y,z])=>[x*cos+z*sin,y,z*cos-x*sin];
+      const place=v=>rotate(v).map((n,i)=>n*scale+[x,.012,z][i]);
+      for (const face of posed) faces.push({...face,a:place(face.a),b:place(face.b),c:place(face.c),n:rotate(face.n),smooth:face.smooth?.map(rotate)});
+    }
+    return {faces,view:base.view,elevation:.37};
+  }
+
   function placeRoomModel(element, subject, angle, elevation) {
     const old = roomFrames.get(element);
-    const key = subject.bedroom || subject.doll?.id || subject.asset?.id || subject.type;
+    const key = (subject.exhibit ? subject.bedroom+':'+subject.exhibit.revision : subject.bedroom) || subject.doll?.id || subject.asset?.id || subject.type;
     const model = old?.key === key && old.pose === subject.pose ? old.model
-      : subject.bedroom ? bedroomDisplay(subject.bedroom)
+      : subject.bedroom ? bedroomDisplay(subject.bedroom,subject.exhibit)
       : subject.doll ? roomDollModel(subject.doll,subject.pose)
       : subject.asset ? photoReliefModel(subject.asset) : Promise.resolve(buildRoomFurniture(subject.type));
     const latest = {key,pose:subject.pose,model,occupants:old?.key === key ? old.occupants : new Map()};
