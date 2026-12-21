@@ -183,3 +183,8 @@ button.ui-primary:disabled { opacity: .5; box-shadow: none; }
 @media(max-width:650px){.doll-workbench > header{padding-top:118px;padding-left:0;min-height:0;padding-bottom:14px}}
 @media(prefers-reduced-motion:reduce){.is-packing .drawstring-ends{animation-duration:.01s}}
 .packaging-object::after {display:none}
+/* Let introductory art use the remaining paper space rather than force a scroll. */
+.open .leaf:has(> .outing-doodle) > :not(.outing-doodle) {flex-shrink:0}
+.open .leaf > .outing-doodle {flex:1 1 0;min-height:0;height:auto;max-height:300px;width:min(96%,440px);margin:12px auto 0;padding:0}
+.open .leaf > .outing-doodle img {min-height:0;height:100%;max-height:100%;object-fit:contain}
+@media(max-width:650px){.open .leaf > .outing-doodle{width:100%;max-height:205px;margin-top:8px}}
