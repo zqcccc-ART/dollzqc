@@ -158,3 +158,9 @@ button.ui-primary:disabled { opacity: .5; box-shadow: none; }
 .desk.closing-layout,.desk.closing-layout * {transition:none !important;animation:none !important}
 .journal.closing {pointer-events:none}
 .closing-cover {will-change:transform;contain:layout style}
+/* A fine waxed cord and a small paper seal on the clear collector pouch. */
+#packaging-handle span {left:39%;right:39%;top:16%;height:49%;border-width:2px;border-color:#967c62;border-radius:52% 48% 45% 42%;box-shadow:inset .5px .5px 0 #fff7db9c,.5px 1px 1px #65503b33;transform:rotate(-12deg)}
+#packaging-handle span::before {inset:auto -28% -9% -28%;height:16%;border-radius:40%;background:repeating-linear-gradient(150deg,#ded0af 0 1px,#a99574 2px 3px);box-shadow:0 1px 1px #55423830}
+#packaging-handle span::after {left:65%;right:auto;top:105%;width:1px;height:39%;background:#aa9473;box-shadow:5px 2px 0 #bba886;border-radius:0;transform:rotate(-17deg)}
+.packaging-object::after {content:'';position:absolute;z-index:3;top:22%;right:19%;width:16px;height:24px;border:1px solid #b7a68a70;border-radius:2px;background:linear-gradient(105deg,#fbf5e7,#eae0ca);box-shadow:1px 2px 2px #68513b1a;rotate:13deg;pointer-events:none;opacity:.85;clip-path:polygon(20% 0,80% 0,100% 18%,100% 100%,0 100%,0 18%)}
+.studio-packaging.is-packing .packaging-object::after {animation:packaging-front var(--packaging-duration) ease-in-out both}

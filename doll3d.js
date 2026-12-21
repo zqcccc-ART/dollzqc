@@ -959,54 +959,48 @@
 
   function drawPackagingFilm() {
     const [back,front,mouth] = bag.querySelectorAll('canvas[aria-hidden]');
-    const outline = new Path2D('M133 6 Q160 16 185 6 C196 30 228 37 253 66 C288 105 292 157 295 212 L308 361 Q319 406 298 425 Q218 438 158 431 Q76 437 28 427 Q7 424 11 394 L23 206 C24 139 40 89 72 65 Q115 41 133 6Z');
-    function fill(context,path,stops,from,to) {
-      const gradient = context.createLinearGradient(...from,...to);
-      for (const [position,color] of stops) gradient.addColorStop(position,color);
-      context.fillStyle = gradient;
-      context.fill(path);
+    const outline = new Path2D('M132 12 Q158 23 185 12 C197 40 225 52 249 83 C271 117 282 166 286 218 L301 376 Q305 408 286 418 C222 428 104 428 37 419 Q17 416 20 389 L31 215 C34 152 46 109 75 80 Q117 47 132 12Z');
+    function fill(ctx,path,stops,from,to) {
+      const gradient=ctx.createLinearGradient(...from,...to);
+      for(const [at,color] of stops)gradient.addColorStop(at,color);
+      ctx.fillStyle=gradient;ctx.fill(path);
     }
-    function crease(context,path,width,color) {
-      context.lineWidth = width;
-      context.strokeStyle = color;
-      context.lineCap = 'round';
-      context.stroke(new Path2D(path));
+    function line(ctx,path,width,color) {
+      ctx.lineWidth=width;ctx.strokeStyle=color;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(new Path2D(path));
     }
-    const rear = back.getContext('2d');
-    fill(rear,outline,[[0,'#93867163'],[.12,'#fff6df83'],[.25,'#fff8ea32'],
-      [.7,'#dccab521'],[.91,'#fff9e58c'],[1,'#6b625458']],[0,200],[320,200]);
-    crease(rear,'M133 6 Q160 16 185 6 C193 22 222 34 253 66 C279 91 288 144 294 203 L309 377 Q315 409 299 425 Q190 440 28 427 Q7 424 11 395 L23 206 C24 144 34 94 72 65 Q120 40 133 6',2.8,'#7d6b575f');
-
-    const surface = front.getContext('2d');
-    surface.save();
-    surface.clip(outline);
-    fill(surface,outline,[[0,'#fff9ecdd'],[.12,'#fffcf17a'],[.23,'#fff8eb10'],
-      [.72,'#fffdf200'],[.88,'#f9f5e329'],[.96,'#fffdf2c9'],[1,'#fff6e554']],[3,155],[319,191]);
-    fill(surface,new Path2D('M14 397 Q68 408 95 417 Q196 414 312 397 L309 438 L10 438Z'),
-      [[0,'#fffdf212'],[.48,'#b5a18b5e'],[.72,'#fffddbbd'],[1,'#fffdf01e']],[160,394],[160,438]);
-    fill(surface,new Path2D('M181 8 C262 65 274 139 272 201 C276 165 297 133 302 109 L288 38Z'),
-      [[0,'#fffff100'],[.5,'#fffdf379'],[1,'#fffff800']],[191,33],[295,166]);
-    for (const [path,width,color] of [
-      ['M135 12 C117 48 81 56 61 93 C41 127 35 159 31 199 C37 256 17 341 24 388',4,'#fffef1e8'],
-      ['M143 15 Q123 55 92 78 C66 97 63 115 49 146',2,'#fffdf2b3'],
-      ['M153 14 C149 45 124 60 109 77',2,'#fff8e884'],
-      ['M167 15 C182 44 225 60 246 93 C260 116 258 136 269 163',3.1,'#fffef1bd'],
-      ['M184 19 Q200 44 231 63 C279 98 277 133 285 158',2,'#fffdf7c2'],
-      ['M285 172 Q279 230 292 277 T295 365 Q288 386 304 408',3.8,'#fffef2bd'],
-      ['M277 268 Q294 293 279 333 T287 393',1.6,'#fffbe8a8'],
-      ['M28 266 Q40 299 30 342 Q25 364 34 383',2,'#fff9e490'],
-      ['M22 405 Q66 414 94 420 Q200 426 299 410',3.8,'#fffef4e5'],
-      ['M34 427 Q151 437 291 424',2.1,'#e8dbc0f0'],
-      ['M17 383 Q45 395 59 408 M307 376 Q281 400 261 409',2,'#fffcf2bd']
-    ]) crease(surface,path,width,color);
+    // Render at double resolution so the seams remain fine on high density screens.
+    function context(canvas,w,h) {
+      canvas.width=w*2;canvas.height=h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);return ctx;
+    }
+    const rear=context(back,320,440);
+    fill(rear,outline,[[0,'#baab9628'],[.08,'#fffdf45c'],[.25,'#fffcf21a'],[.7,'#f5edd60a'],[.94,'#fffefa54'],[1,'#a698842e']],[15,210],[305,210]);
+    line(rear,'M132 12 Q158 23 185 12 C197 40 225 52 249 83 C271 117 282 166 286 218 L301 376 Q305 408 286 418 C222 428 104 428 37 419 Q17 416 20 389 L31 215 C34 152 46 109 75 80 Q117 47 132 12Z',.8,'#958b7845');
+    const surface=context(front,320,440);surface.save();surface.clip(outline);
+    fill(surface,outline,[[0,'#fffef470'],[.07,'#fffef236'],[.22,'#fffdf005'],[.68,'#fffef000'],[.91,'#fffef12c'],[1,'#fffef778']],[15,200],[304,216]);
+    fill(surface,new Path2D('M37 135 Q52 104 70 88 Q46 204 45 294 Q37 343 32 391 Q25 256 37 135Z'),[[0,'#ffffff00'],[.45,'#fffefa70'],[1,'#ffffff00']],[24,220],[60,220]);
+    fill(surface,new Path2D('M246 91 Q269 137 276 206 L290 378 Q278 325 267 248 Q268 159 246 91Z'),[[0,'#ffffff00'],[.55,'#fffefa65'],[1,'#ffffff00']],[254,250],[292,250]);
+    const folds=[
+      ['M137 22 C127 50 101 67 83 99 C66 126 59 155 55 183',1.3,'#fffdf6a0'],
+      ['M143 24 Q131 62 113 81',.7,'#a89a8036'],
+      ['M155 25 Q152 50 142 69',.9,'#fffdf68a'],
+      ['M169 24 C183 56 218 72 234 106 Q249 133 253 162',1.2,'#fffef6a0'],
+      ['M179 25 Q205 65 226 84',.65,'#a89a8033'],
+      ['M34 227 Q42 281 32 350 Q28 379 37 401',.9,'#fffdf370'],
+      ['M281 225 Q275 271 287 312 Q293 343 287 384',1.1,'#fffef38a'],
+      ['M31 404 Q154 418 292 404',1,'#fffef5a8'],
+      ['M33 410 Q156 424 289 411',.65,'#b2a58c55'],
+      ['M44 414 Q162 424 276 415',.6,'#fffef4b0'],
+      ['M28 386 Q44 395 63 406 M295 383 Q278 396 257 407',.8,'#fffdf181']
+    ];
+    for(const args of folds)line(surface,...args);
     surface.restore();
-
-    const opening = mouth.getContext('2d');
-    const cuff = new Path2D('M10 8 Q16 1 33 9 Q45 2 58 10 Q73 0 89 7 Q101 0 115 9 Q124 2 143 9 Q158 0 169 6 Q145 29 112 46 Q99 54 102 63 Q123 69 143 80 L112 83 L90 66 L57 85 L35 79 Q68 67 78 60 Q78 50 62 45 Q28 26 10 8Z');
-    fill(opening,cuff,[[0,'#fffff6a9'],[.37,'#e1d6c26b'],[.64,'#fffdf1c9'],[1,'#e7ddc33f']],[90,0],[90,85]);
-    crease(opening,'M11 7 Q19 1 33 9 Q46 3 57 10 Q74 0 89 7 Q101 0 115 9 Q124 2 143 9 Q158 0 169 6',2,'#fffcf2ed');
-    for (const start of [22,39,57,70,90,111,128,151]) {
-      crease(opening,`M${start} 8 Q${start+4} 23 89 60`,2,'#fffdf0b8');
+    const opening=context(mouth,180,85);
+    const cuff=new Path2D('M16 13 C23 7 30 14 38 11 C46 7 52 14 60 11 C71 7 77 14 86 10 C95 7 102 14 110 11 C120 7 126 15 135 11 Q147 7 161 12 C149 31 120 43 105 59 Q100 66 111 71 L132 80 Q111 84 91 73 Q68 84 46 80 L72 66 Q78 61 66 52 C47 37 27 28 16 13Z');
+    fill(opening,cuff,[[0,'#fffef76b'],[.45,'#d1c4ab25'],[.66,'#fffef487'],[1,'#e5dbc13b']],[90,6],[90,82]);
+    line(opening,'M17 13 C23 7 30 14 38 11 C46 7 52 14 60 11 C71 7 77 14 86 10 C95 7 102 14 110 11 C120 7 126 15 135 11 Q147 7 161 12',.85,'#fffdf6bd');
+    for(const x of [30,46,63,81,100,119,138,152]) {
+      line(opening,'M'+x+' 14 Q'+(x*.65+32)+' 32 90 64',.8,'#fffef3a0');
+      line(opening,'M'+(x+2)+' 16 Q'+(x*.65+34)+' 35 92 64',.45,'#a99a7c29');
     }
   }
   drawPackagingFilm();
