@@ -24,24 +24,9 @@
         <div class="opening-back"></div><div class="opening-spine"></div>
         <div class="opening-fore-edge"></div><div class="opening-bottom-edge"></div>
         ${Array.from({length:9},(_,i)=>`<div class="opening-sheet" style="--sheet-depth:${-22+i*2.6}px"></div>`).join('')}
-        <div class="opening-paper opening-paper-3">
-          <div class="opening-page-face opening-room-page">
-            <small>OUR LITTLE WORLD</small><h2>给喜欢的日子<br>留一个小角落</h2>
-            <figure class="opening-cottage"><img src="journal-crayon-cottage.webp" alt="" decoding="async"></figure>
-            <p>一间小屋，一件娃衣，<br>还有一起慢慢长大的故事。</p><span class="opening-page-number">02</span>
-          </div>
-        </div>
-        <div class="opening-paper opening-paper-2">
-          <div class="opening-page-face opening-turn-page"><small>MADE WITH LOVE</small><span class="opening-swatch"></span><p>把一点小小的喜欢<br>缝进日常里。</p></div>
-          <div class="opening-page-back"><small>HANDMADE NOTES</small><span class="opening-swatch"></span><p>布料 · 针线 · 小小心意</p></div>
-        </div>
-        <div class="opening-paper opening-paper-1">
-          <div class="opening-page-face opening-turn-page"><small>A LITTLE KEEPSAKE</small><h2>今天，也想<br>和你在一起。</h2><span class="opening-pressed-flower">✳</span><p>把每一次相遇<br>收进这本手账。</p></div>
-          <div class="opening-page-back opening-memory-page"><small>DEAR LITTLE DAYS</small><h2>收好每一次相遇</h2>
-            <figure class="opening-memory-photo"><img src="journal-photo-bears.webp" alt="" decoding="async"><figcaption>our little days</figcaption></figure>
-            <p>今天的阳光很暖，<br>和你一起，什么都可爱。</p><span class="opening-page-number">01</span>
-          </div>
-        </div>
+        <div class="opening-paper opening-paper-3"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
+        <div class="opening-paper opening-paper-2"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
+        <div class="opening-paper opening-paper-1"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
         <div class="opening-front"><img src="journal-cover-satin-v2.jpg" alt="" decoding="async"><span>Dear Doll</span></div>
         <div class="opening-charm"><img src="journal-button-charm-small.png" alt="" decoding="async"></div>
       </div>

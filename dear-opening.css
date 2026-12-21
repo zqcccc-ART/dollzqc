@@ -102,3 +102,5 @@
 .opening-memory-page h2{font-size:19px;margin:10px 0}
 .opening-cottage img{max-height:124px}
 @media(max-width:650px){.opening-memory-photo{margin-top:10px;padding-bottom:9px}.opening-memory-page h2{font-size:15px;margin:8px 0}.opening-cottage img{max-height:85px}}
+.opening-page-face,.opening-page-back{background:linear-gradient(90deg,#b99c6b26,transparent 12%,transparent 90%,#fff7e85c),#f8efd9}
+.opening-page-back{background:linear-gradient(270deg,#a1855a30,transparent 14%),#f8efd9}

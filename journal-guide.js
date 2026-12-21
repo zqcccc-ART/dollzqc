@@ -1,78 +1,145 @@
 (() => {
-  const key = 'dear-doll-guide-seen-v1';
-  const steps = [
-    {title:'先认识这本手账',tag:'封面与工牌',copy:'拖动封面左右轻轻摆动，工牌会从夹层露出。你可以拖出工牌，点击它编辑资料；点击本子则翻开手账。',note:'手机上用手指拖动，电脑上按住鼠标拖动。',action:'回到封面试试',kind:'cover'},
-    {title:'像翻手账一样浏览',tag:'翻页与目录',copy:'用下方的上一页、下一页翻阅，或点击上方分类和右侧目录，直接找到想看的内容。',note:'手机每次展示一页。内容较多的页面可以上下浏览。',action:'打开目录',kind:'page',page:'目录',side:'right'},
-    {title:'收好你的娃娃伙伴',tag:'收藏与记录',copy:'在收藏页新增记录，放入照片、名字和入手信息。出游页可以记录一起去过的地方，想收页用来记下心愿。',note:'资料保存在当前浏览器中，换设备不会自动同步。',action:'去收藏页看看',kind:'page',page:'收藏',side:'left'},
-    {title:'从一块布开始做娃衣',tag:'萌工坊工作台',copy:'先建立或选择娃娃档案，再用画笔设计衣服。选择颜色和材质，接着裁剪、缝制、试穿，完成后保存到娃衣柜。',note:'画笔、布料、剪刀、针线和衣架都是可以点击的工具。',action:'进入工作台',kind:'workbench'},
-    {title:'给娃娃布置一个家',tag:'小屋与展示',copy:'打开布置小屋，选择房间，加入家具或娃娃。拖动物件调整位置，选中后还能改变大小和方向。',note:'想在立体展示里看到它，点击窗口顶部的“展示到立体手账”。修改布置后再点“更新立体展示”。',action:'打开小屋布置',kind:'rooms'},
-    {title:'拉起挂件，看立体作品',tag:'立体展示',copy:'手账下方的挂件是切换入口。向上拉或点击它进入立体展示，再用左右箭头浏览，按住作品拖动即可旋转。',note:'已保存的娃衣和你主动加入展示的小屋会出现在这里。下拉挂件返回手账。',action:'看看立体展示',kind:'exhibit'},
-    {title:'把这里变成你的小世界',tag:'我的资料与社区',copy:'点击工牌编辑头像、昵称和简介。“我的手账”在社区中，可以查看个人记录；想分享时，点击“写一篇分享”。',note:'右下角的“新手指南”一直都在，随时可以回来继续看。',action:'编辑我的资料',kind:'profile'}
-  ];
-  const help = document.createElement('button');
-  help.type='button';help.className='journal-guide-launch';help.textContent='新手指南';
-  help.setAttribute('aria-haspopup','dialog');help.setAttribute('aria-controls','journal-guide');
+  const storeKey='dear-doll-hands-on-v1';
+  let progress={};try{progress=JSON.parse(localStorage.getItem(storeKey)||'{}');}catch{}
+  if(!progress||typeof progress!=='object'||Array.isArray(progress))progress={};
+  const help=document.createElement('button');help.type='button';help.className='journal-guide-launch';help.textContent='新手引导';
   const invite=document.createElement('aside');invite.className='journal-guide-invite';invite.hidden=true;
-  invite.innerHTML='<span>第一次来？花一分钟认识 Dear Doll。</span><button type="button" data-guide-start>看看怎么玩</button><button type="button" data-guide-dismiss aria-label="关闭新手提示">×</button>';
-  const dialog=document.createElement('dialog');dialog.id='journal-guide';dialog.className='journal-guide';
-  dialog.setAttribute('aria-labelledby','guide-title');
-  dialog.innerHTML='<header><span class="guide-eyeline">DEAR DOLL · FIRST LITTLE STEPS</span><button type="button" data-guide-close aria-label="关闭新手指南">×</button></header><nav class="guide-progress" aria-label="教程步骤"></nav><section class="guide-content" aria-live="polite"></section><footer><button type="button" data-guide-prev>上一步</button><span class="guide-count"></span><button type="button" data-guide-next>下一步 →</button></footer><button type="button" class="guide-later" data-guide-close>先自己逛逛，稍后再看</button>';
-  document.body.append(help,invite,dialog);
-  let index=0,returnFocus=help,busy=false;
-  function seen(){try{localStorage.setItem(key,'1');}catch{}invite.hidden=true;}
-  function render(){
-    const step=steps[index];
-    dialog.querySelector('.guide-content').innerHTML=`<span class="guide-step-label">${String(index+1).padStart(2,'0')} / ${step.tag}</span><h2 id="guide-title" tabindex="-1">${step.title}</h2><p>${step.copy}</p><p class="guide-note">${step.note}</p><button type="button" class="guide-try">${step.action} ↗</button>`;
-    dialog.querySelector('.guide-count').textContent=`${index+1} / ${steps.length}`;
-    dialog.querySelector('[data-guide-prev]').disabled=index===0;
-    dialog.querySelector('[data-guide-next]').textContent=index===steps.length-1?'开始我的手账 ✓':'下一步 →';
-    dialog.querySelectorAll('[data-guide-index]').forEach((node,i)=>node.setAttribute('aria-current',i===index?'step':'false'));
-    dialog.querySelector('.guide-try').addEventListener('click',()=>{void tryStep(step);});
+  invite.innerHTML='<span>第一次来？跟着提示亲手玩一遍。</span><button type="button" data-start>带我试试</button><button type="button" data-dismiss aria-label="关闭新手提示">×</button>';
+  const panel=document.createElement('section');panel.className='play-guide-tip';panel.hidden=true;panel.setAttribute('aria-label','当前操作提示');
+  panel.innerHTML='<header><span class="play-guide-label"></span><button type="button" data-stop aria-label="退出新手引导">×</button></header><div aria-live="polite"><h2></h2><p></p></div><footer><span class="play-guide-count"></span><button type="button" data-skip>跳过此操作</button></footer>';
+  document.body.append(help,invite,panel);
+  let enabled=false,context='',state=null,highlight=null,lastTarget=null,readyAt=0;
+  const visible=node=>Boolean(node?.isConnected&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');
+  const find=selector=>[...document.querySelectorAll(selector)].find(visible);
+  const opened=selector=>Boolean(document.querySelector(selector)?.open);
+  const stored=name=>{try{return localStorage.getItem(name);}catch{return null;}};
+  const phase=()=>document.querySelector('#sewing-project')?.dataset.phase||'';
+  const changed=selector=>Boolean(find(selector)?.value.trim());
+  const step=(target,title,copy,done,trigger)=>({target,title,copy,done,trigger});
+  const clicked=state=>state.clicked;
+  const bookOpen=()=>journal.classList.contains('open');
+  function contextNow(){
+    const modal=document.querySelector('dialog[open]');
+    if(modal)return 'dialog:'+ (modal.id||modal.getAttribute('aria-label')||'other');
+    if(!document.querySelector('#angle-scene').hidden)return 'exhibit';
+    if(location.hash==='#workbench'){
+      if(!document.querySelector('#fabric-palette').hidden)return 'fabric';
+      if(!document.querySelector('#sewing-project').hidden)return 'sew:'+phase();
+      return 'workbench';
+    }
+    return bookOpen()?'page:'+chapters[current].tab:'cover';
   }
-  for(const [i,step] of steps.entries()){
-    const node=document.createElement('button');node.type='button';node.dataset.guideIndex=i;
-    node.setAttribute('aria-label',`第${i+1}步，${step.tag}`);node.addEventListener('click',()=>{index=i;render();dialog.querySelector('h2').focus();});
-    dialog.querySelector('.guide-progress').append(node);
+  function flow(key){
+    if(key==='cover')return [
+      step('#openBook','轻轻转一转手账','按住封面左右拖动，工牌会从夹层露出。也可以跳过这一步，直接翻开本子。',()=>document.querySelector('.cover-badge-drop')?.dataset.state==='free'),
+      step('.cover-hanging-badge','点一下露出的工牌','工牌可以拖到旁边，也可以拖回夹层。现在点击工牌，打开个人资料编辑。',()=>Boolean(document.querySelector('dialog[open]'))),
+      step('#openBook','翻开你的小世界','点击封面打开手账，接着会出现翻页和分类的操作提示。',bookOpen)
+    ];
+    if(key==='workbench')return [step('[data-tool="pencil"]','从画笔开始','点击画笔，写下衣服想法或画一张草图。已有娃娃档案可以直接选用。',()=>opened('#garment-design'))];
+    if(key==='fabric')return [
+      step('#fabric-palette fieldset:first-of-type','挑一种材质','点一下棉麻、针织或其他材质，观察布料选择的变化。',clicked,'#fabric-palette fieldset:first-of-type button'),
+      step('#fabric-palette fieldset:nth-of-type(2)','选一个喜欢的颜色','点击色块选颜色。选好后点“收起布料”，再把布料拖到裁片上。',clicked,'#fabric-palette fieldset:nth-of-type(2) button'),
+      step('.confirm-fabric','把布料收起来','点这里收起面料卡，回到裁片旁继续操作。',()=>document.querySelector('#fabric-palette').hidden)
+    ];
+    if(key.startsWith('sew:')){
+      const p=key.slice(4);
+      const options={
+        ready:['#sewing-output button','把裁片放到桌上','点击“把裁片放到桌上”，让这张设计进入制作步骤。'],
+        placed:['[data-tool="fabric"]','给裁片选布料','点击布料选择材质和颜色。关闭面料卡后，按住布料贴纸拖到裁片上。'],
+        laid:['[data-tool="scissors"]','沿着纸样裁剪','按住剪刀拖到裁片上，松开完成裁剪。裁好后会出现缝制提示。'],
+        cut:['[data-tool="thread"]','把裁片缝起来','按住针线拖到裁片上，松开进行缝制。'],
+        sewn:['#sewing-output','试穿做好的娃衣','在这里点击试穿，让娃娃穿上新衣服；满意后可以完成并保存。'],
+        fitting:['#sewing-output','把这件衣服保存下来','先观察穿着效果，再点击完成娃衣。填好名称后保存到娃衣柜。'],
+        stored:['#sewing-output','衣服已经收好了','可以打开娃衣柜查看成品，也可以继续设计下一件。']
+      };
+      const o=options[p];return o?[step(...o,()=>phase()!==p||Boolean(document.querySelector('dialog[open]'))||location.hash!=='#workbench')]:[];
+    }
+    if(key==='dialog:garment-design')return [
+      step('#design-description, #design-canvas','说说你想做什么','输入一句衣服描述；也可以切换到“手绘草图”，在画布上画出轮廓。',s=>changed('#design-description')||s.dragged),
+      step('.design-measures','量一量娃娃尺寸','填写实际尺寸。胸围或腰围、衣长会影响裁片，不需要为了教程随意填写。',()=>changed('#design-girth')&&changed('#design-length')),
+      step('#garment-form [type="submit"]','生成这件衣服的裁片','点击生成。只有表单填写正确、设计窗口关闭后，才算完成这一步。',()=>!opened('#garment-design'))
+    ];
+    if(key==='dialog:doll-rooms')return [
+      step('#room-objects .room-object','亲手挪动一件家具','按住家具拖到新的位置再松开，试试看你喜欢怎样的布置。',s=>s.dragged&&stored('bear-journal-room-arrangements')!==s.before),
+      step('#room-size','调一调物件的大小','物件选中后，拖动这个滑杆，看看比例如何变化。',s=>s.input,'#room-size'),
+      step('#room-exhibit-save','把自己的小屋加入展示','如果喜欢现在的布置，点这里保存到立体展示。也可以跳过，继续慢慢布置。',s=>stored('bear-journal-room-exhibits')!==s.exhibits)
+    ];
+    if(key==='exhibit')return [
+      step('.angle-object','转一转立体作品','按住作品左右或上下拖动，观察不同方向。',s=>s.dragged),
+      step('.angle-caption','看看下一件作品','点击左右箭头浏览娃衣和小屋。',clicked,'.angle-caption button'),
+      step('#view-pull','拉下挂件，回到手账','点击或向下拉这个挂件，回到手账内页。',()=>document.querySelector('#angle-scene').hidden)
+    ];
+    if(key.startsWith('dialog:')){
+      const modal=document.querySelector('dialog[open]');
+      if(modal?.querySelector('[name="id"]'))return [
+        step('dialog[open] [name="id"]','写下你的昵称','在这里修改昵称。资料不会因为教程自动改变，只有你保存才生效。',s=>s.input,'dialog[open] [name="id"]'),
+        step('dialog[open] [name="bio"]','留一句关于自己的话','可以写下喜欢的娃娃或手作。头像也能在左侧自行更换。',s=>s.input,'dialog[open] [name="bio"]'),
+        step('dialog[open] [type="submit"]','保存你的工牌资料','确认资料后点击保存；暂时不改也可以退出这个窗口。',()=>!modal.open)
+      ];
+      if(modal?.querySelector('[name="coverName"]'))return [step('dialog[open] [name="coverName"]','给手账写上名字','输入封面上想显示的名字，再点击保存。',()=>!modal.open)];
+      return [step('dialog[open] form, dialog[open]','在这个窗口继续操作','按窗口提示填写或选择内容。可以随时关闭窗口，回到原来的页面继续体验。',()=>!modal?.open)];
+    }
+    if(key==='page:娃衣')return [
+      step('.paper-edge-sticker.camera-sticker, .camera-sticker:not(.edge-sticker-source)','先给娃娃建立档案','点击相机，导入或拍摄娃娃的正面、背面和侧面。暂时没有照片也可以关闭窗口继续玩。',()=>opened('#doll-capture')),
+      step('.workbench-sticker','进入娃衣工作台','点击工作台贴纸，开始设计。到了工作台，提示会跟着工具继续出现。',()=>location.hash==='#workbench')
+    ];
+    if(key==='page:小屋')return [step('.paper-edge-sticker.room-sticker, .room-plan-sketch','打开小屋布置台','点击房子或草图，就可以摆放家具和娃娃。下一步会带你亲手移动物件。',()=>opened('#doll-rooms'))];
+    if(key==='page:社区')return [
+      step('.community-category-bar','找找同好的内容','点一个分类，看看不同主题的帖子。',clicked,'.community-category-bar button'),
+      step('.community-filters input','试着找点什么','输入一个关键词，页面会按内容筛选帖子。',s=>s.input,'.community-filters input'),
+      step('[data-community-mine]','找到我的手账','点这里进入你的个人手账，查看自己的记录。',()=>chapters[current].tab==='我的')
+    ];
+    if(key==='page:我的')return [step('.profile-card-edit','工牌也是编辑入口','点一下工牌，就能编辑头像、昵称和简介。',()=>Boolean(document.querySelector('dialog[open]')))];
+    return [
+      step('#next','亲手翻一页','点击下一页试试。手机上每次显示一页，可以慢慢翻看。',clicked,'#next'),
+      step('#bookmarks','用标签直接找内容','点上方的分类标签，跳到感兴趣的章节。',clicked,'#bookmarks button'),
+      step('#view-pull','向上拉，看看立体作品','点击或向上拉下方挂件，会切换到立体展示。',()=>!document.querySelector('#angle-scene').hidden)
+    ];
   }
-  function show(){
-    if(document.querySelector('.dear-opening')||dialog.open||document.querySelector('dialog[open]'))return;
-    returnFocus=document.activeElement;seen();render();dialog.showModal();dialog.querySelector('h2').focus();
+  function save(){try{localStorage.setItem(storeKey,JSON.stringify(progress));localStorage.setItem('dear-doll-guide-seen-v1','1');}catch{}}
+  function clearHighlight(){highlight?.classList.remove('play-guide-target');highlight=null;}
+  function stop(){enabled=false;state=null;context='';clearHighlight();panel.hidden=true;help.textContent='新手引导';help.setAttribute('aria-pressed','false');}
+  function begin(){if(document.querySelector('.dear-opening'))return;enabled=true;invite.hidden=true;context='';state=null;help.textContent='退出引导';help.setAttribute('aria-pressed','true');const k=contextNow();progress[k]=0;save();tick();}
+  function advance(){if(!context)return;progress[context]=(progress[context]||0)+1;save();state=null;clearHighlight();readyAt=performance.now()+250;}
+  help.addEventListener('click',()=>enabled?stop():begin());
+  invite.querySelector('[data-start]').addEventListener('click',begin);
+  invite.querySelector('[data-dismiss]').addEventListener('click',()=>{invite.hidden=true;save();});
+  panel.querySelector('[data-stop]').addEventListener('click',stop);
+  panel.querySelector('[data-skip]').addEventListener('click',()=>{advance();tick();});
+  let pointer=null;
+  document.addEventListener('pointerdown',e=>{if(enabled&&highlight?.contains(e.target))pointer={id:e.pointerId,x:e.clientX,y:e.clientY};},true);
+  document.addEventListener('pointerup',e=>{if(pointer?.id===e.pointerId&&state){state.dragged=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>10;pointer=null;}},true);
+  document.addEventListener('pointercancel',()=>{pointer=null;},true);
+  document.addEventListener('click',e=>{if(enabled&&state?.step.trigger&&e.target.closest(state.step.trigger))state.clicked=true;},true);
+  document.addEventListener('input',e=>{if(enabled&&state&&e.target.closest(state.step.trigger||state.step.target))state.input=true;},true);
+  function position(target){
+    const box=target.getBoundingClientRect(),gap=12,pad=12,w=Math.min(300,innerWidth-24);
+    panel.style.width=w+'px';const h=panel.getBoundingClientRect().height||170;
+    let x=Math.max(pad,Math.min(innerWidth-w-pad,box.left+box.width/2-w/2));
+    let y=box.bottom+gap;
+    if(y+h>innerHeight-pad)y=box.top-h-gap;
+    if(y<pad){y=box.top+box.height/2>innerHeight/2?pad:innerHeight-h-pad;}
+    panel.style.left=x+'px';panel.style.top=Math.max(pad,Math.min(innerHeight-h-pad,y))+'px';
   }
-  function close(){dialog.close();}
-  dialog.addEventListener('close',()=>{seen();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});});
-  dialog.querySelectorAll('[data-guide-close]').forEach(node=>node.addEventListener('click',close));
-  dialog.querySelector('[data-guide-prev]').addEventListener('click',()=>{if(index>0){index--;render();dialog.querySelector('h2').focus();}});
-  dialog.querySelector('[data-guide-next]').addEventListener('click',()=>{if(index===steps.length-1){seen();close();return;}index++;render();dialog.querySelector('h2').focus();});
-  help.addEventListener('click',show);
-  invite.querySelector('[data-guide-start]').addEventListener('click',show);
-  invite.querySelector('[data-guide-dismiss]').addEventListener('click',seen);
-  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function settle(){for(let i=0;i<30&&moving;i++)await pause(80);}
-  async function tryStep(step){
-    if(busy)return;busy=true;close();help.disabled=true;
-    try{
-      window.journalAtmosphere?.leaveAngle();await settle();
-      if(step.kind==='workbench'){enterWorkbench();return;}
-      if(step.kind==='rooms'){document.querySelector('[data-open-rooms]').click();return;}
-      if(step.kind==='profile'){window.personalJournal.openEditor();return;}
-      if(location.hash==='#workbench'){
-        history.replaceState(history.state,'',location.href.split('#')[0]);showWorkbenchRoute();
-      }
-      if(step.kind==='cover'){
-        if(journal.classList.contains('open')){setOpen(false);await settle();}
-        document.querySelector('#openBook').focus({preventScroll:true});window.scrollTo(0,0);return;
-      }
-      if(!journal.classList.contains('open')){setOpen(true);await settle();}
-      if(step.kind==='exhibit'){document.querySelector('#view-pull').click();return;}
-      turnTo(chapters.findIndex(chapter=>chapter.tab===step.page),null,step.side);await settle();
-      (step.side==='right'?right:left).querySelector('h1,h2')?.focus({preventScroll:true});
-    }finally{busy=false;help.disabled=false;}
+  function tick(){
+    if(!enabled)return;
+    if(document.querySelector('.dear-opening')||document.hidden){panel.hidden=true;return;}
+    // Evaluate the previous page before switching context, so opening a modal counts.
+    if(state&&state.step.done(state))advance();
+    const next=contextNow();if(next!==context){context=next;state=null;clearHighlight();}
+    if(performance.now()<readyAt){panel.hidden=true;return;}
+    const list=flow(context),n=progress[context]||0;
+    if(n>=list.length){panel.hidden=true;clearHighlight();return;}
+    if(!state){state={step:list[n],clicked:false,input:false,dragged:false,before:stored('bear-journal-room-arrangements'),exhibits:stored('bear-journal-room-exhibits')};panel.querySelector('h2').textContent=state.step.title;panel.querySelector('p').textContent=state.step.copy;panel.querySelector('.play-guide-label').textContent='跟着做 · 当前页面';panel.querySelector('.play-guide-count').textContent=(n+1)+' / '+list.length;}
+    const target=find(state.step.target);
+    if(!target){panel.hidden=true;clearHighlight();return;}
+    if(highlight!==target){clearHighlight();highlight=target;highlight.classList.add('play-guide-target');}
+    const host=document.querySelector('dialog[open]')||document.body;if(panel.parentElement!==host)host.append(panel);
+    panel.hidden=false;position(target);lastTarget=target;
   }
-  function welcome(){
-    help.hidden=Boolean(document.querySelector('.dear-opening'));
-    let done=false;try{done=localStorage.getItem(key)==='1';}catch{}
-    if(!help.hidden&&!done&&!location.hash)invite.hidden=false;
-  }
-  document.addEventListener('dear-opening-finished',welcome);
-  welcome();
+  let timer=setInterval(tick,180);
+  window.addEventListener('pageshow',event=>{if(event.persisted)timer=setInterval(tick,180);});
+  window.addEventListener('pagehide',()=>{clearInterval(timer);clearHighlight();});
+  function welcome(){help.hidden=Boolean(document.querySelector('.dear-opening'));let done=false;try{done=localStorage.getItem('dear-doll-guide-seen-v1')==='1';}catch{}if(!help.hidden&&!done&&!location.hash)invite.hidden=false;}
+  document.addEventListener('dear-opening-finished',welcome);welcome();
 })();
