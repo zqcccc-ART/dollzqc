@@ -70,9 +70,9 @@
     window.removeEventListener('hashchange', finish);
     reduced.removeEventListener('change', finish);
     try { sessionStorage.setItem(key, 'seen'); } catch {}
-    if (!location.hash && !document.querySelector('#journal').classList.contains('open')) setOpen(true);
-    else if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus({preventScroll:true});
-    else if (!location.hash) document.querySelector('#bookmarks button[aria-current], #bookmarks button')?.focus({preventScroll:true});
+    if (previousFocus?.isConnected && previousFocus !== document.body) previousFocus.focus({preventScroll:true});
+    else if (!location.hash) document.querySelector('#openBook')?.focus({preventScroll:true});
+    document.dispatchEvent(new Event('dear-opening-finished'));
   }
   function unfold() {
     if (opened || ended) return;
@@ -80,8 +80,7 @@
     intro.classList.add('is-unfolding');
     later(() => {
       if (ended) return;
-      if (!document.querySelector('#journal').classList.contains('open')) setOpen(true);
-      // The real journal stays inert until the short transition has finished.
+      // Return to the closed cover so the badge interaction remains the first page.
       desk.inert = true;
       intro.classList.add('is-leaving');
       later(finish, 900);
