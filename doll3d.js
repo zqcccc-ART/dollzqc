@@ -957,9 +957,10 @@
   const statePhotoRequests = new Map();
   const previewTokens = new WeakMap();
 
-  function drawPackagingFilm() {
+  function drawPackagingFilm(cinch = 1) {
     const [back,front,mouth] = bag.querySelectorAll('canvas[aria-hidden]');
-    const outline = new Path2D('M132 12 Q158 23 185 12 C197 40 225 52 249 83 C271 117 282 166 286 218 L301 376 Q305 408 286 418 C222 428 104 428 37 419 Q17 416 20 389 L31 215 C34 152 46 109 75 80 Q117 47 132 12Z');
+    const neckLeft=94+38*cinch,neckRight=225-40*cinch;
+    const outline = new Path2D(`M${neckLeft} 12 Q158 ${14+9*cinch} ${neckRight} 12 C197 40 225 52 249 83 C271 117 282 166 286 218 L301 376 Q305 408 286 418 C222 428 104 428 37 419 Q17 416 20 389 L31 215 C34 152 46 109 75 80 Q117 47 ${neckLeft} 12Z`);
     function fill(ctx,path,stops,from,to) {
       const gradient=ctx.createLinearGradient(...from,...to);
       for(const [at,color] of stops)gradient.addColorStop(at,color);
@@ -970,11 +971,12 @@
     }
     // Render at double resolution so the seams remain fine on high density screens.
     function context(canvas,w,h) {
-      canvas.width=w*2;canvas.height=h*2;const ctx=canvas.getContext('2d');ctx.scale(2,2);return ctx;
+      if(canvas.width!==w*2 || canvas.height!==h*2){canvas.width=w*2;canvas.height=h*2;}
+      const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.scale(2,2);return ctx;
     }
     const rear=context(back,320,440);
     fill(rear,outline,[[0,'#baab9628'],[.08,'#fffdf45c'],[.25,'#fffcf21a'],[.7,'#f5edd60a'],[.94,'#fffefa54'],[1,'#a698842e']],[15,210],[305,210]);
-    line(rear,'M132 12 Q158 23 185 12 C197 40 225 52 249 83 C271 117 282 166 286 218 L301 376 Q305 408 286 418 C222 428 104 428 37 419 Q17 416 20 389 L31 215 C34 152 46 109 75 80 Q117 47 132 12Z',.8,'#958b7845');
+    rear.lineWidth=.8;rear.strokeStyle='#958b7845';rear.stroke(outline);
     const surface=context(front,320,440);surface.save();surface.clip(outline);
     fill(surface,outline,[[0,'#fffef470'],[.07,'#fffef236'],[.22,'#fffdf005'],[.68,'#fffef000'],[.91,'#fffef12c'],[1,'#fffef778']],[15,200],[304,216]);
     fill(surface,new Path2D('M37 135 Q52 104 70 88 Q46 204 45 294 Q37 343 32 391 Q25 256 37 135Z'),[[0,'#ffffff00'],[.45,'#fffefa70'],[1,'#ffffff00']],[24,220],[60,220]);
@@ -1004,6 +1006,7 @@
     }
   }
   drawPackagingFilm();
+  const cordEnds=document.createElement('i');cordEnds.className='drawstring-ends';cordEnds.setAttribute('aria-hidden','true');bagHandle.append(cordEnds);
 
   function renderSavedDoll(target,record) {
     const doll = dollForRecord(record);
@@ -1107,10 +1110,23 @@
     cabinetSticker.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
     packaging.hidden = false;
     workbench.classList.add('is-packaging');
-    packagingStatus.textContent = '正在装袋…';
+    packagingStatus.textContent = '正在装袋、拉紧束绳…';
     void packaging.offsetWidth;
     packaging.classList.add('is-packing');
     packing.orbit = renderSavedDoll(packagedDoll,record);
+    const session=packing,start=performance.now();
+    let last=0;
+    function tighten(now) {
+      if(packing!==session)return;
+      const duration=matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 3600;
+      const progress=Math.min(1,(now-start)/duration);
+      if(now-last>32 || progress===1){
+        const t=clamp((progress-.38)/.4,0,1);
+        drawPackagingFilm(t*t*(3-2*t));last=now;
+      }
+      if(progress<1)requestAnimationFrame(tighten);
+    }
+    drawPackagingFilm(0);requestAnimationFrame(tighten);
   }
 
   function closePackaging() {

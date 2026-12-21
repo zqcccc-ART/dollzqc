@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#f1ebdf">
   <title>doll的手账 · 玩偶收藏与手作</title>
   <link rel="preload" as="image" href="journal-cover-satin-v2.jpg" fetchpriority="high">
+  <link rel="preload" as="font" type="font/woff2" href="journal-chillzhuo.woff2" crossorigin>
   <link rel="stylesheet" href="journal.css?v=badge-return">
   <script defer src="journal.js?v=ribbon-cleanup1"></script>
   <script defer src="photo-mesh.js"></script>
-  <script defer src="doll3d.js?v=refined-parcel1"></script>
+  <script defer src="doll3d.js?v=cinch-parcel1"></script>
   <script defer src="workbench.js?v=fabrics1"></script>
   <script defer src="rooms.js?v=room-exhibit1"></script>
   <script defer src="personal.js?v=badge-editor2"></script>
@@ -18,7 +19,7 @@
   <link rel="stylesheet" href="cover-classic.css?v=classic1">
   <script defer src="cover-badge.js?v=badge-editor2"></script>
   <link rel="stylesheet" href="layout-refinement.css?v=satin-cover1">
-  <link rel="stylesheet" href="ui-polish.css?v=refined-parcel1">
+  <link rel="stylesheet" href="ui-polish.css?v=cinch-parcel1">
   <script defer src="ui-polish.js?v=ui-polish1"></script>
   <link rel="stylesheet" href="workshop-page.css?v=cover-charm4">
   <link rel="stylesheet" href="charm-controls.css?v=book-size2">
@@ -322,7 +323,7 @@
       <input type="file" id="room-scene-file" accept="image/*" hidden>
     </nav>
     <div class="room-scene-area"><div id="room-stage" class="room-stage" data-room="1" aria-label="小屋布置区">
-      <img src="journal-room-backgrounds.webp" alt="" class="room-background">
+      <img src="journal-room-backgrounds.webp" loading="lazy" decoding="async" alt="" class="room-background">
       <img loading="lazy" decoding="async" class="room-custom-background" id="room-preset-background" alt="" hidden>
       <img loading="lazy" decoding="async" id="room-custom-background" class="room-custom-background" alt="" hidden>
       <div id="room-objects" class="room-objects"></div>

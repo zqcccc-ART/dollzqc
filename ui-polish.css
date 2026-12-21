@@ -164,3 +164,22 @@ button.ui-primary:disabled { opacity: .5; box-shadow: none; }
 #packaging-handle span::after {left:65%;right:auto;top:105%;width:1px;height:39%;background:#aa9473;box-shadow:5px 2px 0 #bba886;border-radius:0;transform:rotate(-17deg)}
 .packaging-object::after {content:'';position:absolute;z-index:3;top:22%;right:19%;width:16px;height:24px;border:1px solid #b7a68a70;border-radius:2px;background:linear-gradient(105deg,#fbf5e7,#eae0ca);box-shadow:1px 2px 2px #68513b1a;rotate:13deg;pointer-events:none;opacity:.85;clip-path:polygon(20% 0,80% 0,100% 18%,100% 100%,0 100%,0 18%)}
 .studio-packaging.is-packing .packaging-object::after {animation:packaging-front var(--packaging-duration) ease-in-out both}
+/* Keep the workbench heading clear of the record and its volume control. */
+.doll-workbench > header {padding-top:26px;padding-left:calc(var(--record-size,80px) + 24px);min-height:142px;box-sizing:border-box}
+.packaging-ruffle {top:7%;height:16%;transform-origin:50% 76%}
+#packaging-handle {top:4%;height:24%}
+#packaging-handle span {left:43%;right:43%;top:61%;height:8%;border:0;border-radius:40%;transform:rotate(-4deg);background:repeating-linear-gradient(140deg,#dfd0ad 0 1px,#a79370 2px 3px);box-shadow:0 1px 1px #65503b44}
+#packaging-handle span::before,#packaging-handle span::after {top:auto;bottom:10%;width:25px;height:15px;inset-inline:auto;background:none;border:1.5px solid #aa9270;border-radius:55%;box-shadow:inset 0 .5px #fff3d5;transform-origin:100% 100%}
+#packaging-handle span::before {right:67%;transform:rotate(24deg)}
+#packaging-handle span::after {left:67%;transform:rotate(-24deg);transform-origin:0 100%}
+.drawstring-ends {position:absolute;top:66%;left:50%;height:28%;width:1px;pointer-events:none}
+.drawstring-ends::before,.drawstring-ends::after {content:'';position:absolute;top:0;width:1.5px;height:100%;background:#ad9571;box-shadow:.5px 0 #f6e9cb;transform-origin:top}
+.drawstring-ends::before {transform:rotate(18deg)}
+.drawstring-ends::after {transform:rotate(-22deg);height:86%}
+.is-packing .drawstring-ends {animation:cord-pull var(--packaging-duration) ease-in-out both}
+@keyframes cord-pull {0%,35%{opacity:0;scale:.4 1}42%{opacity:1;scale:1 1}62%{scale:2.7 .55;rotate:-4deg}76%{scale:1.6 .8;rotate:3deg}90%,100%{opacity:1;scale:1;rotate:0deg}}
+@keyframes packaging-tie {0%,37%{opacity:0;transform:scaleX(1.5)}44%{opacity:1;transform:scaleX(1.5)}63%{opacity:1;transform:scaleX(1.18) translateY(2px)}80%{transform:scaleX(.97)}100%{opacity:1;transform:none}}
+@keyframes packaging-mouth {0%,25%{opacity:0;transform:translateY(35%) scaleX(1.6)}39%{opacity:1;transform:translateY(5%) scaleX(1.6)}60%{opacity:1;transform:scaleX(1.25)}80%{transform:scaleX(.98)}100%{opacity:1;transform:none}}
+@media(max-width:650px){.doll-workbench > header{padding-top:118px;padding-left:0;min-height:0;padding-bottom:14px}}
+@media(prefers-reduced-motion:reduce){.is-packing .drawstring-ends{animation-duration:.01s}}
+.packaging-object::after {display:none}
