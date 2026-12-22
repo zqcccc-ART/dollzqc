@@ -65,11 +65,40 @@
     intro.classList.add('is-unfolding');
     later(() => {
       if (ended) return;
-      // Return to the closed cover so the badge interaction remains the first page.
       desk.inert = true;
+      intro.classList.add('is-returning');
+      const label=intro.querySelector('.opening-front > span');
+      label.textContent=document.querySelector('#cover-nameplate')?.textContent.trim() || '';
+      later(landOnCover, 1850);
+    }, 3200);
+  }
+  function corners(element) {
+    const markers=[[0,0],[100,0],[0,100]].map(([x,y])=>{
+      const marker=document.createElement('i');
+      Object.assign(marker.style,{position:'absolute',left:x+'%',top:y+'%',width:'0',height:'0',margin:'0',padding:'0',border:'0',transform:'none',pointerEvents:'none'});
+      element.append(marker);return marker;
+    });
+    const points=markers.map(marker=>{const r=marker.getBoundingClientRect();return {x:r.left,y:r.top};});
+    markers.forEach(marker=>marker.remove());return points;
+  }
+  async function landOnCover() {
+    if(ended)return;
+    const scene=intro.querySelector('.opening-scene');
+    const [s,sx,sy]=corners(intro.querySelector('.opening-front'));
+    const [t,tx,ty]=corners(document.querySelector('#journal .cover'));
+    const ux=sx.x-s.x,uy=sx.y-s.y,vx=sy.x-s.x,vy=sy.y-s.y;
+    const ax=tx.x-t.x,ay=tx.y-t.y,bx=ty.x-t.x,by=ty.y-t.y;
+    const det=ux*vy-uy*vx;
+    if(Math.abs(det)<1){finish();return;}
+    const a=(ax*vy-bx*uy)/det,b=(ay*vy-by*uy)/det,c=(bx*ux-ax*vx)/det,d=(by*ux-ay*vx)/det;
+    const e=t.x-a*s.x-c*s.y,f=t.y-b*s.x-d*s.y;
+    intro.classList.add('is-landing');
+    try{
+      await scene.animate([{transform:'matrix(1,0,0,1,0,0)'},{transform:`matrix(${[a,b,c,d,e,f].join(',')})`}],{duration:850,easing:'cubic-bezier(.22,.65,.3,1)',fill:'forwards'}).finished;
+      if(ended)return;
       intro.classList.add('is-leaving');
-      later(finish, 900);
-    }, 4100);
+      later(finish,550);
+    }catch{if(!ended)finish();}
   }
   function keys(event) {
     if (event.key === 'Escape') { event.preventDefault(); finish(); }
@@ -86,5 +115,5 @@
   skip.focus({preventScroll:true});
   later(unfold, 3800);
   // Always release the page even if a browser pauses an animation.
-  later(finish, 11000);
+  later(finish, 13500);
 })();

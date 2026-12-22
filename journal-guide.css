@@ -37,3 +37,5 @@
 .play-guide-tip footer{margin-top:10px}.play-guide-tip p{line-height:1.75}
 .play-guide-tip{background:linear-gradient(100deg,#d8dec52b,transparent 28%),repeating-linear-gradient(0deg,transparent 0 23px,#89916c14 23px 24px),#f0f2e3;box-shadow:0 1px 0 #b6b99d,3px 11px 20px #49382435,0 0 0 1px #b5b99c66}
 .play-guide-tip::after{background:linear-gradient(135deg,#cdd3b7 0 48%,#e5e9d3 51%)}
+.play-guide-tip{background:linear-gradient(100deg,#e1d2c01a,transparent 28%),repeating-linear-gradient(0deg,transparent 0 23px,#b8a57e12 23px 24px),#fff9ec;box-shadow:0 1px 0 #cbb998,3px 11px 20px #49382435,0 0 0 1px #c7b38c55}
+.play-guide-tip::after{background:linear-gradient(135deg,#dfcba6 0 48%,#f4e7ca 51%)}
