@@ -120,7 +120,7 @@
       const fresh=panel.dataset.docked!=='true';
       panel.dataset.docked='true';
       if(panel.nextElementSibling!==controls)controls.before(panel);
-      Object.assign(panel.style,{position:'relative',left:'',top:'',width:Math.min(300,innerWidth-48)+'px',margin:'12px auto 24px'});
+      Object.assign(panel.style,{position:'relative',left:'',top:'',width:Math.min(300,innerWidth-48)+'px',margin:'-12px auto 24px'});
       if(fresh)requestAnimationFrame(()=>controls.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}));
       return;
     }
@@ -142,6 +142,7 @@
     });
     candidates.sort((a,b)=>a.score-b.score);
     const best=candidates[0];
+    best.y=Math.max(pad,best.y-24);
     if(Math.abs((parseFloat(panel.style.left)||0)-best.x)>2)panel.style.left=best.x+'px';
     if(Math.abs((parseFloat(panel.style.top)||0)-best.y)>2)panel.style.top=best.y+'px';
   }
