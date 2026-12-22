@@ -114,15 +114,36 @@
   document.addEventListener('input',e=>{if(enabled&&state&&e.target.closest(state.step.trigger||state.step.target)){state.input=true;lastInput=performance.now();}},true);
   function position(target){
     if(pointer)return;
-    const box=target.getBoundingClientRect(),gap=18,pad=16,w=Math.min(300,innerWidth-32);
+    const docked=innerWidth<=650&&Boolean(target.closest('#controls'));
+    if(docked){
+      const controls=document.querySelector('#controls');
+      const fresh=panel.dataset.docked!=='true';
+      panel.dataset.docked='true';
+      if(panel.nextElementSibling!==controls)controls.before(panel);
+      Object.assign(panel.style,{position:'relative',left:'',top:'',width:Math.min(300,innerWidth-48)+'px',margin:'12px auto 24px'});
+      if(fresh)requestAnimationFrame(()=>controls.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'}));
+      return;
+    }
+    delete panel.dataset.docked;panel.style.position='fixed';panel.style.margin='0';
+    const box=target.getBoundingClientRect(),gap=32,pad=18,w=Math.min(innerWidth>650?340:300,innerWidth-36);
     panel.style.width=w+'px';const h=panel.getBoundingClientRect().height||170;
-    let x=Math.max(pad,Math.min(innerWidth-w-pad,box.left+box.width/2-w/2));
-    let y=box.bottom+gap;
-    if(y+h>innerHeight-pad)y=box.top-h-gap;
-    if(y<pad){y=box.top+box.height/2>innerHeight/2?pad:innerHeight-h-pad;}
-    const top=Math.max(pad,Math.min(innerHeight-h-pad,y));
-    if(Math.abs((parseFloat(panel.style.left)||0)-x)>2)panel.style.left=x+'px';
-    if(Math.abs((parseFloat(panel.style.top)||0)-top)>2)panel.style.top=top+'px';
+    const paper=journal.getBoundingClientRect();
+    const outsideBook=bookOpen()&&!journal.contains(target)&&!document.querySelector('dialog[open]')&&document.querySelector('#angle-scene').hidden;
+    const overlap=(x,y,r,space=0)=>Math.max(0,Math.min(x+w,r.right+space)-Math.max(x,r.left-space))*Math.max(0,Math.min(y+h,r.bottom+space)-Math.max(y,r.top-space));
+    const candidates=[
+      [box.left+box.width/2-w/2,box.bottom+gap],
+      [box.right+gap,box.top+box.height/2-h/2],
+      [box.left-w-gap,box.top+box.height/2-h/2],
+      [box.left+box.width/2-w/2,box.top-h-gap]
+    ].map(([x,y],order)=>{
+      const px=Math.max(pad,Math.min(innerWidth-w-pad,x)),py=Math.max(pad,Math.min(innerHeight-h-pad,y));
+      const score=overlap(px,py,box,14)*15+(outsideBook?overlap(px,py,paper,22)*3:0)+Math.hypot(px-x,py-y)*2+order*30;
+      return {x:px,y:py,score};
+    });
+    candidates.sort((a,b)=>a.score-b.score);
+    const best=candidates[0];
+    if(Math.abs((parseFloat(panel.style.left)||0)-best.x)>2)panel.style.left=best.x+'px';
+    if(Math.abs((parseFloat(panel.style.top)||0)-best.y)>2)panel.style.top=best.y+'px';
   }
   function tick(){
     if(!enabled)return;
@@ -137,7 +158,7 @@
     const target=find(state.step.target);
     if(!target){if(!missingSince)missingSince=performance.now();if(performance.now()-missingSince>600)panel.hidden=true;clearHighlight();return;}missingSince=0;
     if(highlight!==target){clearHighlight();highlight=target;highlight.classList.add('play-guide-target');const r=target.getBoundingClientRect();if(!pointer&&(r.bottom>innerHeight-24||r.top<24))target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}
-    const fabric=document.querySelector('#fabric-palette');const host=document.querySelector('dialog[open]')||(fabric&&!fabric.hidden&&typeof fabric.showPopover==='function'?fabric:null)||document.body;if(panel.parentElement!==host)host.append(panel);
+    const fabric=document.querySelector('#fabric-palette');const host=document.querySelector('dialog[open]')||(fabric&&!fabric.hidden&&typeof fabric.showPopover==='function'?fabric:null)||document.body;if(panel.parentElement!==host&&!(panel.dataset.docked==='true'&&innerWidth<=650&&target.closest('#controls')))host.append(panel);
     panel.hidden=false;position(target);lastTarget=target;
   }
   let timer=setInterval(tick,180);
