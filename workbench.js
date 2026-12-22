@@ -530,10 +530,40 @@
   });
 
   const fabricButton = document.querySelector('[data-tool="fabric"]');
+  const floatingFabric = typeof palette.showPopover === 'function';
+  if (floatingFabric) palette.setAttribute('popover','auto');
+  function positionFabric() {
+    if (palette.hidden) return;
+    const view = window.visualViewport;
+    const width = view?.width || innerWidth, height = view?.height || innerHeight;
+    const ox=view?.offsetLeft || 0, oy=view?.offsetTop || 0;
+    const box=fabricButton.getBoundingClientRect(), w=Math.min(340,width-32);
+    palette.style.width=w+'px';
+    palette.style.maxHeight=Math.min(480,height-32)+'px';
+    const h=Math.min(palette.scrollHeight,480,height-32);
+    const below=height-(box.bottom-oy)-16;
+    const top=below>=Math.min(300,h) ? box.bottom+10 : box.top-oy>=h+16 ? box.top-h-10 : oy+(height-h)/2;
+    palette.style.left=Math.max(ox+16,Math.min(ox+width-w-16,box.left))+'px';
+    palette.style.top=Math.max(oy+16,Math.min(oy+height-h-16,top))+'px';
+  }
   function showFabric(show) {
-    palette.hidden = !show;
+    if (show) {
+      palette.hidden=false;
+      if(floatingFabric && !palette.matches(':popover-open')) palette.showPopover();
+      positionFabric();
+    } else {
+      if(floatingFabric && palette.matches(':popover-open')) palette.hidePopover();
+      palette.hidden=true;
+    }
     fabricButton.setAttribute('aria-expanded',String(show));
   }
+  palette.addEventListener('toggle',event=>{
+    if(event.newState==='closed'){palette.hidden=true;fabricButton.setAttribute('aria-expanded','false');}
+  });
+  window.addEventListener('resize',positionFabric);
+  window.addEventListener('scroll',positionFabric,{passive:true,capture:true});
+  window.visualViewport?.addEventListener('resize',positionFabric);
+  window.visualViewport?.addEventListener('scroll',positionFabric);
   function fabricGroup(title, options, selected, apply, colorSwatches = false) {
     const group = document.createElement('fieldset');
     const legend = document.createElement('legend');

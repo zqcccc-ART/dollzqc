@@ -188,3 +188,9 @@ button.ui-primary:disabled { opacity: .5; box-shadow: none; }
 .open .leaf > .outing-doodle {flex:1 1 0;min-height:0;height:auto;max-height:300px;width:min(96%,440px);margin:12px auto 0;padding:0}
 .open .leaf > .outing-doodle img {min-height:0;height:100%;max-height:100%;object-fit:contain}
 @media(max-width:650px){.open .leaf > .outing-doodle{width:100%;max-height:205px;margin-top:8px}}
+.fabric-station .fabric-palette{position:fixed;inset:auto;margin:0;z-index:200;box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-height:min(480px,calc(100svh - 32px));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;display:block;padding:14px;border:1px solid #c4ad87;border-radius:4px 8px 5px 3px;background:#fbf2df;box-shadow:2px 9px 25px #503d2930;font-family:var(--journal-hand)}
+.fabric-station .fabric-palette[hidden]{display:none}
+.fabric-station .fabric-palette fieldset{margin:0 0 12px;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.fabric-station .fabric-palette legend{font-size:15px}.fabric-station .fabric-palette fieldset button{margin:0;min-width:0;min-height:36px;padding:7px 5px 7px 10px;font-size:14px;overflow-wrap:anywhere}
+.fabric-station .fabric-palette button.confirm-fabric{position:sticky;bottom:0;display:block;width:100%;margin:0;padding:10px;background:#e6e9d4;min-height:40px;box-shadow:0 -5px 8px #fbf2dfe8;z-index:1}
+@media(max-width:370px){.fabric-station .fabric-palette fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}}

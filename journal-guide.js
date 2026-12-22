@@ -6,9 +6,9 @@
   const invite=document.createElement('aside');invite.className='journal-guide-invite';invite.hidden=true;
   invite.innerHTML='<span>第一次来？跟着提示亲手玩一遍。</span><button type="button" data-start>带我试试</button><button type="button" data-dismiss aria-label="关闭新手提示">×</button>';
   const panel=document.createElement('section');panel.className='play-guide-tip';panel.hidden=true;panel.setAttribute('aria-label','当前操作提示');
-  panel.innerHTML='<header><span class="play-guide-label"></span><button type="button" data-stop aria-label="退出新手引导">×</button></header><div aria-live="polite"><h2></h2><p></p></div><footer><span class="play-guide-count"></span><button type="button" data-skip>跳过此操作</button></footer>';
+  panel.innerHTML='<header><span class="play-guide-label"></span><button type="button" data-stop aria-label="退出新手引导">×</button></header><div aria-live="polite"><h2></h2><p></p></div><footer><span class="play-guide-count"></span><button type="button" data-skip>这张先放一边</button></footer>';
   document.body.append(help,invite,panel);
-  let enabled=false,context='',state=null,highlight=null,lastTarget=null,readyAt=0;
+  let enabled=false,context='',state=null,highlight=null,lastTarget=null,readyAt=0,lastInput=0,missingSince=0;
   const visible=node=>Boolean(node?.isConnected&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');
   const find=selector=>[...document.querySelectorAll(selector)].find(visible);
   const opened=selector=>Boolean(document.querySelector(selector)?.open);
@@ -35,10 +35,10 @@
       step('.cover-hanging-badge','点一下露出的工牌','工牌可以拖到旁边，也可以拖回夹层。现在点击工牌，打开个人资料编辑。',()=>Boolean(document.querySelector('dialog[open]'))),
       step('#openBook','翻开你的小世界','点击封面打开手账，接着会出现翻页和分类的操作提示。',bookOpen)
     ];
-    if(key==='workbench')return [step('[data-tool="pencil"]','从画笔开始','点击画笔，写下衣服想法或画一张草图。已有娃娃档案可以直接选用。',()=>opened('#garment-design'))];
+    if(key==='workbench')return [step('[data-tool="pencil"]','先画一件小衣服','拿起画笔，写下想做的衣服，或随手画个轮廓。先从一件小背心开始也很好。',()=>opened('#garment-design'))];
     if(key==='fabric')return [
-      step('#fabric-palette fieldset:first-of-type','挑一种材质','点一下棉麻、针织或其他材质，观察布料选择的变化。',clicked,'#fabric-palette fieldset:first-of-type button'),
-      step('#fabric-palette fieldset:nth-of-type(2)','选一个喜欢的颜色','点击色块选颜色。选好后点“收起布料”，再把布料拖到裁片上。',clicked,'#fabric-palette fieldset:nth-of-type(2) button'),
+      step('#fabric-palette fieldset:first-of-type','先挑一块布','棉麻、针织，还是软软的绒布？点一下喜欢的材质。',clicked,'#fabric-palette fieldset:first-of-type button'),
+      step('#fabric-palette fieldset:nth-of-type(2)','再添一点颜色','点击色块选颜色。选好后点“收起布料”，再把布料拖到裁片上。',clicked,'#fabric-palette fieldset:nth-of-type(2) button'),
       step('.confirm-fabric','把布料收起来','点这里收起面料卡，回到裁片旁继续操作。',()=>document.querySelector('#fabric-palette').hidden)
     ];
     if(key.startsWith('sew:')){
@@ -60,7 +60,7 @@
       step('#garment-form [type="submit"]','生成这件衣服的裁片','点击生成。只有表单填写正确、设计窗口关闭后，才算完成这一步。',()=>!opened('#garment-design'))
     ];
     if(key==='dialog:doll-rooms')return [
-      step('#room-objects .room-object','亲手挪动一件家具','按住家具拖到新的位置再松开，试试看你喜欢怎样的布置。',s=>s.dragged&&stored('bear-journal-room-arrangements')!==s.before),
+      step('#room-objects .room-object','把小床挪到喜欢的位置','按住这件家具，慢慢拖到新位置。窗边，还是靠墙？你来决定。',s=>s.dragged&&stored('bear-journal-room-arrangements')!==s.before),
       step('#room-size','调一调物件的大小','物件选中后，拖动这个滑杆，看看比例如何变化。',s=>s.input,'#room-size'),
       step('#room-exhibit-save','把自己的小屋加入展示','如果喜欢现在的布置，点这里保存到立体展示。也可以跳过，继续慢慢布置。',s=>stored('bear-journal-room-exhibits')!==s.exhibits)
     ];
@@ -100,7 +100,7 @@
   function clearHighlight(){highlight?.classList.remove('play-guide-target');highlight=null;}
   function stop(){enabled=false;state=null;context='';clearHighlight();panel.hidden=true;help.textContent='新手引导';help.setAttribute('aria-pressed','false');}
   function begin(){if(document.querySelector('.dear-opening'))return;enabled=true;invite.hidden=true;context='';state=null;help.textContent='退出引导';help.setAttribute('aria-pressed','true');const k=contextNow();progress[k]=0;save();tick();}
-  function advance(){if(!context)return;progress[context]=(progress[context]||0)+1;save();state=null;clearHighlight();readyAt=performance.now()+250;}
+  function advance(){if(!context)return;progress[context]=(progress[context]||0)+1;save();state=null;clearHighlight();panel.classList.add('is-complete');panel.querySelector('.play-guide-label').textContent='这一步，收好啦 ✓';readyAt=performance.now()+380;}
   help.addEventListener('click',()=>enabled?stop():begin());
   invite.querySelector('[data-start]').addEventListener('click',begin);
   invite.querySelector('[data-dismiss]').addEventListener('click',()=>{invite.hidden=true;save();});
@@ -111,30 +111,33 @@
   document.addEventListener('pointerup',e=>{if(pointer?.id===e.pointerId&&state){state.dragged=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>10;pointer=null;}},true);
   document.addEventListener('pointercancel',()=>{pointer=null;},true);
   document.addEventListener('click',e=>{if(enabled&&state?.step.trigger&&e.target.closest(state.step.trigger))state.clicked=true;},true);
-  document.addEventListener('input',e=>{if(enabled&&state&&e.target.closest(state.step.trigger||state.step.target))state.input=true;},true);
+  document.addEventListener('input',e=>{if(enabled&&state&&e.target.closest(state.step.trigger||state.step.target)){state.input=true;lastInput=performance.now();}},true);
   function position(target){
-    const box=target.getBoundingClientRect(),gap=12,pad=12,w=Math.min(300,innerWidth-24);
+    if(pointer)return;
+    const box=target.getBoundingClientRect(),gap=18,pad=16,w=Math.min(300,innerWidth-32);
     panel.style.width=w+'px';const h=panel.getBoundingClientRect().height||170;
     let x=Math.max(pad,Math.min(innerWidth-w-pad,box.left+box.width/2-w/2));
     let y=box.bottom+gap;
     if(y+h>innerHeight-pad)y=box.top-h-gap;
     if(y<pad){y=box.top+box.height/2>innerHeight/2?pad:innerHeight-h-pad;}
-    panel.style.left=x+'px';panel.style.top=Math.max(pad,Math.min(innerHeight-h-pad,y))+'px';
+    const top=Math.max(pad,Math.min(innerHeight-h-pad,y));
+    if(Math.abs((parseFloat(panel.style.left)||0)-x)>2)panel.style.left=x+'px';
+    if(Math.abs((parseFloat(panel.style.top)||0)-top)>2)panel.style.top=top+'px';
   }
   function tick(){
     if(!enabled)return;
     if(document.querySelector('.dear-opening')||document.hidden){panel.hidden=true;return;}
     // Evaluate the previous page before switching context, so opening a modal counts.
-    if(state&&state.step.done(state))advance();
+    if(state&&!pointer&&(!state.input||performance.now()-lastInput>700)&&state.step.done(state))advance();
     const next=contextNow();if(next!==context){context=next;state=null;clearHighlight();}
-    if(performance.now()<readyAt){panel.hidden=true;return;}
+    if(performance.now()<readyAt)return;
     const list=flow(context),n=progress[context]||0;
     if(n>=list.length){panel.hidden=true;clearHighlight();return;}
-    if(!state){state={step:list[n],clicked:false,input:false,dragged:false,before:stored('bear-journal-room-arrangements'),exhibits:stored('bear-journal-room-exhibits')};panel.querySelector('h2').textContent=state.step.title;panel.querySelector('p').textContent=state.step.copy;panel.querySelector('.play-guide-label').textContent='跟着做 · 当前页面';panel.querySelector('.play-guide-count').textContent=(n+1)+' / '+list.length;}
+    if(!state){state={step:list[n],clicked:false,input:false,dragged:false,before:stored('bear-journal-room-arrangements'),exhibits:stored('bear-journal-room-exhibits')};panel.querySelector('h2').textContent=state.step.title;panel.querySelector('p').textContent=state.step.copy;panel.classList.remove('is-complete');panel.classList.remove('is-fresh');void panel.offsetWidth;panel.classList.add('is-fresh');panel.querySelector('.play-guide-label').textContent=context.includes('sew:')||context==='workbench'||context==='fabric'?'工坊旁的小纸条':context.includes('rooms')?'小屋布置笔记':context==='cover'?'夹在封面的一句话':context==='exhibit'?'换个角度看看':'写在页边的小提醒';panel.querySelector('.play-guide-count').textContent='小记 '+(n+1)+' / '+list.length;}
     const target=find(state.step.target);
-    if(!target){panel.hidden=true;clearHighlight();return;}
-    if(highlight!==target){clearHighlight();highlight=target;highlight.classList.add('play-guide-target');}
-    const host=document.querySelector('dialog[open]')||document.body;if(panel.parentElement!==host)host.append(panel);
+    if(!target){if(!missingSince)missingSince=performance.now();if(performance.now()-missingSince>600)panel.hidden=true;clearHighlight();return;}missingSince=0;
+    if(highlight!==target){clearHighlight();highlight=target;highlight.classList.add('play-guide-target');const r=target.getBoundingClientRect();if(!pointer&&(r.bottom>innerHeight-24||r.top<24))target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});}
+    const fabric=document.querySelector('#fabric-palette');const host=document.querySelector('dialog[open]')||(fabric&&!fabric.hidden&&typeof fabric.showPopover==='function'?fabric:null)||document.body;if(panel.parentElement!==host)host.append(panel);
     panel.hidden=false;position(target);lastTarget=target;
   }
   let timer=setInterval(tick,180);
