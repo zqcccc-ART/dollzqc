@@ -1,4 +1,4 @@
-:root{--photo:url('journal-cover-window-v2.jpg')}
+:root{--photo:url('journal-cover-window-v3.jpg')}
 .cover-photo{filter:none}
 .cover-window-portrait{position:absolute;z-index:1;left:10.7%;top:16.6%;width:57.4%;height:50.7%;display:block;overflow:hidden;border-radius:5px;background:#f8edda;pointer-events:none;box-shadow:inset 1px 2px 4px #59412c38}
 .cover-window-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%;padding:0;margin:0;border:0;opacity:1;filter:saturate(.94);border-radius:inherit}
@@ -34,3 +34,7 @@ body:has(.journal.open) .cover-style-switch,body:has(.workbench-mode) .cover-sty
 [data-cover-style=classic] .journal.open .leather-shell,[data-cover-style=classic] .journal.open .strap{background:linear-gradient(110deg,#fff4de0d,transparent 38% 80%,#170d0829),#453127}
 [data-cover-style=classic] .cover-hanging-badge,[data-cover-style=classic] .pocket-badge{background:linear-gradient(145deg,#604633,#3d2d23);box-shadow:0 0 0 2px #39291e,0 0 12px 3px #ffe9a32e,2px 5px 7px #38261d55}
 @media(max-width:650px){.cover-style-switch{top:23px;right:12px}.cover-style-switch button{padding:6px 7px;font-size:12px}.opening-front>span:not(.cover-window-portrait){font-size:15px}[data-cover-style=classic] .opening-front>span:not(.cover-window-portrait){font-size:11px}}
+/* Bleed the cover photograph into its rounded leather boundary. */
+[data-cover-style=window] .cover-photo,[data-cover-style=window] .opening-front>img{transform:scale(1.018);transform-origin:center}
+[data-cover-style=window] .opening-front{overflow:hidden}
+[data-cover-style=window] .cover-face,[data-cover-style=window] .opening-front{background:#6b4b35}

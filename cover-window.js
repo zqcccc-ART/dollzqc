@@ -1,6 +1,6 @@
 (() => {
   const avatar=document.querySelector('.pocket-badge .pocket-avatar');
-  const assets={window:'journal-cover-window-v2.jpg',classic:'journal-cover-satin-v2.jpg'};
+  const assets={window:'journal-cover-window-v3.jpg',classic:'journal-cover-satin-v2.jpg'};
   let style='window';try{if(localStorage.getItem('dear-doll-cover-style')==='classic')style='classic';}catch{}
   const switcher=document.createElement('nav');switcher.className='cover-style-switch';switcher.setAttribute('aria-label','手账外观');
   switcher.innerHTML='<button type="button" data-cover-style="window">展示窗款</button><button type="button" data-cover-style="classic">复古拼贴</button>';

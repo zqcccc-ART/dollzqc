@@ -27,7 +27,7 @@
         <div class="opening-paper opening-paper-3"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
         <div class="opening-paper opening-paper-2"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
         <div class="opening-paper opening-paper-1"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
-        <div class="opening-front"><img src="${window.journalCoverPortrait?.coverSource() || 'journal-cover-window-v2.jpg'}" alt="" decoding="async"><span>Dear Doll</span></div>
+        <div class="opening-front"><img src="${window.journalCoverPortrait?.coverSource() || 'journal-cover-window-v3.jpg'}" alt="" decoding="async"><span>Dear Doll</span></div>
         <div class="opening-charm"><img src="journal-button-charm-small.png" alt="" decoding="async"></div>
       </div>
       <span class="opening-note opening-note-one">收好每一次相遇<i></i></span>

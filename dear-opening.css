@@ -117,3 +117,13 @@
 .opening-book{will-change:transform}
 .opening-brand{text-shadow:0 1px 7px #3c271534,0 5px 18px #51361b1c}
 @keyframes opening-word{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+/* Let the title introduce the object without covering the photo window. */
+.opening-brand{left:12%;top:43%;translate:0 -50%;text-align:left;color:#654c36;text-shadow:0 1px 0 #fff8e85c;}
+.opening-brand h1{font-size:clamp(58px,6.8vw,86px);letter-spacing:-.045em}
+.opening-brand-overline{color:#9b8264;font-size:9px;letter-spacing:.18em}
+.opening-brand p{color:#8a7153;font-size:13px;letter-spacing:.17em}
+.opening-brand::after{margin-left:0;background:#ad937066;width:52px}
+.opening-book,.opening-shadow{left:64%}
+.opening-note-one{left:16%;top:65%}.opening-note-two{left:auto;right:6%;top:27%}
+@media(max-width:900px){.opening-brand{left:50%;top:17%;translate:-50% -50%;text-align:center}.opening-brand h1{font-size:58px}.opening-brand-overline{font-size:7px;letter-spacing:.16em;margin-bottom:12px}.opening-brand p{font-size:11px;margin-top:14px}.opening-brand::after{margin:14px auto 0}.opening-book{left:50%;top:52%}.opening-shadow{left:50%;top:79%}.opening-note-one{left:8%;top:76%}.opening-note-two{right:6%;top:32%;font-size:12px}}
+@media(max-height:520px) and (min-width:651px){.opening-brand{left:9%;top:45%;translate:0 -50%;text-align:left}.opening-brand h1{font-size:50px}.opening-brand::after{margin-left:0}.opening-book{left:67%;top:49%;width:150px}.opening-shadow{left:67%}.opening-note{display:none}}
