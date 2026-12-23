@@ -33,7 +33,7 @@
       <span class="opening-note opening-note-one">收好每一次相遇<i></i></span>
       <span class="opening-note opening-note-two">打开你的小世界<i></i></span>
     </div>
-    <div class="opening-brand"><span class="opening-brand-overline">A JOURNAL OF LITTLE THINGS</span><h1><span>Dear</span> <em>Doll</em></h1><p>收藏日常 · 亲手创造</p></div>
+    <div class="opening-brand"><span class="opening-brand-overline">A JOURNAL OF LITTLE THINGS</span><h1><button class="opening-rewrite" type="button" aria-label="重新书写 Dear Doll" title="点击重新书写"><img class="opening-handwriting" src="journal-title-handwriting.svg" alt="Dear Doll" width="440" height="150"></button></h1><p>收藏日常 · 亲手创造</p></div>
     <button type="button" class="opening-enter">翻开手账 <span>↗</span></button>
     <span class="opening-folio" aria-hidden="true">VOL. 01 — OUR LITTLE DAYS</span>`;
   document.body.append(intro);
@@ -42,6 +42,18 @@
   document.body.style.overflow = 'hidden';
   const skip = intro.querySelector('.opening-skip');
   const enter = intro.querySelector('.opening-enter');
+  const rewrite = intro.querySelector('.opening-rewrite');
+  let rewriteTimer = 0;
+  rewrite.addEventListener('click', () => {
+    if (opened || ended) return;
+    const image=rewrite.querySelector('img');
+    image.getAnimations().forEach(animation=>animation.cancel());
+    image.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:2800,easing:'linear',fill:'both'});
+    clearTimeout(autoOpen);
+    clearTimeout(rewriteTimer);
+    rewriteTimer=setTimeout(unfold,3900);
+    timers.add(rewriteTimer);
+  });
   let opened = false, ended = false;
   const timers = new Set();
   function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); }
@@ -106,7 +118,9 @@
     if (event.key === 'Escape') { event.preventDefault(); finish(); }
     if (event.key === 'Tab') {
       event.preventDefault();
-      (document.activeElement === skip ? enter : skip).focus({preventScroll:true});
+      const order = [skip,rewrite,enter];
+      const index=order.indexOf(document.activeElement);
+      order[(index+(event.shiftKey?-1:1)+order.length)%order.length].focus({preventScroll:true});
     }
   }
   skip.addEventListener('click', finish);
@@ -116,7 +130,8 @@
   reduced.addEventListener('change', finish);
   document.addEventListener('journal-motion-change',finish,{once:true});
   skip.focus({preventScroll:true});
-  later(unfold, 3800);
+  const autoOpen = setTimeout(unfold, 4600);
+  timers.add(autoOpen);
   // Always release the page even if a browser pauses an animation.
-  later(finish, 13500);
+  later(finish, 15500);
 })();
