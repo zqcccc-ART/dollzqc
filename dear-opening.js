@@ -4,7 +4,7 @@
   const key = 'dear-doll-opening-v2';
   let seen = false;
   try { seen = sessionStorage.getItem(key) === 'seen'; } catch {}
-  if (location.hash || reduced.matches || (seen && !force)) return;
+  if (location.hash || reduced.matches || document.documentElement.classList.contains('motion-lite') || (seen && !force)) return;
   const desk = document.querySelector('.desk');
   const previousInert = desk.inert;
   const previousOverflow = document.body.style.overflow;
@@ -114,6 +114,7 @@
   document.addEventListener('keydown', keys);
   window.addEventListener('hashchange', finish);
   reduced.addEventListener('change', finish);
+  document.addEventListener('journal-motion-change',finish,{once:true});
   skip.focus({preventScroll:true});
   later(unfold, 3800);
   // Always release the page even if a browser pauses an animation.

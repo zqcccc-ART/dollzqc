@@ -76,7 +76,7 @@
       setState('free');
       hint.textContent='点击工牌编辑资料 · 拖回书页边缘收好';
     };
-    if(reduced.matches){finish();return}
+    if((reduced.matches || document.documentElement.classList.contains('motion-lite'))){finish();return}
     flight=drop.animate(path(position),{duration:back?660:1150,direction:back?'reverse':'normal',easing:'linear'});
     flight.onfinish=finish;
   }
@@ -84,7 +84,7 @@
     if(moving||book.classList.contains('open')||state!=='hidden')return;
     clearTimeout(tiltTimer);
     sync();setState('revealing');pose();book.classList.add('badge-spilled');
-    timer=setTimeout(()=>slide(false),reduced.matches?0:680);
+    timer=setTimeout(()=>slide(false),(reduced.matches || document.documentElement.classList.contains('motion-lite'))?0:680);
   }
   function nearOpening(x,y){
     const a=opening();return Math.hypot(x-a.x,y-a.y)<Math.max(70,a.r.width*.35);

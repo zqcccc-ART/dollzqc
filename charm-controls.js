@@ -19,7 +19,7 @@
   const openSwing = { angle: 0, velocity: 0, x: null, time: 0 };
   function swing(state, x, time) {
     const elapsed = (time - state.time) / 1000;
-    if (state.x === null || elapsed > .12 || reducedMotion.matches) {
+    if (state.x === null || elapsed > .12 || reducedMotion.matches || document.documentElement.classList.contains('motion-lite')) {
       state.x = x;
       state.time = time;
       state.angle = state.velocity = 0;
@@ -73,6 +73,7 @@
   new MutationObserver(wake).observe(book,{attributes:true,attributeFilter:['class','style']});
   new MutationObserver(wake).observe(desk,{attributes:true,attributeFilter:['class']});
   document.addEventListener('dear-opening-finished',wake);
+  document.addEventListener('journal-motion-change',wake);
   document.fonts?.addEventListener('loadingdone',wake);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;coverSwing.x=openSwing.x=null;}else wake();});
   wake();

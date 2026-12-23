@@ -358,13 +358,18 @@
       id: crypto.randomUUID?.() || `garment-${Date.now()}-${Math.random()}`
     };
     await wardrobeReady;
-    wardrobes.set(record.id,record);
     const saved = albumDatabase ? await new Promise(resolve => {
       const transaction = albumDatabase.transaction('garments','readwrite');
       transaction.objectStore('garments').put(record);
       transaction.oncomplete = () => resolve(true);
       transaction.onabort = transaction.onerror = () => resolve(false);
     }).catch(() => false) : false;
+    wardrobes.set(record.id,record);
+    item.persisted = saved;
+    const savedNote = get('wardrobe-save-note') || document.createElement('p');
+    savedNote.id='wardrobe-save-note'; savedNote.className='wardrobe-save-note'; savedNote.setAttribute('role','status');
+    savedNote.textContent=saved ? `「${name}」已保存到这台设备的娃衣柜。点击“加入搭配”可以穿到娃娃身上。` : `「${name}」暂存在本次衣柜，刷新后会消失。请尝试在“手账收纳”下载备份，并确认下载成功后再离开。`;
+    get('wardrobe-items').before(savedNote);
     if (item.phase === 'fitting') window.dollStudio?.undress(item.doll.id,false,item.wearId);
     item.storedName = name;
     const message = saved ? `「${name}」已收进${item.doll.name}的娃衣柜。`
@@ -381,10 +386,26 @@
     panel.hidden = false;
     get('sewing-project-title').textContent = project.name;
     output.replaceChildren();
+    let journey = get('workbench-journey');
+    if (!journey) {
+      journey = document.createElement('ol');
+      journey.id = 'workbench-journey';
+      journey.className = 'workbench-journey';
+      journey.setAttribute('aria-label','娃衣制作进度');
+      output.before(journey);
+    }
+    const stageIndex = {ready:0,placed:1,laid:2,cut:3,sewn:4,fitting:4,stored:5}[project.phase] ?? 0;
+    journey.replaceChildren(...['设计','选布','裁剪','缝制','试穿','保存'].map((label,index) => {
+      const item = document.createElement('li');
+      item.textContent = label;
+      if (index < stageIndex || project.phase === 'stored') item.className = 'done';
+      if (index === stageIndex) item.setAttribute('aria-current','step');
+      return item;
+    }));
 
     if (project.phase === 'stored') {
       const label = document.createElement('p');
-      label.textContent = `「${project.storedName}」已收好。`;
+      label.textContent = project.persisted ? `「${project.storedName}」已保存到这台设备的娃衣柜。` : `「${project.storedName}」仅保存在本次衣柜，请先下载备份再离开。`;
       output.append(label);
       addAction('打开娃衣柜', () => openWardrobe(project.doll));
       addAction('返回工作台', returnToTable);
@@ -527,6 +548,7 @@
     dialog.close();
     setPhase('ready', `已为「${doll.name}」生成${project.name}基础纸样。`);
     get('sewing-project-title').focus({ preventScroll: true });
+    panel.scrollIntoView({block:'start',behavior:document.documentElement.classList.contains('motion-lite') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   });
 
   const fabricButton = document.querySelector('[data-tool="fabric"]');
