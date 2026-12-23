@@ -20,6 +20,11 @@
   function source(){return new URL(avatar?.querySelector('img')?.src || albumPhotos[0]?.url || 'journal-photo-bears.webp',document.baseURI).href;}
   function decorate(root){
     if(!root)return;
+    if(!root.querySelector('.cover-deboss-brand')){
+      const brand=document.createElement('i');
+      brand.className='cover-deboss-brand';brand.textContent='Dear Doll';
+      brand.setAttribute('aria-hidden','true');root.append(brand);
+    }
     const label=root.querySelector(':scope > span:not(.cover-window-portrait)');
     if(root.classList.contains('opening-front')&&label)label.textContent=document.querySelector('#cover-nameplate').textContent;
     let frame=root.querySelector('.cover-window-portrait');
