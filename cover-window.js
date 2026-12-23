@@ -6,6 +6,18 @@
   switcher.innerHTML='<button type="button" data-cover-style="window">展示窗款</button><button type="button" data-cover-style="classic">复古拼贴</button>';
   document.body.append(switcher);
   function coverSource(){return assets[style];}
+  function fitEngraving(node){
+    if(!node)return;
+    let ink=node.querySelector('.leather-engraving-ink');
+    if(!ink){const text=node.textContent;ink=document.createElement('b');ink.className='leather-engraving-ink';ink.textContent=text;node.replaceChildren(ink);}
+    ink.style.fontSize='';
+    if(style!=='window')return;
+    const available=Math.max(1,node.clientHeight-10);
+    let size=parseFloat(getComputedStyle(ink).fontSize);
+    for(let pass=0;pass<3&&ink.scrollHeight>available;pass++){
+      size=Math.max(3,size*available/ink.scrollHeight);ink.style.fontSize=size+'px';
+    }
+  }
   function applyStyle(next){
     style=next;document.documentElement.dataset.coverStyle=style;
     document.querySelector('#openBook > .cover-photo').src=coverSource();
@@ -15,6 +27,7 @@
     nameplate.title=style==='window'?'点击皮标编辑刻字':'点击编辑封面刻字';
     switcher.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.coverStyle===style)));
     try{localStorage.setItem('dear-doll-cover-style',style);}catch{}
+    fitEngraving(nameplate);
   }
   switcher.addEventListener('click',event=>{const button=event.target.closest('[data-cover-style]');if(button)applyStyle(button.dataset.coverStyle);});
   function source(){return new URL(avatar?.querySelector('img')?.src || albumPhotos[0]?.url || 'journal-photo-bears.webp',document.baseURI).href;}
@@ -40,9 +53,14 @@
     }
     const image=frame.querySelector('img'),next=source();
     if(image.src!==next)image.src=next;
+    fitEngraving(document.querySelector('#cover-nameplate'));
+    if(root.classList.contains('opening-front'))fitEngraving(label);
   }
   function update(){document.querySelectorAll('#openBook,.opening-front').forEach(decorate);}
   window.journalCoverPortrait={source,decorate,update,coverSource};
   if(avatar)new MutationObserver(update).observe(avatar,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+  document.addEventListener('journal-engraving-change',update);
+  window.addEventListener('resize',update);
+  document.fonts?.addEventListener('loadingdone',update);
   applyStyle(style);update();
 })();

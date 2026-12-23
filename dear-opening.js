@@ -33,7 +33,7 @@
       <span class="opening-note opening-note-one">收好每一次相遇<i></i></span>
       <span class="opening-note opening-note-two">打开你的小世界<i></i></span>
     </div>
-    <div class="opening-brand"><span class="opening-brand-overline">A JOURNAL OF LITTLE THINGS</span><h1><button class="opening-rewrite" type="button" aria-label="重新书写 Dear Doll" title="点击重新书写"><img class="opening-handwriting" src="journal-title-handwriting.svg?v=paper-ink2" alt="Dear Doll" width="440" height="150"></button></h1><p>收藏日常 · 亲手创造</p></div>
+    <div class="opening-brand"><span class="opening-brand-overline">A JOURNAL OF LITTLE THINGS</span><h1><button class="opening-rewrite" type="button" aria-label="重新书写 Dear Doll，并播放书写音效" title="点击重新书写，听笔尖落纸"><img class="opening-handwriting" src="journal-title-handwriting.svg?v=paper-ink2" alt="Dear Doll" width="440" height="150"></button></h1><p>收藏日常 · 亲手创造</p><small class="opening-write-hint">轻点标题，听笔尖落纸</small></div>
     <button type="button" class="opening-enter">翻开手账 <span>↗</span></button>
     <span class="opening-folio" aria-hidden="true">VOL. 01 — OUR LITTLE DAYS</span>`;
   document.body.append(intro);
@@ -43,9 +43,21 @@
   const skip = intro.querySelector('.opening-skip');
   const enter = intro.querySelector('.opening-enter');
   const rewrite = intro.querySelector('.opening-rewrite');
+  const pen=new Audio('journal-writing.wav');
+  pen.preload='none';pen.playbackRate=3/2.8;
+  function stopPen(){pen.pause();pen.currentTime=0;}
+  function playPen(){
+    if(opened||ended||document.hidden)return;
+    stopPen();pen.volume=Math.min(.9,(document.querySelector('#journal-music')?.volume||.3)*2);
+    pen.play().then(()=>{if(opened||ended||document.hidden)stopPen();else intro.classList.remove('sound-needs-touch');}).catch(error=>{
+      if(!ended&&error.name==='NotAllowedError')intro.classList.add('sound-needs-touch');
+    });
+  }
+  function pauseHidden(){if(document.hidden)stopPen();}
   let rewriteTimer = 0;
   rewrite.addEventListener('click', () => {
     if (opened || ended) return;
+    playPen();
     const image=rewrite.querySelector('img');
     image.getAnimations().forEach(animation=>animation.cancel());
     image.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:2800,easing:'linear',fill:'both'});
@@ -61,6 +73,7 @@
     if (ended) return;
     ended = true;
     for (const timer of timers) clearTimeout(timer);
+    stopPen();document.removeEventListener('visibilitychange',pauseHidden);
     desk.inert = previousInert;
     document.body.style.overflow = previousOverflow;
     intro.remove();
@@ -75,6 +88,7 @@
   function unfold() {
     if (opened || ended) return;
     opened = true;
+    stopPen();
     intro.classList.add('is-preparing');
     later(()=>{if(!ended)intro.classList.add('is-unfolding');},520);
     later(() => {
@@ -83,6 +97,7 @@
       intro.classList.add('is-returning');
       const label=intro.querySelector('.opening-front > span');
       label.textContent=document.querySelector('#cover-nameplate')?.textContent.trim() || '';
+      window.journalCoverPortrait?.update();
       later(landOnCover, 1850);
     }, 3720);
   }
@@ -130,6 +145,8 @@
   reduced.addEventListener('change', finish);
   document.addEventListener('journal-motion-change',finish,{once:true});
   skip.focus({preventScroll:true});
+  document.addEventListener('visibilitychange',pauseHidden);
+  later(playPen,450);
   const autoOpen = setTimeout(unfold, 4600);
   timers.add(autoOpen);
   // Always release the page even if a browser pauses an animation.

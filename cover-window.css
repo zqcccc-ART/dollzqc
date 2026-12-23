@@ -54,4 +54,8 @@ body:has(.journal.open) .cover-style-switch,body:has(.workbench-mode) .cover-sty
 .opening-front>.cover-deboss-brand{font-size:20px}
 [data-cover-style=classic] .cover-deboss-brand{display:none}
 @media(max-width:650px){.opening-front>.cover-deboss-brand{font-size:15px}}
+[data-cover-style=window] .cover-nameplate{width:14%;min-width:64px;padding:0;overflow:visible;writing-mode:horizontal-tb;display:grid;place-items:center;background:none}
+.leather-engraving-ink{font:inherit;display:block;max-width:100%;pointer-events:none}
+[data-cover-style=window] .leather-engraving-ink{writing-mode:vertical-rl;text-orientation:mixed;white-space:nowrap;line-height:1.25;overflow:hidden;text-overflow:clip;padding:0}
+[data-cover-style=window] .cover-nameplate:hover{background:none}
 

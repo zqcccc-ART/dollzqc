@@ -60,15 +60,23 @@
   }
 
   const nameplate = document.querySelector('#cover-nameplate');
-  const coverEditor = makeEditor('皮标刻字','<label>刻字内容<input name="coverName" maxlength="18" placeholder="写一句属于你的小记号"></label><div class="engraving-preview" aria-hidden="true"><span></span></div><p class="engraving-note">最多 18 个字。留空会恢复 Dear Doll。</p>','保存刻字');
+  const coverEditor = makeEditor('皮标刻字','<label>刻字内容<input name="coverName" maxlength="12" placeholder="写一个简短的名字"></label><div class="engraving-preview" aria-hidden="true"><span></span></div><p class="engraving-note">皮标适合 6 个汉字或 12 个英文字母，混排按长度计算。留空恢复 Dear Doll。</p>','保存刻字');
   const coverForm = coverEditor.querySelector('form');
   const coverName = coverForm.elements.namedItem('coverName');
   const coverStatus = coverForm.querySelector('[role="status"]');
   const engravingPreview=coverForm.querySelector('.engraving-preview');
-  function previewEngraving(){engravingPreview.querySelector('span').textContent=coverName.value.trim() || 'Dear Doll';}
+  function previewEngraving(){
+    const text=coverName.value.trim() || 'Dear Doll';
+    const units=[...coverName.value.trim()].reduce((n,c)=>n+(/[^\x00-\xff]/.test(c)?1:.5),0);
+    const tag=document.documentElement.dataset.coverStyle==='window';
+    coverName.setCustomValidity(tag&&units>6?'皮标放不下这么长的文字，请缩短到 6 个汉字或 12 个英文字母以内。':'');
+    engravingPreview.querySelector('span').textContent=text;
+    engravingPreview.querySelector('span').style.fontSize=Math.min(24,210/Math.max(1,[...text].reduce((n,c)=>n+(/[^\x00-\xff]/.test(c)?1:.55),0)))+'px';
+  }
   coverName.addEventListener('input',previewEngraving);
   function showCoverName() {
     nameplate.textContent = profile.coverName || 'Dear Doll';
+    document.dispatchEvent(new Event('journal-engraving-change'));
   }
   showCoverName();
   nameplate.addEventListener('click',() => {
@@ -77,6 +85,8 @@
     coverEditor.querySelector('h2').textContent=title;
     coverEditor.setAttribute('aria-label',title);
     engravingPreview.hidden=!tag;
+    coverName.maxLength=tag?12:18;
+    coverForm.querySelector('.engraving-note').textContent=tag?'皮标适合 6 个汉字或 12 个英文字母，混排按长度计算。留空恢复 Dear Doll。':'最多 18 个字。留空恢复 Dear Doll。';
     coverName.value = profile.coverName;
     previewEngraving();
     coverStatus.textContent = '';
@@ -84,6 +94,8 @@
   });
   coverForm.addEventListener('submit',event => {
     event.preventDefault();
+    previewEngraving();
+    if(!coverForm.reportValidity())return;
     const previous = profile.coverName;
     profile.coverName = coverName.value.trim();
     if (!save()) {

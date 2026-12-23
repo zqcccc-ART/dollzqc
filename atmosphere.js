@@ -183,7 +183,7 @@
     controls.inert = active;
     desk.classList.toggle('edge-view', active);
     handle.setAttribute('aria-expanded', String(active));
-    handle.textContent = active ? '↓ 下拉回到手账内页' : '↑ 上拉查看立体手账';
+    handle.textContent = active ? '↓ 下拉返回\n手账内页' : '↑ 上拉查看\n立体手账';
     if (active) {
       items = [...(window.journalRooms?.exhibits() || []), ...samples, ...houses];
       index = 0;

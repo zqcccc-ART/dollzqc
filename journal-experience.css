@@ -21,3 +21,6 @@ body:has(.journal-guide-invite:not([hidden])) .journal-tools-launch{visibility:h
 .record-volume:focus-visible,.desk-record:focus-visible{outline:2px solid #98744e;outline-offset:4px}
 .motion-lite .record-disc{animation:none!important}
 @media(prefers-reduced-motion:reduce){.desk-record,.record-volume{transition:none}}
+.record-volume::after{content:'';position:absolute;inset:-9px -3px;min-height:44px;background:transparent}
+.desk>.view-pull{width:220px;padding-left:144px;white-space:pre;line-height:1.8;font-size:15px}
+@media(max-width:650px){.desk>.view-pull{width:180px;padding-left:122px;font-size:14px}.desk>.view-pull::before{left:50%}}

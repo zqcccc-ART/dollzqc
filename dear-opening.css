@@ -161,4 +161,6 @@
 @media(prefers-reduced-motion:reduce){.opening-handwriting{animation:none}}
 .dear-opening{background:linear-gradient(#faf5e9ce,#faf5e9ce),url('journal-warm-paper.webp') center/600px}
 .opening-handwriting{opacity:.98}
+.opening-write-hint{display:none;font:13px/1.6 var(--journal-hand,KaiTi,serif);color:#967c61;margin-top:12px}
+.sound-needs-touch .opening-write-hint{display:block}
 
