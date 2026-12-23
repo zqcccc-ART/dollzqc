@@ -35,6 +35,7 @@
 
   function updateRecord(playing) {
     record.setAttribute('aria-pressed', String(playing));
+    record.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
     record.title = playing ? '暂停背景音乐' : '播放背景音乐';
   }
 
