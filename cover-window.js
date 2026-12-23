@@ -1,5 +1,19 @@
 (() => {
   const avatar=document.querySelector('.pocket-badge .pocket-avatar');
+  const assets={window:'journal-cover-window-v2.jpg',classic:'journal-cover-satin-v2.jpg'};
+  let style='window';try{if(localStorage.getItem('dear-doll-cover-style')==='classic')style='classic';}catch{}
+  const switcher=document.createElement('nav');switcher.className='cover-style-switch';switcher.setAttribute('aria-label','手账外观');
+  switcher.innerHTML='<button type="button" data-cover-style="window">展示窗款</button><button type="button" data-cover-style="classic">复古拼贴</button>';
+  document.body.append(switcher);
+  function coverSource(){return assets[style];}
+  function applyStyle(next){
+    style=next;document.documentElement.dataset.coverStyle=style;
+    document.querySelector('#openBook > .cover-photo').src=coverSource();
+    document.querySelectorAll('.opening-front > img').forEach(image=>{image.src=coverSource();});
+    switcher.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.coverStyle===style)));
+    try{localStorage.setItem('dear-doll-cover-style',style);}catch{}
+  }
+  switcher.addEventListener('click',event=>{const button=event.target.closest('[data-cover-style]');if(button)applyStyle(button.dataset.coverStyle);});
   function source(){return new URL(avatar?.querySelector('img')?.src || albumPhotos[0]?.url || 'journal-photo-bears.webp',document.baseURI).href;}
   function decorate(root){
     if(!root)return;
@@ -18,7 +32,7 @@
     if(image.src!==next)image.src=next;
   }
   function update(){document.querySelectorAll('#openBook,.opening-front').forEach(decorate);}
-  window.journalCoverPortrait={source,decorate,update};
+  window.journalCoverPortrait={source,decorate,update,coverSource};
   if(avatar)new MutationObserver(update).observe(avatar,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
-  update();
+  applyStyle(style);update();
 })();

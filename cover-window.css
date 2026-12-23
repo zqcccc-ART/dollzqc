@@ -10,3 +10,27 @@
 @media(max-width:650px){.opening-front>span:not(.cover-window-portrait){font-size:10px}}
 .cover-face{border:0;border-radius:5% / 4%;background:#654a34}
 .opening-front{border-radius:5% / 4%}
+:root{--cover-leather:#6b4b35}
+.cover-nameplate{font-size:clamp(22px,3.2vw,36px);font-weight:700;color:#3d291c;text-shadow:0 1px 0 #e4c9a68c,0 -1px 1px #291b1477}
+.opening-front>span:not(.cover-window-portrait){font-size:20px;font-weight:700;color:#3d291c}
+.cover-face::after{opacity:.76;background:linear-gradient(112deg,transparent 3%,#fff7dc30 13%,transparent 32%,transparent 69%,#fff2d514 87%,transparent);z-index:2}
+.cover-photo,.opening-front>img{filter:brightness(1.055) contrast(1.025)}
+.cover-window-portrait::before{content:'';position:absolute;z-index:2;inset:0;border:1px solid #fff7e785;border-bottom-color:#816c4c70;border-right-color:#a08c6a70;border-radius:inherit;box-shadow:inset 2px 2px 3px #fff8e552,inset -2px -2px 3px #4c372d35;pointer-events:none}
+.cover-window-portrait::after{z-index:1;background:linear-gradient(135deg,transparent 0 6%,#fffdf640 10%,#fffdf610 17%,transparent 24% 75%,#fffdf61c 84%,transparent 91%);box-shadow:inset 0 1px 4px #5b432c33}
+.journal.open .leather-grain{display:none}
+.journal.open .leather-shell,.journal.open .strap{background:linear-gradient(108deg,#fff0d51c,transparent 24% 72%,#2c180d22),repeating-linear-gradient(175deg,#ffffff04 0 .4px,transparent .4px 2px),#6b4b35;background-size:auto;border-color:#493021}
+.journal.open .leather-shell{border-radius:15px 15px 17px 17px;box-shadow:0 5px 0 #513522,0 9px 1px #382319,2px 19px 24px #3720154d,inset 1px 2px 3px #f0d9b92e}
+.journal.open .leather-shell::after{inset:10px;border-radius:10px;border-color:#d0ae8059}
+.cover-hanging-badge,.pocket-badge{background:linear-gradient(145deg,#856247,#5c3f2c);border-color:#ddc29a94;box-shadow:0 0 0 2px #59402b,0 0 12px 3px #ffe9a32e,2px 5px 7px #38261d55}
+.badge-lanyard path[fill='#443326']{fill:#73503a}.badge-lanyard path[fill='#30251d']{fill:#513723}
+.cover-style-switch{position:fixed;right:20px;top:22px;z-index:85;display:flex;gap:5px;padding:4px;border:1px solid #c8b59080;background:#f8f0ddde;border-radius:4px;box-shadow:0 2px 4px #62482b15}
+.cover-style-switch button{font:13px/1.4 var(--journal-hand,KaiTi,serif);color:#8c7354;border:0;background:none;padding:7px 10px;border-radius:2px}
+.cover-style-switch button[aria-pressed=true]{background:#d9dec8;color:#536143;box-shadow:0 1px 1px #86704d25}
+body:has(.journal.open) .cover-style-switch,body:has(.workbench-mode) .cover-style-switch,body:has(.dear-opening) .cover-style-switch{display:none}
+:root[data-cover-style=classic]{--photo:url('journal-cover-satin-v2.jpg');--cover-leather:#453127}
+[data-cover-style=classic] .cover-window-portrait{display:none}
+[data-cover-style=classic] .cover-nameplate{left:51.4%;top:83.3%;width:31%;height:6.3%;font-size:clamp(16px,2.3vw,28px);color:#493425;text-shadow:0 1px #fff6;font-weight:700}
+[data-cover-style=classic] .opening-front>span:not(.cover-window-portrait){left:35%;top:81%;width:33%;font-size:15px;color:#493425}
+[data-cover-style=classic] .journal.open .leather-shell,[data-cover-style=classic] .journal.open .strap{background:linear-gradient(110deg,#fff4de0d,transparent 38% 80%,#170d0829),#453127}
+[data-cover-style=classic] .cover-hanging-badge,[data-cover-style=classic] .pocket-badge{background:linear-gradient(145deg,#604633,#3d2d23);box-shadow:0 0 0 2px #39291e,0 0 12px 3px #ffe9a32e,2px 5px 7px #38261d55}
+@media(max-width:650px){.cover-style-switch{top:23px;right:12px}.cover-style-switch button{padding:6px 7px;font-size:12px}.opening-front>span:not(.cover-window-portrait){font-size:15px}[data-cover-style=classic] .opening-front>span:not(.cover-window-portrait){font-size:11px}}
