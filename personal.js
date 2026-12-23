@@ -65,7 +65,7 @@
   const coverName = coverForm.elements.namedItem('coverName');
   const coverStatus = coverForm.querySelector('[role="status"]');
   function showCoverName() {
-    nameplate.textContent = profile.coverName || '写上名字';
+    nameplate.textContent = profile.coverName || 'Dear Doll';
   }
   showCoverName();
   nameplate.addEventListener('click',() => {

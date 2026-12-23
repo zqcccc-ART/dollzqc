@@ -1,0 +1,12 @@
+:root{--photo:url('journal-cover-window-v2.jpg')}
+.cover-photo{filter:none}
+.cover-window-portrait{position:absolute;z-index:1;left:10.7%;top:16.6%;width:57.4%;height:50.7%;display:block;overflow:hidden;border-radius:5px;background:#f8edda;pointer-events:none;box-shadow:inset 1px 2px 4px #59412c38}
+.cover-window-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%;padding:0;margin:0;border:0;opacity:1;filter:saturate(.94);border-radius:inherit}
+.cover-window-portrait::after{content:'';position:absolute;inset:0;background:linear-gradient(125deg,transparent 6%,#fff9e72b 12%,transparent 19%,transparent 76%,#fff9e716 84%,transparent);box-shadow:inset 0 1px 3px #5b432c33;pointer-events:none}
+.cover-nameplate{left:40%;top:83%;width:48%;height:8%;border:0;color:#5e402c;background:none;text-shadow:0 1px 0 #d5bda070,0 -1px 1px #36271f66;font-weight:400;font-size:clamp(14px,2vw,24px)}
+.cover-nameplate:hover,.cover-nameplate:focus-visible{background:#fff3d51c}
+.opening-front>.cover-window-portrait{transform:translateZ(1px);backface-visibility:hidden}
+.opening-front>span:not(.cover-window-portrait){left:16%;top:79%;width:48%;font:14px/1.5 var(--journal-hand,KaiTi,serif);color:#5e402c;text-shadow:0 1px 0 #d5bda070,0 -1px 1px #36271f66}
+@media(max-width:650px){.opening-front>span:not(.cover-window-portrait){font-size:10px}}
+.cover-face{border:0;border-radius:5% / 4%;background:#654a34}
+.opening-front{border-radius:5% / 4%}
