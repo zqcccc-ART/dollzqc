@@ -127,3 +127,6 @@
 .opening-note-one{left:16%;top:65%}.opening-note-two{left:auto;right:6%;top:27%}
 @media(max-width:900px){.opening-brand{left:50%;top:17%;translate:-50% -50%;text-align:center}.opening-brand h1{font-size:58px}.opening-brand-overline{font-size:7px;letter-spacing:.16em;margin-bottom:12px}.opening-brand p{font-size:11px;margin-top:14px}.opening-brand::after{margin:14px auto 0}.opening-book{left:50%;top:52%}.opening-shadow{left:50%;top:79%}.opening-note-one{left:8%;top:76%}.opening-note-two{right:6%;top:32%;font-size:12px}}
 @media(max-height:520px) and (min-width:651px){.opening-brand{left:9%;top:45%;translate:0 -50%;text-align:left}.opening-brand h1{font-size:50px}.opening-brand::after{margin-left:0}.opening-book{left:67%;top:49%;width:150px}.opening-shadow{left:67%}.opening-note{display:none}}
+.is-preparing .opening-brand{opacity:0;transform:translateY(-6px);transition:opacity .42s ease,transform .42s ease}
+.is-preparing .opening-note,.is-preparing .opening-enter{animation:none;opacity:0;pointer-events:none;transition:opacity .3s ease}
+.opening-front>img,.opening-front>.cover-window-portrait,.opening-front>span{backface-visibility:hidden}

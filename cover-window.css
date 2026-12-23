@@ -36,5 +36,5 @@ body:has(.journal.open) .cover-style-switch,body:has(.workbench-mode) .cover-sty
 @media(max-width:650px){.cover-style-switch{top:23px;right:12px}.cover-style-switch button{padding:6px 7px;font-size:12px}.opening-front>span:not(.cover-window-portrait){font-size:15px}[data-cover-style=classic] .opening-front>span:not(.cover-window-portrait){font-size:11px}}
 /* Bleed the cover photograph into its rounded leather boundary. */
 [data-cover-style=window] .cover-photo,[data-cover-style=window] .opening-front>img{transform:scale(1.018);transform-origin:center}
-[data-cover-style=window] .opening-front{overflow:hidden}
+[data-cover-style=window] .opening-front{overflow:visible;transform-style:preserve-3d}
 [data-cover-style=window] .cover-face,[data-cover-style=window] .opening-front{background:#6b4b35}

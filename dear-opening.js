@@ -63,7 +63,8 @@
   function unfold() {
     if (opened || ended) return;
     opened = true;
-    intro.classList.add('is-unfolding');
+    intro.classList.add('is-preparing');
+    later(()=>{if(!ended)intro.classList.add('is-unfolding');},520);
     later(() => {
       if (ended) return;
       desk.inert = true;
@@ -71,7 +72,7 @@
       const label=intro.querySelector('.opening-front > span');
       label.textContent=document.querySelector('#cover-nameplate')?.textContent.trim() || '';
       later(landOnCover, 1850);
-    }, 3200);
+    }, 3720);
   }
   function corners(element) {
     const markers=[[0,0],[100,0],[0,100]].map(([x,y])=>{
