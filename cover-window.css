@@ -1,4 +1,4 @@
-:root{--photo:url('journal-cover-window-v3.jpg')}
+:root{--photo:url('journal-cover-tag-v4.jpg')}
 .cover-photo{filter:none}
 .cover-window-portrait{position:absolute;z-index:1;left:10.7%;top:16.6%;width:57.4%;height:50.7%;display:block;overflow:hidden;border-radius:5px;background:#f8edda;pointer-events:none;box-shadow:inset 1px 2px 4px #59412c38}
 .cover-window-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%;padding:0;margin:0;border:0;opacity:1;filter:saturate(.94);border-radius:inherit}
@@ -38,4 +38,16 @@ body:has(.journal.open) .cover-style-switch,body:has(.workbench-mode) .cover-sty
 [data-cover-style=window] .cover-photo,[data-cover-style=window] .opening-front>img{transform:scale(1.018);transform-origin:center}
 [data-cover-style=window] .opening-front{overflow:visible;transform-style:preserve-3d}
 [data-cover-style=window] .cover-face,[data-cover-style=window] .opening-front{background:#6b4b35}
+
+/* The existing name editor now belongs to the hanging leather tag. */
+[data-cover-style=window] .cover-nameplate,[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){left:76.2%;top:40.2%;width:7.6%;height:17.5%;transform:translate(-50%,-50%) rotate(3deg);writing-mode:vertical-rl;text-orientation:mixed;text-align:center;padding:5px 0;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--journal-hand,KaiTi,serif);font-style:normal;font-weight:700;color:#36251b;background:none;text-shadow:0 1px 0 #dcb78980,0 -1px 1px #21150f99;line-height:1.35;border-radius:3px}
+[data-cover-style=window] .cover-nameplate{font-size:clamp(12px,1.55vw,20px);z-index:4}
+[data-cover-style=window] .cover-nameplate:hover{background:#fff4d40c}
+[data-cover-style=window] .cover-nameplate:focus-visible{outline:1px dashed #d3b990;outline-offset:4px}
+[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){font-size:12px;backface-visibility:hidden}
+.engraving-preview{margin:8px auto 0;width:min(270px,100%);min-height:74px;padding:20px;border:1px solid #503621;border-radius:8px;background:linear-gradient(110deg,#ffffff0c,transparent 40%),url('journal-cover-tag-v4.jpg') 15% 90%/600% auto;box-shadow:inset 0 1px 2px #edc99e33,0 3px 4px #2c1c1833;display:grid;place-items:center;position:relative;overflow-wrap:anywhere}
+.engraving-preview::before{content:'';position:absolute;inset:6px;border:1px dashed #ba926480;border-radius:4px;pointer-events:none}
+.engraving-preview span{color:#36251b;font:700 24px/1.5 var(--journal-hand,KaiTi,serif);text-shadow:0 1px #dcb78980,0 -1px 1px #21150f99;max-width:100%}
+.engraving-preview[hidden]{display:none}.engraving-note{font-size:13px;color:#92785d;line-height:1.7}
+@media(max-width:650px){[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){font-size:9px}}
 

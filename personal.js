@@ -60,16 +60,25 @@
   }
 
   const nameplate = document.querySelector('#cover-nameplate');
-  const coverEditor = makeEditor('封面姓名','<label>名字<input name="coverName" maxlength="18" placeholder="写在手账封面上"></label>','保存名字');
+  const coverEditor = makeEditor('皮标刻字','<label>刻字内容<input name="coverName" maxlength="18" placeholder="写一句属于你的小记号"></label><div class="engraving-preview" aria-hidden="true"><span></span></div><p class="engraving-note">最多 18 个字。留空会恢复 Dear Doll。</p>','保存刻字');
   const coverForm = coverEditor.querySelector('form');
   const coverName = coverForm.elements.namedItem('coverName');
   const coverStatus = coverForm.querySelector('[role="status"]');
+  const engravingPreview=coverForm.querySelector('.engraving-preview');
+  function previewEngraving(){engravingPreview.querySelector('span').textContent=coverName.value.trim() || 'Dear Doll';}
+  coverName.addEventListener('input',previewEngraving);
   function showCoverName() {
     nameplate.textContent = profile.coverName || 'Dear Doll';
   }
   showCoverName();
   nameplate.addEventListener('click',() => {
+    const tag=document.documentElement.dataset.coverStyle==='window';
+    const title=tag?'皮标刻字':'封面刻字';
+    coverEditor.querySelector('h2').textContent=title;
+    coverEditor.setAttribute('aria-label',title);
+    engravingPreview.hidden=!tag;
     coverName.value = profile.coverName;
+    previewEngraving();
     coverStatus.textContent = '';
     coverEditor.showModal();
   });

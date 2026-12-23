@@ -76,7 +76,7 @@
         step('dialog[open] [name="bio"]','留一句关于自己的话','可以写下喜欢的娃娃或手作。头像也能在左侧自行更换。',s=>s.input,'dialog[open] [name="bio"]'),
         step('dialog[open] [type="submit"]','保存你的工牌资料','确认资料后点击保存；暂时不改也可以退出这个窗口。',()=>!modal.open)
       ];
-      if(modal?.querySelector('[name="coverName"]'))return [step('dialog[open] [name="coverName"]','给手账写上名字','输入封面上想显示的名字，再点击保存。',()=>!modal.open)];
+      if(modal?.querySelector('[name="coverName"]'))return [step('dialog[open] [name="coverName"]','写下你的刻字','输入想压印的文字，再点击保存。',()=>!modal.open)];
       return [step('dialog[open] form, dialog[open]','在这个窗口继续操作','按窗口提示填写或选择内容。可以随时关闭窗口，回到原来的页面继续体验。',()=>!modal?.open)];
     }
     if(key==='page:娃衣')return [
