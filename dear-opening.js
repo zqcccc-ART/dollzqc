@@ -23,7 +23,7 @@
       <div class="opening-book">
         <div class="opening-back"></div><div class="opening-spine"></div>
         <div class="opening-fore-edge"></div><div class="opening-bottom-edge"></div>
-        ${Array.from({length:9},(_,i)=>`<div class="opening-sheet" style="--sheet-depth:${-22+i*2.6}px"></div>`).join('')}
+        ${Array.from({length:5},(_,i)=>`<div class="opening-sheet" style="--sheet-depth:${-22+i*5.2}px"></div>`).join('')}
         <div class="opening-paper opening-paper-3"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
         <div class="opening-paper opening-paper-2"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>
         <div class="opening-paper opening-paper-1"><div class="opening-page-face"></div><div class="opening-page-back"></div></div>

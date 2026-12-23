@@ -114,3 +114,6 @@
 .is-returning .opening-shadow{opacity:0;transition:opacity .8s ease}
 .is-landing .opening-scene{transform-origin:0 0}.is-landing .opening-fore-edge,.is-landing .opening-bottom-edge,.is-landing .opening-spine{opacity:0;transition:opacity .7s}
 .dear-opening.is-leaving{transition-duration:.55s}
+.opening-book{will-change:transform}
+.opening-brand{text-shadow:0 1px 7px #3c271534,0 5px 18px #51361b1c}
+@keyframes opening-word{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}

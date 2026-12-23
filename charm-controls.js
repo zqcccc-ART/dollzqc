@@ -38,7 +38,10 @@
   reserve.className = 'charm-reserve';
   reserve.setAttribute('aria-hidden', 'true');
   handle.before(reserve);
+  let frame=0,awakeUntil=0;
   function followSpine(time) {
+    frame=0;
+    if(document.hidden||desk.classList.contains('workbench-mode')||document.querySelector('.dear-opening')){coverSwing.x=openSwing.x=null;return;}
     if (!book.classList.contains('open') && !desk.classList.contains('workbench-mode')) {
       const point = anchor.getBoundingClientRect();
       const direction = directionMarker.getBoundingClientRect();
@@ -58,9 +61,21 @@
         handle.style.setProperty('--hanging-angle', swing(openSwing, point.left + point.width / 2, time) + 'deg');
       }
     } else openSwing.x = null;
-    requestAnimationFrame(followSpine);
+    const unsettled=Math.abs(coverSwing.angle)+Math.abs(coverSwing.velocity)+Math.abs(openSwing.angle)+Math.abs(openSwing.velocity)>.04;
+    if(time<awakeUntil||(!reducedMotion.matches&&unsettled))frame=requestAnimationFrame(followSpine);
   }
-  requestAnimationFrame(followSpine);
+  function wake(){
+    if(document.hidden||desk.classList.contains('workbench-mode')||document.querySelector('.dear-opening'))return;
+    awakeUntil=performance.now()+1100;
+    if(!frame)frame=requestAnimationFrame(followSpine);
+  }
+  for(const type of ['pointerdown','pointermove','pointerup','resize','scroll'])window.addEventListener(type,wake,{passive:true,capture:type==='scroll'});
+  new MutationObserver(wake).observe(book,{attributes:true,attributeFilter:['class','style']});
+  new MutationObserver(wake).observe(desk,{attributes:true,attributeFilter:['class']});
+  document.addEventListener('dear-opening-finished',wake);
+  document.fonts?.addEventListener('loadingdone',wake);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;coverSwing.x=openSwing.x=null;}else wake();});
+  wake();
   let context;
   window.journalPullSound = async direction => {
     try {

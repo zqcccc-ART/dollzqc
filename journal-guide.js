@@ -8,7 +8,7 @@
   const panel=document.createElement('section');panel.className='play-guide-tip';panel.hidden=true;panel.setAttribute('aria-label','当前操作提示');
   panel.innerHTML='<header><span class="play-guide-label"></span><button type="button" data-stop aria-label="退出新手引导">×</button></header><div aria-live="polite"><h2></h2><p></p></div><footer><span class="play-guide-count"></span><button type="button" data-skip>这张先放一边</button></footer>';
   document.body.append(help,invite,panel);
-  let enabled=false,context='',state=null,highlight=null,lastTarget=null,readyAt=0,lastInput=0,missingSince=0;
+  let enabled=false,context='',state=null,highlight=null,lastTarget=null,readyAt=0,lastInput=0,missingSince=0,currentFlow=null;
   const visible=node=>Boolean(node?.isConnected&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');
   const find=selector=>[...document.querySelectorAll(selector)].find(visible);
   const opened=selector=>Boolean(document.querySelector(selector)?.open);
@@ -98,8 +98,8 @@
   }
   function save(){try{localStorage.setItem(storeKey,JSON.stringify(progress));localStorage.setItem('dear-doll-guide-seen-v1','1');}catch{}}
   function clearHighlight(){highlight?.classList.remove('play-guide-target');highlight=null;}
-  function stop(){enabled=false;state=null;context='';clearHighlight();panel.hidden=true;help.textContent='新手引导';help.setAttribute('aria-pressed','false');}
-  function begin(){if(document.querySelector('.dear-opening'))return;enabled=true;invite.hidden=true;context='';state=null;help.textContent='退出引导';help.setAttribute('aria-pressed','true');const k=contextNow();progress[k]=0;save();tick();}
+  function stop(){enabled=false;clearInterval(timer);timer=0;state=null;context='';clearHighlight();panel.hidden=true;help.textContent='新手引导';help.setAttribute('aria-pressed','false');}
+  function begin(){if(document.querySelector('.dear-opening'))return;enabled=true;if(!timer)timer=setInterval(tick,180);invite.hidden=true;context='';state=null;help.textContent='退出引导';help.setAttribute('aria-pressed','true');const k=contextNow();progress[k]=0;save();tick();}
   function advance(){if(!context)return;progress[context]=(progress[context]||0)+1;save();state=null;clearHighlight();panel.classList.add('is-complete');panel.querySelector('.play-guide-label').textContent='这一步，收好啦 ✓';readyAt=performance.now()+380;}
   help.addEventListener('click',()=>enabled?stop():begin());
   invite.querySelector('[data-start]').addEventListener('click',begin);
@@ -151,9 +151,9 @@
     if(document.querySelector('.dear-opening')||document.hidden){panel.hidden=true;return;}
     // Evaluate the previous page before switching context, so opening a modal counts.
     if(state&&!pointer&&(!state.input||performance.now()-lastInput>700)&&state.step.done(state))advance();
-    const next=contextNow();if(next!==context){context=next;state=null;clearHighlight();}
+    const next=contextNow();if(next!==context){context=next;currentFlow=flow(context);state=null;clearHighlight();}
     if(performance.now()<readyAt)return;
-    const list=flow(context),n=progress[context]||0;
+    const list=currentFlow||flow(context),n=progress[context]||0;
     if(n>=list.length){panel.hidden=true;clearHighlight();return;}
     if(!state){state={step:list[n],clicked:false,input:false,dragged:false,before:stored('bear-journal-room-arrangements'),exhibits:stored('bear-journal-room-exhibits')};panel.querySelector('h2').textContent=state.step.title;panel.querySelector('p').textContent=state.step.copy;panel.classList.remove('is-complete');panel.classList.remove('is-fresh');void panel.offsetWidth;panel.classList.add('is-fresh');panel.querySelector('.play-guide-label').textContent=context.includes('sew:')||context==='workbench'||context==='fabric'?'工坊旁的小纸条':context.includes('rooms')?'小屋布置笔记':context==='cover'?'夹在封面的一句话':context==='exhibit'?'换个角度看看':'写在页边的小提醒';panel.querySelector('.play-guide-count').textContent='小记 '+(n+1)+' / '+list.length;}
     const target=find(state.step.target);
@@ -162,8 +162,8 @@
     const fabric=document.querySelector('#fabric-palette');const host=document.querySelector('dialog[open]')||(fabric&&!fabric.hidden&&typeof fabric.showPopover==='function'?fabric:null)||document.body;if(panel.parentElement!==host&&!(panel.dataset.docked==='true'&&innerWidth<=650&&target.closest('#controls')))host.append(panel);
     panel.hidden=false;position(target);lastTarget=target;
   }
-  let timer=setInterval(tick,180);
-  window.addEventListener('pageshow',event=>{if(event.persisted)timer=setInterval(tick,180);});
+  let timer=0;
+  window.addEventListener('pageshow',event=>{if(event.persisted&&enabled)timer=setInterval(tick,180);});
   window.addEventListener('pagehide',()=>{clearInterval(timer);clearHighlight();});
   function welcome(){help.hidden=Boolean(document.querySelector('.dear-opening'));let done=false;try{done=localStorage.getItem('dear-doll-guide-seen-v1')==='1';}catch{}if(!help.hidden&&!done&&!location.hash)invite.hidden=false;}
   document.addEventListener('dear-opening-finished',welcome);welcome();
