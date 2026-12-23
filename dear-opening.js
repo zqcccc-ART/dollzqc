@@ -33,7 +33,7 @@
       <span class="opening-note opening-note-one">收好每一次相遇<i></i></span>
       <span class="opening-note opening-note-two">打开你的小世界<i></i></span>
     </div>
-    <div class="opening-brand"><span class="opening-brand-overline">A JOURNAL OF LITTLE THINGS</span><h1><button class="opening-rewrite" type="button" aria-label="重新书写 Dear Doll" title="点击重新书写"><img class="opening-handwriting" src="journal-title-handwriting.svg" alt="Dear Doll" width="440" height="150"></button></h1><p>收藏日常 · 亲手创造</p></div>
+    <div class="opening-brand"><span class="opening-brand-overline">A JOURNAL OF LITTLE THINGS</span><h1><button class="opening-rewrite" type="button" aria-label="重新书写 Dear Doll" title="点击重新书写"><img class="opening-handwriting" src="journal-title-handwriting.svg?v=paper-ink2" alt="Dear Doll" width="440" height="150"></button></h1><p>收藏日常 · 亲手创造</p></div>
     <button type="button" class="opening-enter">翻开手账 <span>↗</span></button>
     <span class="opening-folio" aria-hidden="true">VOL. 01 — OUR LITTLE DAYS</span>`;
   document.body.append(intro);
