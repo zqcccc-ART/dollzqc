@@ -38,3 +38,10 @@ body:has(.journal.open) .cover-style-switch,body:has(.workbench-mode) .cover-sty
 [data-cover-style=window] .cover-photo,[data-cover-style=window] .opening-front>img{transform:scale(1.018);transform-origin:center}
 [data-cover-style=window] .opening-front{overflow:visible;transform-style:preserve-3d}
 [data-cover-style=window] .cover-face,[data-cover-style=window] .opening-front{background:#6b4b35}
+
+/* Small hot-foil lettering sits in the leather, rather than on the hero title. */
+[data-cover-style=window] .cover-nameplate,[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){font-family:Georgia,var(--journal-hand,KaiTi,serif);font-style:italic;font-weight:400;color:#d9bd7d;text-shadow:0 -1px 1px #3e281d,0 1px 0 #f4ddb04d}
+[data-cover-style=window] .cover-nameplate{font-size:clamp(20px,2.7vw,30px)}
+[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){font-size:17px}
+@supports (background-clip:text){[data-cover-style=window] .cover-nameplate,[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){background:linear-gradient(170deg,#e9d49d 15%,#c09c55 43%,#efdaa6 50%,#b48a45 75%,#d8bc7b);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 1px 1px #41281533}}
+@media(max-width:650px){[data-cover-style=window] .opening-front>span:not(.cover-window-portrait){font-size:12px}}

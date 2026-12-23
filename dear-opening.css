@@ -130,3 +130,25 @@
 .is-preparing .opening-brand{opacity:0;transform:translateY(-6px);transition:opacity .42s ease,transform .42s ease}
 .is-preparing .opening-note,.is-preparing .opening-enter{animation:none;opacity:0;pointer-events:none;transition:opacity .3s ease}
 .opening-front>img,.opening-front>.cover-window-portrait,.opening-front>span{backface-visibility:hidden}
+
+/* The approved stationery study: espresso typography and quiet paper. */
+.dear-opening{background:linear-gradient(#faf5e9e8,#faf5e9e8),url('journal-warm-paper.webp') center/600px;color:#4c301f}
+.opening-light{opacity:.15}
+.opening-brand{left:14%;top:45%;translate:0 -50%;text-align:left;white-space:normal;text-shadow:none}
+.opening-brand h1{font-size:clamp(62px,6.6vw,100px);line-height:1.13;white-space:nowrap;letter-spacing:-.045em}
+.opening-brand h1 span,.opening-brand h1 em{background:none;color:#4b2c19;text-shadow:none;filter:none;padding-block:3px}
+.opening-brand-overline{font-size:11px;letter-spacing:.25em;color:#74563c;margin-bottom:24px}
+.opening-brand p{margin-top:20px;font-size:20px;letter-spacing:.16em;color:#73553d;line-height:1.6}
+.opening-brand::after,.opening-note{display:none}
+.opening-book{left:66%;top:45%;width:clamp(245px,27vw,380px);transform:translate(-50%,-50%) rotateX(3deg) rotateY(-12deg) rotateZ(-3deg)}
+@keyframes opening-arrive{from{transform:translate(-50%,-45%) rotateX(8deg) rotateY(-24deg) rotateZ(-5deg) scale(.94)}to{transform:translate(-50%,-50%) rotateX(3deg) rotateY(-12deg) rotateZ(-3deg)}}
+.opening-shadow{left:66%;background:#68503b21;filter:blur(19px)}
+.opening-enter{left:14%;top:65%;bottom:auto;translate:0 0;padding:10px 0;min-width:174px;font-size:19px;line-height:1.5;color:#69452b;border-bottom:0}
+.opening-enter::after{content:'';display:inline-block;width:48px;height:1px;margin-left:18px;vertical-align:middle;background:#92704b}
+.opening-enter span{display:none}
+.opening-enter:hover{color:#3d2615}
+.opening-front::before{background:linear-gradient(112deg,#fff9e62b,transparent 20% 80%,#fff8e60a);backface-visibility:hidden}
+.opening-edition,.opening-folio{opacity:.65}
+@media(max-width:900px){.opening-brand{left:50%;top:19%;translate:-50% -50%;text-align:center}.opening-brand h1{font-size:clamp(48px,9.4vw,72px)}.opening-brand-overline{font-size:8px;letter-spacing:.17em;margin-bottom:13px}.opening-brand p{font-size:16px;margin-top:13px;letter-spacing:.1em}.opening-book{left:50%;top:54%;width:min(60vw,260px)}.opening-shadow{left:50%;top:80%}.opening-enter{left:50%;top:auto;bottom:max(34px,5vh);translate:-50% 0;font-size:17px;min-width:154px}.opening-enter::after{width:36px;margin-left:14px}}
+@media(max-height:520px) and (min-width:651px){.opening-brand{left:10%;top:43%;translate:0 -50%;text-align:left}.opening-brand h1{font-size:50px}.opening-brand-overline{font-size:8px;margin-bottom:14px}.opening-brand p{font-size:15px}.opening-book{left:68%;top:45%;width:150px}.opening-shadow{left:68%}.opening-enter{left:10%;top:72%;bottom:auto;translate:0 0;font-size:16px}}
+
